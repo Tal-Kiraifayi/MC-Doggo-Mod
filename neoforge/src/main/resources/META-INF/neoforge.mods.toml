@@ -14,13 +14,13 @@ config = "mc_doggo_mod.neoforge.mixins.json"
 [[dependencies.mc_doggo_mod]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3.0.119,26.4)"
+versionRange = "[26.4.0.0-beta,26.5)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.mc_doggo_mod]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,26.4)"
+versionRange = "[26.4,26.5)"
 ordering = "NONE"
 side = "BOTH"

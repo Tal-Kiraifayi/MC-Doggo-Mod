@@ -1,9 +1,9 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
 neoForge {
-    version = '26.3.0.119'
+    version = '26.4.0.0-beta'
     mods {
         mc_doggo_mod {
             sourceSet sourceSets.main

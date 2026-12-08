@@ -1,5 +1,5 @@
 {
-  "activeTarget": "main",
+  "activeTarget": "dev",
   "targets": {
     "main": {
       "branch": "main",

@@ -1,9 +1,9 @@
 # MC Doggo Mod
 
-MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 26.3. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves. This development branch targets Minecraft Java Edition 26.4. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
 <!-- verified-versions -->
-**Verified on** · pending for Minecraft 26.3, Paper build 273, NeoForge 26.3.0.119, Java 25 (Paper playtest pending, NeoForge playtest pending)
+**Verified on** · pending for Minecraft 26.4, Paper build 50, NeoForge 26.4.0.0-beta, Java 25 (Paper playtest pending, NeoForge playtest pending)
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
@@ -17,14 +17,14 @@ This build assigns and stores traits. Companion perk effects and quirk behavior 
 
 ## Install
 
-Use Minecraft Java Edition 26.3 and Java 25. Download the v0.3.0 JAR for your platform.
+Use Minecraft Java Edition 26.4 and Java 25. Build the development JARs below or download the JARs from a successful `dev/26.4` CI run. [Development CI artifacts](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/workflows/ci.yml?query=branch%3Adev%2F26.4)
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
-| Paper 26.3 (built against build 273) | [Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-paper-0.3.0.jar) | Server `plugins/` |
-| NeoForge 26.3.0.119 or later 26.3.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-neoforge-0.3.0.jar) | Instance or server `mods/` |
+| Paper 26.4 build 50 alpha | `mc-doggo-mod-paper-0.4.0-dev.jar` | Server `plugins/` |
+| NeoForge 26.4.0.0-beta | `mc-doggo-mod-neoforge-0.4.0-dev.jar` | Instance or server `mods/` |
 
-The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing v0.2.0 profiles use the same keys and format on each platform. Use a copy of your world when upgrading Minecraft. [v0.2.0 downloads for Minecraft 1.21.1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0)
+The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Use a copy of your world when testing these preview loaders. The last published build targets Minecraft 26.3. [v0.3.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
 
 MC Doggo Mod supports both server setups. There is no project-run public server. Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer).
 

@@ -1,5 +1,5 @@
 name: MCDoggoMod
 version: '${version}'
 main: dev.dogbreeds.paper.DoggoPlugin
-api-version: '26.3'
+api-version: '26.4'
 description: Assigns breeds, roles, and perks to vanilla wolves.
