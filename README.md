@@ -2,6 +2,7 @@
 
 MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 1.21.1. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
+- [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
 - [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
 - [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
 - [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents Minecraft’s wolf mechanics and coat variants.
@@ -20,6 +21,8 @@ Use Minecraft Java Edition 1.21.1 and Java 21. Download the v0.2.0 JAR for your 
 | NeoForge 21.1.268 or newer 21.1.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar) | Instance or server `mods/` |
 
 The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
+
+Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer). There is no public Doggo playtest address listed here.
 
 ## Build and check
 
