@@ -36,7 +36,7 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 | SEC-2 | `main` has no branch protection or ruleset; anything can be pushed to it directly. | Medium | Open, owner to decide |
 | SEC-3 | Messages that start "Claude Code via Tal" are treated as approved by the owner. That trust rests on the prefix alone: anyone or anything that can type into the session can use it. Keep such messages to findings, results and relayed decisions, and never to secrets, approvals or releases. Working model (owner, 2026-12-08): "codex is driving dev on this and we are secondary as needed" (ADR 0011). | Medium | Open (accepted working practice, written down) |
 | D6 | Release v0.1.0 was uploaded by hand, has no build provenance, and its checksum differs from a local build. v0.3.0 and later are built and attested by CI. | Low | Open: mark v0.1.0 as untraceable in its notes, or withdraw it |
-| D8 | The working copy lives in a cloud-synced folder, where git data and build tools can be left as online-only placeholders. | Medium | Open: the move is not decided yet; the owner removes the old folder |
+| D8 | The working copy lives in a cloud-synced folder, where git data and build tools can be left as online-only placeholders. | — | Closed 2026-12-08: decided, no move. Owner: "as long as it's in GitHub and we can pull it down, I'm okay with that for now." GitHub is the source of truth: push each finished change promptly; other machines clone fresh |
 
 ## Technical debt
 
