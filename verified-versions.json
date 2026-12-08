@@ -1,0 +1,53 @@
+{
+  "activeTarget": "main",
+  "targets": {
+    "main": {
+      "branch": "main",
+      "minecraft": "26.3",
+      "paper": {
+        "api": "26.3.build.273-stable",
+        "serverBuild": 273
+      },
+      "neoforge": {
+        "version": "26.3.0.119",
+        "moddev": "2.0.148"
+      },
+      "java": 25,
+      "verifiedOn": null,
+      "proof": {
+        "ci": {
+          "result": "passed",
+          "url": "https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/48116114268"
+        },
+        "playtest": {
+          "file": "docs/playtest-results.md",
+          "row": "v0.3.0-main"
+        }
+      }
+    },
+    "dev": {
+      "branch": "dev/26.4",
+      "minecraft": "26.4",
+      "paper": {
+        "api": "26.4.build.50-alpha",
+        "serverBuild": 50
+      },
+      "neoforge": {
+        "version": "26.4.0.0-beta",
+        "moddev": "2.0.150"
+      },
+      "java": 25,
+      "verifiedOn": null,
+      "proof": {
+        "ci": {
+          "result": "pending",
+          "url": null
+        },
+        "playtest": {
+          "file": "docs/playtest-results.md",
+          "row": "dev-26.4"
+        }
+      }
+    }
+  }
+}
