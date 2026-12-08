@@ -21,8 +21,8 @@ Use Minecraft Java Edition 26.4 and Java 25. Build the development JARs below or
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
-| Paper 26.4 build 50 alpha | `mc-doggo-mod-paper-0.4.0-dev.jar` | Server `plugins/` |
-| NeoForge 26.4.0.0-beta | `mc-doggo-mod-neoforge-0.4.0-dev.jar` | Instance or server `mods/` |
+| Paper 26.4 build 50 alpha | `mc-doggo-mod-paper-0.4.0-dev.1.jar` | Server `plugins/` |
+| NeoForge 26.4.0.0-beta | `mc-doggo-mod-neoforge-0.4.0-dev.1.jar` | Instance or server `mods/` |
 
 The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Use a copy of your world when testing these preview loaders. The last published build targets Minecraft 26.3. [v0.3.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
 
