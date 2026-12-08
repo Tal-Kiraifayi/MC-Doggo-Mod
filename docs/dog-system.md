@@ -1,0 +1,109 @@
+# Dog system specification
+
+The [breed planner](../Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper, NeoForge, and Fabric.
+
+## Initialize a dog
+
+Run initialization once per entity when a wild wolf is successfully tamed or a tamed puppy is born. Read the entity’s current vanilla coat. For a puppy, use the coat it actually has at birth. The coat stays on the entity. Both events use the same rolls. A puppy gets a fresh breed, role, and trait assignment from those rolls.
+
+1. Roll a uniformly random integer from 1 to 100. Results **1–3** make the dog an **All American Dog** (AAD). On **4–100**, select from the coat’s normal breed pool in step 3.
+2. Independently roll another uniformly random integer from 1 to 100 to assign the dog’s role. Both draws can return the same number.
+
+   | Roll | Role | Chance | Perk slots |
+   | --- | --- | ---: | --- |
+   | 1–59 | Companion | 59% | Lv 1 |
+   | 60–90 | Service | 31% | Lv 1 and Lv 2 |
+   | 91–100 | Working | 10% | Lv 1, Lv 2, and Lv 3 |
+
+3. Assign the breed, quirk, and granted perk slots.
+   - **Normal breed.** Build the list of breeds eligible for the entity’s actual coat, excluding AAD. Roll one uniform index into that list. The selected breed supplies the quirk and each perk slot the role grants.
+   - **AAD.** Build the full list of non-AAD breeds across all coats, with each breed appearing once. Number it from 1 to X − 1, where X is the total breed count including AAD. The planner currently has 25 breeds, giving a range of 1–24. Draw an independent uniform index for the quirk and another for each perk slot the role grants. Copy the corresponding quirk or same-tier perk from each chosen breed. A breed can be drawn more than once. A shared trait is more likely when more breeds supply it.
+4. Persist the result on or alongside the wolf and mark initialization complete. Chunk loads, restarts, and duplicate detection of the original event must preserve the assignment.
+
+For example, a Pale wolf with rolls of 42 and 75 is Service and selects one Pale breed. If it rolls Husky, it gets Snow Floofer, Sonic Bark, and the Husky Service slot. A Working AAD can get a Poodle Lv 1 perk, a Husky Lv 2 perk, and a Bernese Mountain Dog Lv 3 perk, plus an independently rolled quirk. Higher-tier slots in this example identify the source even while the planner’s corresponding perk cells are blank.
+
+### Saved state and perk dispatch
+
+Save the breed ID, role, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
+
+**Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Promotion remains an open design item.
+
+The shared dog controller dispatches to the handler for each resolved trait. For example, the Companion slot can call the inventory handler, healing handler, or combat handler through the same dispatch path. AAD quirks and perks can come from different families, so each perk runs from its own assigned ID. The six quirk names are assigned in the planner. Their separate in-game behaviors still need definitions.
+
+## Companion perk logic
+
+Every role gets its Companion slot. The behavior below applies to any dog with that perk, including AAD. Draft settings can be tuned without changing the breed pools or role ranges.
+
+### Bring It
+
+The dog carries two item slots. Stacks in those slots stay with the living dog if the owner dies, and drop at the dog’s location if the dog dies.
+
+**Draft.** Give the owner explicit deposit and withdrawal controls. Each slot follows ordinary item stack limits and preserves item components. A rejected transfer leaves the item where it was. Keep the items through chunk unloads and restarts. On dog death, empty the stored slots as part of emitting the drops so repeated handling cannot issue another copy. If both die, the dog’s death still releases the contents.
+
+### Sleeping Guardian
+
+The dog guards the owner while awake and asleep. Its attack deals 2× damage against a mob that approaches within two blocks of the owner’s bed while the owner is sleeping.
+
+**Draft.** Use 3D distance from either block of the occupied bed and check the target’s position at attack time. Treat hostile mobs as eligible threats. While the owner is awake, retain ordinary owner-defense targeting and normal damage. End the bed bonus as soon as the owner leaves the bed. Resolve the bonus on a single dog attack so the target gets one damage event.
+
+### Ankle Biter
+
+The dog deals 3× attack damage against enemies at most one block tall. Among enemies, height alone decides eligibility. Baby zombies, baby zombie riders, and spiders qualify.
+
+**Draft.** Evaluate the struck entity’s current height, including baby state. For a chicken jockey, a hit on the baby zombie can qualify independently of the chicken. The platform adapter supplies the entity’s current dimensions to the perk handler.
+
+### Sonic Bark
+
+The dog can give a bark with one knockback impulse every 30 seconds.
+
+**Draft.** When a hostile mob comes within four blocks and the perk is ready, play a distinct bark and push the closest eligible hostile mob away from the dog. Start the per-dog cooldown only when the perk fires. Use 600 game ticks at normal tick rate. Only a perk bark consumes the cooldown. Knockback strength is a tuning value.
+
+### Cuddle Buddy
+
+The dog gives passive health regeneration.
+
+**Draft.** While the dog and owner are within four blocks in the same dimension, provide Regeneration I to both using a brief refresh window. Keep the effective cadence at Regeneration I with multiple dogs nearby. Leave stronger regeneration in control. Let the effect expire when the dog and owner separate.
+
+### Water Dog
+
+The dog’s underwater breathing matches the player’s.
+
+**Draft.** When the dog and owner are both submerged, mirror the owner’s remaining air and the benefit of the owner’s breathing effects, gear, or enchantments. The sharing is one-way. The owner’s air is unaffected. Resume the dog’s normal air rules when either surfaces or the owner is unavailable. The implementation needs to test air depletion and drowning damage as separate behaviors.
+
+## Shared core and platform adapters
+
+The Java 21 build targets Minecraft 1.21.1 with one core module and three adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks.
+
+| Module | Responsibility |
+| --- | --- |
+| Shared Java core | Own the breed catalog, roll algorithm, role rules, stable trait IDs, perk eligibility, and gameplay decisions. Use plain Java types and an injectable random source so the same rules can be tested independently of Minecraft. |
+| Paper plugin | Read Bukkit/Paper events and wolf state, persist the dog record with entity persistent data, and apply the core’s decisions through Paper APIs. |
+| NeoForge mod | Read NeoForge events and wolf state, persist the same logical dog record with a serialized entity attachment, and apply the core’s decisions through NeoForge and Minecraft APIs. |
+| Fabric mod | Observe completed taming and successfully added offspring through Mixins and store the shared dog profile in the wolf’s saved NBT. |
+
+All adapters pass the wolf’s registry coat ID to the same initializer and use the same breed catalog and profile codec. Perk handlers can use the same pattern once their gameplay effects are implemented. For example, the adapter can pass a target’s height to Ankle Biter, and the core can return the appropriate damage multiplier.
+
+### Platform integration
+
+- **Taming and birth.** Use each platform’s taming and breeding lifecycle to identify the exact wolf or offspring. Initialize after the event succeeds and the dog’s coat and ownership are available. Save the result on that entity and use saved state to guard against repeated initialization. Test canceled events, simultaneous births or tames, and chunk reloads. How to handle previously tamed wolves remains open.
+- **Identity and storage.** All three adapters store the same logical record format and stable IDs in platform-specific storage. Migration across platforms or from the Fabric v0.1.0 release is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
+- **Inventory.** Present two owner-only slots through each platform’s inventory API. Keep transfers and death drops tied to the same live dog record so a transfer or drop can be processed once.
+- **Combat.** Detect a direct attack by the wolf and apply the core’s multiplier to that same hit through the platform damage hook. Verify the damage stage on both platforms so armor, kill credit, and interactions with other mods or plugins behave as expected.
+- **Bark, healing, and air.** Use server-side sound, velocity, effects, and air APIs. Check equivalent knockback resistance, regeneration refresh, and drowning behavior on all three platforms before treating those perks as complete.
+
+Run deterministic roll tests against the core, then use the same gameplay scenarios to verify the adapters in-game.
+
+## Acceptance scenarios
+
+| Scenario | Expected result |
+| --- | --- |
+| AAD rolls 3 or 4 | 3 enters the AAD branch. 4 enters the coat-pool branch. |
+| Role rolls 59, 60, 90, or 91 | Companion, Service, Service, and Working respectively, including for AAD. |
+| Normal Pale dog rolls Service | One Pale breed supplies the quirk, Lv 1, and Lv 2. There is no Lv 3 assignment. |
+| Working AAD uses source indices from outside its coat pool | All four draws can use any non-AAD breed, and each perk uses the matching tier. |
+| An AAD draws the same breed in two slots | Both assignments are accepted. |
+| A Service or Working perk cell is blank | Under the draft placeholder rule, the source is saved and that perk remains inactive. |
+| A puppy already initialized at birth is detected again | Its coat, role, breed, and trait sources are preserved. |
+| Bring It owner dies and the dog survives | Both stored slots are preserved. If the dog dies, its stored stacks drop once. |
+| Guardian attacks inside the bed radius after the owner wakes | The sleeping damage bonus is gone. |
+| Ankle Biter faces a spider and a tall adult zombie | The spider qualifies by height. The adult zombie receives normal damage. |

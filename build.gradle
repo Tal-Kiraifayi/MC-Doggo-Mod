@@ -1,28 +1,37 @@
-plugins {
-    id 'fabric-loom' version '1.9.2'
-}
+subprojects {
+    apply plugin: 'java'
 
-version = '0.1.0'
-group = 'dev.doggobreeds'
+    group = 'dev.dogbreeds'
+    version = '0.2.0'
 
-dependencies {
-    minecraft 'com.mojang:minecraft:1.21.1'
-    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
-    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
-}
+    base {
+        archivesName = "mc-doggo-mod-${project.name}"
+    }
 
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand version: project.version
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
     }
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.release = 21
+configure([project(':paper'), project(':neoforge'), project(':fabric')]) {
+    dependencies {
+        implementation project(':core')
+    }
+    tasks.named('jar', Jar) {
+        from project(':core').sourceSets.main.output
+    }
+    tasks.named('processResources', ProcessResources) {
+        inputs.property('version', project.version)
+        filesMatching(['plugin.yml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+            expand(version: project.version)
+        }
+    }
 }

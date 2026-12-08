@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mc_doggo_mod",
+  "version": "${version}",
+  "name": "MC Doggo Mod",
+  "description": "Assigns breeds, roles, and perks to vanilla wolves.",
+  "environment": "*",
+  "mixins": ["mc_doggo_mod.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  },
+  "breaks": {
+    "doggo_breeds": "*"
+  }
+}

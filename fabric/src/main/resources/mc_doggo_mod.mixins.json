@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.dogbreeds.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ServerLevelMixin", "TamableAnimalMixin", "WolfMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,9 @@
+tasks.register('checkRolls', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.dogbreeds.core.DogInitializerTest'
+}
+
+tasks.named('check') {
+    dependsOn checkRolls
+}

@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "dev.doggobreeds.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["WolfEntityMixin"],
-  "client": ["WolfEntityRendererMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

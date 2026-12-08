@@ -1,39 +1,40 @@
-# Doggo Breeds
+# MC Doggo Mod
 
-A Minecraft Java Edition 1.21.1 mod for Fabric.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 1.21.1. Paper, NeoForge, and Fabric all use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
-**[Download Doggo Breeds v0.1.0 (.jar)](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.1.0/doggo-breeds-0.1.0.jar)**
+- [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
+- [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
+- [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents Minecraft’s wolf mechanics and coat variants.
 
-## Quick install
+Taming a wolf or breeding a tamed puppy triggers a one-time roll. An All American Dog has a 3% chance, and the independent role roll is 1–59 Companion, 60–90 Service, or 91–100 Working. AAD gets an independent breed source for the quirk and each eligible perk tier. The owning player sees the new breed and role, and the assignment is saved on the wolf.
 
-1. Set up Fabric Loader 0.16.14 or newer for Minecraft Java Edition 1.21.1 with Java 21. [Fabric installation guide](https://docs.fabricmc.net/players/installing-fabric/)
-2. Place `doggo-breeds-0.1.0.jar` in your Fabric instance's `mods` folder. Create the folder if it doesn't exist.
-3. Select the Fabric profile in the Minecraft Launcher and click **Play**.
+This build assigns and stores traits. Companion perk effects and quirk behavior are pending implementation. Service and Working perk definitions are open.
 
-For multiplayer, install the same JAR in the server's `mods` folder and on each player's client.
+## Install
 
-## Playing
+Use Minecraft Java Edition 1.21.1 and Java 21. Download the JAR for your server or loader from the [v0.2.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0).
 
-- Tame a wolf with bones. Each new dog has an equal chance of becoming any of the 13 breeds. The taming message names the breed and its quirk.
-- Stand two adult tamed dogs up, bring them close together, and feed both a vanilla wolf breeding food such as raw beef until hearts appear. Feed injured dogs enough to heal them first. Each puppy gets either parent's breed with a 50/50 chance, along with that breed's coat, size, and quirk. Two parents of the same breed always have that breed of puppy.
-- Puppies grow normally. The three toy-sized breeds stay small as adults. Existing tamed wolves receive a stable breed the first time the mod loads them from a save.
+| Platform | JAR | Place it in |
+| --- | --- | --- |
+| Paper 1.21.1 | `mc-doggo-mod-paper-0.2.0.jar` | Server `plugins/` |
+| NeoForge 21.1.268 or newer 21.1.x | `mc-doggo-mod-neoforge-0.2.0.jar` | Instance or server `mods/` |
+| Fabric Loader 0.16.14 or newer | `mc-doggo-mod-fabric-0.2.0.jar` | Instance or server `mods/` |
 
-| Breed | Adult scale | Quirk |
-| --- | ---: | --- |
-| Husky | 1.00× | Takes 75% less freezing damage |
-| Golden Retriever | 1.05× | Heals half a heart every five seconds while sitting within four blocks of its owner |
-| German Shepherd | 1.10× | Gains 3 armor points |
-| Samoyed | 1.00× | Retains more movement speed on slowing blocks like soul sand |
-| Bernese Mountain Dog | 1.19× | Resists 45% of knockback |
-| Newfoundland | 1.25× | Moves more easily through water |
-| Dalmatian | 1.00× | Gains 0.045 movement speed |
-| Alaskan Malamute | 1.14× | Steps up full blocks |
-| Belgian Malinois | 1.02× | Deals 2 extra attack damage |
-| Mastiff | 1.30× | Gains 4 extra hearts |
-| Pomeranian | 0.58× | Growls when it first spots a hostile mob within six blocks while sitting |
-| Chihuahua | 0.50× | Can fall two extra blocks before taking damage |
-| Terrier | 0.68× | Adds 0.75 knockback to bites |
+The core is included in each JAR. To switch from Fabric v0.1.0, remove the old Doggo Breeds JAR before installing this one. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
 
-## Building
+## Build and check
 
-Run `./gradlew build` on macOS or Linux or `.\gradlew.bat build` on Windows with Java 21. The mod JAR goes in `build/libs`. To launch a local development client, use the `runClient` task.
+Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 21. The installable JARs are in `paper/build/libs/`, `neoforge/build/libs/`, and `fabric/build/libs/`. The Fabric installable JAR is the remapped one without a `-dev` suffix.
+
+For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
+
+```java
+WolfCoat coat = WolfCoat.fromVanillaId("minecraft:pale");
+DogProfile profile = new DogInitializer().roll(coat, RandomGenerator.getDefault());
+```
+
+The core types are in `dev.dogbreeds.core`. `DogProfileCodec` shares the saved profile format across adapters. Use `BreedCatalog.standard()` to resolve assigned traits. The bundled [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) comes from the planner. A dash in a perk column represents an inactive slot with no perk defined yet.
+
+## Work tracking
+
+Following [Project Hallonia](https://github.com/Tal-Kiraifayi/Project-Hallonia), track work as Version → Epic → Feature → User Story → Task, Test, or Bug.

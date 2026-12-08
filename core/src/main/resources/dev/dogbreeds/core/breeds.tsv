@@ -1,0 +1,25 @@
+breed_id	name	coats	quirk_id	companion_perk_id	service_perk_id	working_perk_id
+border_collie	Border Collie	woods,rusty,spotted,striped	agility_marathoner	bring_it	-	-
+shetland_sheepdog	Shetland Sheepdog	rusty,chestnut,woods	agility_marathoner	bring_it	-	-
+australian_cattle_dog	Australian Cattle Dog	spotted	agility_marathoner	bring_it	-	-
+australian_shepherd	Australian Shepherd	spotted,striped	agility_marathoner	bring_it	-	-
+belgian_malinois	Belgian Malinois	woods,black,chestnut,rusty,striped	commander_at_arms	sleeping_guardian	-	-
+german_shepherd	German Shepherd	woods,black,rusty,striped	commander_at_arms	sleeping_guardian	-	-
+mastiff	Mastiff	black,rusty	commander_at_arms	sleeping_guardian	-	-
+chihuahua	Chihuahua	ashen,black,rusty	small_prey_hunter	ankle_biter	-	-
+pomeranian	Pomeranian	ashen,black,rusty	small_prey_hunter	ankle_biter	-	-
+dachshund	Dachshund	pale,woods,ashen,chestnut,snowy	small_prey_hunter	ankle_biter	-	-
+terrier	Terrier	woods,ashen,black	small_prey_hunter	ankle_biter	-	-
+husky	Husky	pale,woods,ashen,chestnut,snowy	snow_floofer	sonic_bark	-	-
+malamute	Malamute	pale,woods,ashen,chestnut,snowy	snow_floofer	sonic_bark	-	-
+american_eskimo_dog	American Eskimo Dog	pale,snowy	snow_floofer	sonic_bark	-	-
+samoyed	Samoyed	pale,snowy	snow_floofer	sonic_bark	-	-
+bernese_mountain_dog	Bernese Mountain Dog	woods,spotted	stage_5_clinger	cuddle_buddy	-	-
+dalmatian	Dalmatian	snowy	stage_5_clinger	cuddle_buddy	-	-
+vizsla	Vizsla	woods,black,rusty	stage_5_clinger	cuddle_buddy	-	-
+havanese	Havanese	pale,woods,ashen,chestnut,snowy	stage_5_clinger	cuddle_buddy	-	-
+golden_retriever	Golden Retriever	pale,rusty	water_dog	water_breathing	-	-
+newfoundland	Newfoundland	black,woods,chestnut	water_dog	water_breathing	-	-
+labrador_retriever	Labrador Retriever	black,rusty,pale,chestnut	water_dog	water_breathing	-	-
+poodle	Poodle	pale,black,ashen	water_dog	water_breathing	-	-
+great_pyrenees	Great Pyrenees	pale,woods,ashen,chestnut,snowy	commander_at_arms	sleeping_guardian	-	-
