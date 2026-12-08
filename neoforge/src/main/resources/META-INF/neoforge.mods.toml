@@ -8,16 +8,19 @@ version = "${version}"
 displayName = "MC Doggo Mod"
 description = "Assigns breeds, roles, and perks to vanilla wolves."
 
+[[mixins]]
+config = "mc_doggo_mod.neoforge.mixins.json"
+
 [[dependencies.mc_doggo_mod]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1.268,21.2)"
+versionRange = "[26.3.0.119,26.4)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.mc_doggo_mod]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.1,1.21.2)"
+versionRange = "[26.3,26.4)"
 ordering = "NONE"
 side = "BOTH"

@@ -1,11 +1,7 @@
 repositories {
-    maven {
-        url = 'https://repo.purpurmc.org/snapshots'
-        content { includeGroup 'io.papermc.paper'; includeGroup 'com.mojang'; includeGroup 'net.md-5' }
-    }
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
 }

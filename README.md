@@ -1,11 +1,11 @@
 # MC Doggo Mod
 
-MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 1.21.1. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 26.3. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
 - [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
 - [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
-- [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents Minecraft’s wolf mechanics and coat variants.
+- [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents the original 1.21.1 reference for wolf mechanics and coat variants.
 
 Taming a wolf or breeding a tamed puppy triggers a one-time roll. An All American Dog has a 3% chance, and the independent role roll is 1–59 Companion, 60–90 Service, or 91–100 Working. AAD gets an independent breed source for the quirk and each eligible perk tier. The owning player sees the new breed and role, and the assignment is saved on the wolf.
 
@@ -13,20 +13,20 @@ This build assigns and stores traits. Companion perk effects and quirk behavior 
 
 ## Install
 
-Use Minecraft Java Edition 1.21.1 and Java 21. Download the v0.2.0 JAR for your platform.
+Use Minecraft Java Edition 26.3 and Java 25. Download the v0.3.0 JAR for your platform.
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
-| Paper 1.21.1 | [Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-paper-0.2.0.jar) | Server `plugins/` |
-| NeoForge 21.1.268 or newer 21.1.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar) | Instance or server `mods/` |
+| Paper 26.3 (built against build 273) | [Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-paper-0.3.0.jar) | Server `plugins/` |
+| NeoForge 26.3.0.119 or later 26.3.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-neoforge-0.3.0.jar) | Instance or server `mods/` |
 
-The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
+The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing v0.2.0 profiles use the same keys and format on each platform. Use a copy of your world when upgrading Minecraft. [v0.2.0 downloads for Minecraft 1.21.1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0)
 
 MC Doggo Mod supports both server setups. There is no project-run public server. Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer).
 
 ## Build and check
 
-Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 21. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`.
+Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the latest stable Minecraft release or its immediate predecessor. [Version policy](docs/decisions/0002-minecraft-version.md)
 
 For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 

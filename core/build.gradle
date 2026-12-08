@@ -7,3 +7,8 @@ tasks.register('checkRolls', JavaExec) {
 tasks.named('check') {
     dependsOn checkRolls
 }
+
+tasks.named('test') {
+    // checkRolls runs the standalone regression suite.
+    failOnNoDiscoveredTests = false
+}

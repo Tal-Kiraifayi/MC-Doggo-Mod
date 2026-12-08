@@ -17,6 +17,7 @@ public final class DogInitializerTest {
         tests.workingAadDrawsEachTraitIndependentlyFromAllBreeds();
         tests.aadCanDrawTheSameBreedAgain();
         tests.customCoatsHaveNoPool();
+        tests.keepsSavedProfilesFromVersion020();
         System.out.println("Dog core checks passed.");
     }
 
@@ -98,6 +99,18 @@ public final class DogInitializerTest {
         DogProfile dog = initializer.rollVanillaCoat("minecraft:pale", random).orElseThrow();
         equal(true, random.draws.isEmpty());
         equal(dog, DogProfileCodec.decode(DogProfileCodec.encode(dog)));
+    }
+
+    private void keepsSavedProfilesFromVersion020() {
+        String saved = "1|all_american_dog|WORKING|border_collie|poodle|husky|bernese_mountain_dog";
+        DogProfile dog = DogProfileCodec.decode(saved);
+
+        equal(DogProfile.ALL_AMERICAN_DOG_ID, dog.breedId());
+        equal(DogRole.WORKING, dog.role());
+        equal("border_collie", dog.quirkSourceBreedId());
+        equal(Map.of(PerkTier.COMPANION, "poodle", PerkTier.SERVICE, "husky",
+                PerkTier.WORKING, "bernese_mountain_dog"), dog.perkSourceBreedIds());
+        equal(saved, DogProfileCodec.encode(dog));
     }
 
     private int indexOf(String breedId) {

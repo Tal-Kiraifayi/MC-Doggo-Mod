@@ -1,23 +1,23 @@
 # Playtest MC Doggo Mod
 
-The current download is **v0.2.0 for Minecraft Java Edition 1.21.1**. Use Java 21. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development.
+The current download is **v0.3.0 for Minecraft Java Edition 26.3**. Use Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development.
 
 ## Choose your JAR
 
 | Platform | Server and client versions |
 | --- | --- |
-| **Paper** | Paper 1.21.1 on the server. Players join with a regular Minecraft Java 1.21.1 client. |
-| **NeoForge** | NeoForge 21.1.268 or later in the 21.1.x series. Use the same NeoForge version and Doggo JAR on the server and participating clients. |
+| **Paper** | Paper 26.3 on the server. The build uses build 273’s API. Players join with a regular Minecraft Java 26.3 client. |
+| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and participating clients. |
 
-[Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-paper-0.2.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar)
+[Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-paper-0.3.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-neoforge-0.3.0.jar)
 
-Start with a fresh test world or a copy of an existing one. Dogs already tamed before installation retain their vanilla behavior. Test the new assignment logic on a new tame or puppy.
+Start with a fresh test world or a copy of an existing one. If you are testing an upgrade from v0.2.0, record a dog’s profile before upgrading the world and compare it after the upgrade on the same platform. Test new assignment logic on a new tame or puppy.
 
 ## Self-host on your computer
 
-1. Create a Minecraft 1.21.1 server folder using Paper or the NeoForge server installer. Start the server once to generate its folders, then stop it before adding Doggo.
+1. Create a Minecraft 26.3 server folder using Paper or the NeoForge server installer. Start the server once to generate its folders, then stop it before adding Doggo.
 2. Put the **Paper** JAR in the server’s `plugins/` folder or the **NeoForge** JAR in its `mods/` folder. Create the platform’s folder if needed and start the server again.
-3. Open Minecraft Java 1.21.1 on the same computer. Select **Multiplayer → Direct Connection** and enter `localhost:25565`. Replace `25565` if you configured a different server port.
+3. Open Minecraft Java 26.3 on the same computer. Select **Multiplayer → Direct Connection** and enter `localhost:25565`. Replace `25565` if you configured a different server port.
 
 For NeoForge single-player, put the Doggo mod JAR in the launcher instance’s `mods/` folder and open a **Singleplayer** world.
 
@@ -27,7 +27,7 @@ For NeoForge single-player, put the Doggo mod JAR in the launcher instance’s `
 
 Use these steps for a server you or your group rents or operates. The project does not run a public playtest server.
 
-1. In your hosting panel, select **Minecraft Java 1.21.1** and set the server type to **Paper** or **NeoForge**. Stop the server while you upload the JAR.
+1. In your hosting panel, select **Minecraft Java 26.3** and set the server type to **Paper** or **NeoForge**. Stop the server while you upload the JAR.
 2. Use the host’s file manager or file transfer to upload the **Paper** JAR to `plugins/` or the **NeoForge** JAR to `mods/`. Start the server and confirm Doggo loads in the console.
 3. Copy the **Minecraft server address** from the hosting panel and share it with testers, including the port if the host lists one. If you use an allowlist, add each tester’s Minecraft username.
 4. Players use **Multiplayer → Direct Connection** in the matching client and enter the address from the host. Keep the hostname and port together, for example `play.example.com:25565`.
@@ -52,4 +52,4 @@ Include your platform, Minecraft and loader or server version, Doggo version or 
 
 ## Experimental breed skins
 
-A Minecraft 26.3 probe verified that a datapack-defined wolf variant can carry custom texture IDs to the vanilla client. A Paper playtest with a server resource pack still needs to verify rendering, puppy births, and save/restart. The current 1.21.1 playtest does not require a resource pack. [Technical notes](dog-system.md#breed-appearance-experiment)
+A Minecraft 26.3 probe verified that a datapack-defined wolf variant can carry custom texture IDs to the vanilla client. A separate Paper playtest needs to verify rendering, puppy births, and save/restart with a server resource pack. Use vanilla coats for this release. [Technical notes](dog-system.md#breed-appearance-experiment)

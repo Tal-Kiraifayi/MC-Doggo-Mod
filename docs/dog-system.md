@@ -72,7 +72,7 @@ The dog’s underwater breathing matches the player’s.
 
 ## Shared core and platform adapters
 
-The Java 21 build targets Minecraft 1.21.1 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Supported platforms decision](decisions/0001-supported-platforms.md)
+The Java 25 build targets Minecraft 26.3 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Minecraft version policy](decisions/0002-minecraft-version.md)
 
 | Module | Responsibility |
 | --- | --- |
@@ -85,7 +85,7 @@ All adapters pass the wolf’s registry coat ID to the same initializer and use 
 ### Platform integration
 
 - **Taming and birth.** Use each platform’s taming and breeding lifecycle to identify the exact wolf or offspring. Initialize after the event succeeds and the dog’s coat and ownership are available. Save the result on that entity and use saved state to guard against repeated initialization. Test canceled events, simultaneous births or tames, and chunk reloads. How to handle previously tamed wolves remains open.
-- **Identity and storage.** Both adapters store the same logical record format and stable IDs in platform-specific storage. Migration across platforms or from legacy saves is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
+- **Identity and storage.** Both adapters preserve the v0.2.0 profile key and the version-1 string. On NeoForge, the upgrade wraps the old string in the attachment compound required by 26.3. The breed, role, and trait sources keep their recorded values. Migration across platforms or from v0.1.0 is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
 - **Inventory.** Present two owner-only slots through each platform’s inventory API. Keep transfers and death drops tied to the same live dog record so a transfer or drop can be processed once.
 - **Combat.** Detect a direct attack by the wolf and apply the core’s multiplier to that same hit through the platform damage hook. Verify the damage stage on both platforms so armor, kill credit, and interactions with other mods or plugins behave as expected.
 - **Bark, healing, and air.** Use server-side sound, velocity, effects, and air APIs. Check equivalent knockback resistance, regeneration refresh, and drowning behavior on both platforms before treating those perks as complete.
@@ -94,7 +94,7 @@ Run deterministic roll tests against the core, then use the same gameplay scenar
 
 ### Breed appearance experiment
 
-The current 1.21.1 builds use vanilla coats. On Minecraft 26.3, the game’s registry loader accepted a test wolf variant from a datapack, and its network codec preserved the adult and puppy texture IDs. The vanilla renderer reads those IDs. The Paper 26.3 API exposes the wolf-variant registry and a setter for individual wolves. A server resource pack would supply the textures to players.
+The current builds use vanilla coats. On Minecraft 26.3, the game’s registry loader accepted a test wolf variant from a datapack, and its network codec preserved the adult and puppy texture IDs. The vanilla renderer reads those IDs. The Paper 26.3 API exposes the wolf-variant registry and a setter for individual wolves. A server resource pack would supply the textures to players.
 
 The next check is to render one test skin on an unmodded client after accepting the pack, then verify taming, puppy birth, and a save/restart. Keep the vanilla base coat available for the breed pool even when the displayed variant changes. A cosmetic variant keyed by both base coat and look could preserve the inherited coat because vanilla passes a parent’s variant to its puppy. The puppy would then roll its own breed, role, and traits as usual.
 

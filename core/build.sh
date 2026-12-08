@@ -5,9 +5,9 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 compile() {
     if command -v javac >/dev/null; then
-        javac --release 21 "$@"
+        javac --release 25 "$@"
     else
-        java -m jdk.compiler/com.sun.tools.javac.Main -source 21 -target 21 "$@"
+        java -m jdk.compiler/com.sun.tools.javac.Main -source 25 -target 25 "$@"
     fi
 }
 
