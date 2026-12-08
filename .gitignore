@@ -1,0 +1,7 @@
+.doggo-tools/
+.gradle/
+build/
+run/
+run-*/
+.idea/
+*.iml
