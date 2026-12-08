@@ -1,6 +1,16 @@
 # Doggo Breeds
 
-A Minecraft Java Edition 1.21.1 mod for Fabric. Install the JAR on the client and on the server for multiplayer. It requires Java 21 and Fabric Loader 0.16.14 or newer.
+A Minecraft Java Edition 1.21.1 mod for Fabric.
+
+**[Download Doggo Breeds v0.1.0 (.jar)](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.1.0/doggo-breeds-0.1.0.jar)**
+
+## Quick install
+
+1. Set up Fabric Loader 0.16.14 or newer for Minecraft Java Edition 1.21.1 with Java 21. [Fabric installation guide](https://docs.fabricmc.net/players/installing-fabric/)
+2. Place `doggo-breeds-0.1.0.jar` in your Fabric instance's `mods` folder. Create the folder if it doesn't exist.
+3. Select the Fabric profile in the Minecraft Launcher and click **Play**.
+
+For multiplayer, install the same JAR in the server's `mods` folder and on each player's client.
 
 ## Playing
 
