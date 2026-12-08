@@ -40,8 +40,8 @@
       "verifiedOn": null,
       "proof": {
         "ci": {
-          "result": "pending",
-          "url": null
+          "result": "passed",
+          "url": "https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/48118724156"
         },
         "playtest": {
           "file": "docs/playtest-results.md",
