@@ -11,8 +11,9 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 | ID | What is wrong or unknown | Severity | Status | Where it is handled |
 |---|---|---|---|---|
 | DOG-TEST-1 | NeoForge v0.3.0 has not been playtested: taming, puppy birth and restart persistence are passed on Paper only. | High | Open | [playtest-results.md](playtest-results.md), row `v0.3.0-main` |
+| F1 | v0.3.0 was published before the verification gate existed, and `verifiedOn` is still unset, yet it is offered as the current download. | High | Decided 2026-12-08, owner: "A": v0.3.0 is a pre-release until the NeoForge playtest passes (on naturally spawned wolves, review F4) and `verifiedOn` is set, then back to Latest. Open until done | Release ADR 0003 |
 | DOG-TEST-2 | The dev/26.4 preview (Paper 26.4 build 50 alpha, NeoForge 26.4.0.0-beta) has CI only, no playtest. | Medium | Open | Branch `dev/26.4` |
-| DOG-Q-1 | Puppy breeds can differ from their parents. The puppy keeps the vanilla coat it has at birth and makes a fresh breed roll from that coat's pool on the normal breed path. | — | Closed by design | [Agreed taming and birth rules](dog-system.md#initialize-a-dog) |
+| DOG-Q-1 | Puppy breeds can differ from their parents. The puppy keeps the vanilla coat it has at birth and makes a fresh breed roll from that coat's pool on the normal breed path. | — | Closed by design: the owner defined one breed pool per coat ("I manually defined that so mark as c.", 2026-12-08). The breed numbers stay Draft until playtesting | ADR 0007 (Draft); [Agreed taming and birth rules](dog-system.md#initialize-a-dog) |
 | DOG-Q-2 | A Companion profile has 5 fields and a Service profile 6. | — | Closed: by design. Perk slots follow the role's tiers (`DogProfileCodec`, `DogRole.perkTiers`) | Closed 2026-12-08 |
 | DOG-TEST-3 | Breed and role announcements use the action bar. A headless log check cannot capture them, and the manual playtest did not capture the first litter's announcement. | Low | Open | [Paper playtest](playtest-results.md#v030-paper-playtest) |
 | DOG-SAVE-1 | The adapters use profile presence to prevent a reroll. Invalid or unknown saved profiles have no runtime diagnostic yet. | Medium | Open | `DogProfileCodec` validation is exercised by the tests. |
@@ -22,8 +23,8 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| IP1 | The project has no recorded reuse permission for the nine third-party screenshots in `docs/assets/vanilla-wolves/`. Replace them with project-owned screenshots or links to the sources. The owner decides whether to purge repository history. | High | Open, owner to decide |
-| D2 | The repository has no recorded licence for the code. | High | Open, owner to decide |
+| IP1 | The project has no recorded reuse permission for the nine third-party screenshots in `docs/assets/vanilla-wolves/`. | High | Decided 2026-12-08, owner: "C": replace them with links to their source pages; history is left as is. Open until done (ADR 0010) |
+| D2 | The repository has no recorded licence for the code. | High | Decided 2026-12-08, owner: "License will be option A.": MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). Open until the licence files and the NeoForge manifest licence are in (ADR 0009) |
 | IP2 | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
 | IP3 | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
 
@@ -31,11 +32,11 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| SEC-1 | Secret scanning and push protection are off. | High | Open, owner to switch on |
+| SEC-1 | Secret scanning and push protection are off. | High | Open: not decided yet; the steps are prepared, and switching them on waits for the owner's go |
 | SEC-2 | `main` has no branch protection or ruleset; anything can be pushed to it directly. | Medium | Open, owner to decide |
-| SEC-3 | Messages that start "Claude Code via Tal" are treated as approved by the owner. That trust rests on the prefix alone: anyone or anything that can type into the session can use it. Keep such messages to findings, results and relayed decisions, and never to secrets, approvals or releases. | Medium | Open (accepted working practice, written down) |
+| SEC-3 | Messages that start "Claude Code via Tal" are treated as approved by the owner. That trust rests on the prefix alone: anyone or anything that can type into the session can use it. Keep such messages to findings, results and relayed decisions, and never to secrets, approvals or releases. Working model (owner, 2026-12-08): "codex is driving dev on this and we are secondary as needed" (ADR 0011). | Medium | Open (accepted working practice, written down) |
 | D6 | Release v0.1.0 was uploaded by hand, has no build provenance, and its checksum differs from a local build. v0.3.0 and later are built and attested by CI. | Low | Open: mark v0.1.0 as untraceable in its notes, or withdraw it |
-| D8 | The working copy lives in a cloud-synced folder, where git data and build tools can be left as online-only placeholders. | Medium | Open |
+| D8 | The working copy lives in a cloud-synced folder, where git data and build tools can be left as online-only placeholders. | Medium | Open: the move is not decided yet; the owner removes the old folder |
 
 ## Technical debt
 
