@@ -12,16 +12,18 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 |---|---|---|---|---|
 | DOG-TEST-1 | NeoForge v0.3.0 has not been playtested: taming, puppy birth and restart persistence are passed on Paper only. | High | Open | [playtest-results.md](playtest-results.md), row `v0.3.0-main` |
 | DOG-TEST-2 | The dev/26.4 preview (Paper 26.4 build 50 alpha, NeoForge 26.4.0.0-beta) has CI only, no playtest. | Medium | Open | Branch `dev/26.4` |
-| DOG-Q-1 | A puppy's breed is rolled from the puppy's own coat pool, not from its parents: a Labrador Retriever and a Samoyed had an American Eskimo Dog and a Havanese. The code does this on purpose (`DogInitializer.roll` is shared by taming and birth). Whether puppies should inherit from their parents is a product decision. | Medium | Open, owner to rule | Breed model decision record |
+| DOG-Q-1 | Puppy breeds can differ from their parents. The puppy keeps the vanilla coat it has at birth and makes a fresh breed roll from that coat's pool on the normal breed path. | — | Closed by design | [Agreed taming and birth rules](dog-system.md#initialize-a-dog) |
 | DOG-Q-2 | A Companion profile has 5 fields and a Service profile 6. | — | Closed: by design. Perk slots follow the role's tiers (`DogProfileCodec`, `DogRole.perkTiers`) | Closed 2026-12-08 |
-| DOG-TEST-3 | The breed and role announcement is shown in the action bar only and is not logged, so a check can't read it; the first litter's announcement in the playtest was not captured. | Low | Open | — |
+| DOG-TEST-3 | Breed and role announcements use the action bar. A headless log check cannot capture them, and the manual playtest did not capture the first litter's announcement. | Low | Open | [Paper playtest](playtest-results.md#v030-paper-playtest) |
+| DOG-SAVE-1 | The adapters use profile presence to prevent a reroll. Invalid or unknown saved profiles have no runtime diagnostic yet. | Medium | Open | `DogProfileCodec` validation is exercised by the tests. |
+| DOG-SAVE-2 | Breed assignments from v0.1.0 have no migration path. The v0.2.0 profile migration covers the 26.3 upgrade on NeoForge. | Medium | Open, owner to decide | [Identity and storage](dog-system.md#platform-integration) |
 
 ## Licensing and IP
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| IP1 | 9 third-party screenshots (`docs/assets/vanilla-wolves/*.png`) are committed with no licence to do so. Replace them with the project's own screenshots or link to the source instead. Whether to purge them from history is the owner's call. | High | Open, owner to decide |
-| D2 | The repository has no licence, so others have no right to use the code or textures. | High | Open, owner to decide |
+| IP1 | The project has no recorded reuse permission for the nine third-party screenshots in `docs/assets/vanilla-wolves/`. Replace them with project-owned screenshots or links to the sources. The owner decides whether to purge repository history. | High | Open, owner to decide |
+| D2 | The repository has no recorded licence for the code. | High | Open, owner to decide |
 | IP2 | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
 | IP3 | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
 
@@ -41,10 +43,10 @@ From the review of v0.2.0, re-checked against main at 60a8e8c.
 
 | ID | Debt | Severity | Status |
 |---|---|---|---|
-| R1 | Tests are thin: `DogInitializerTest` and `NeoForgeProfileUpgradeTest` only. No unit test for `DogProfileCodec` (round trip, wrong field count, unknown version), `BreedCatalog` loading, or the Paper adapter. | Medium | Open (was High: no tests at all) |
+| R1 | The core tests exercise coat pools and profile round trips, and NeoForge has an attachment migration check. Coverage is still missing for malformed profiles, malformed breed catalogs, and automated Paper lifecycle checks. | Medium | Open |
 | R6 | Magic numbers in the roll: the 3% All American Dog chance and the 1 to 100 rolls are inline in `DogInitializer`. Name them, or move them into the breed table. | Low | Open |
-| R2 | An unknown saved breed id silently cleared the breed. | — | Closed: the Paper adapter keeps any saved profile and never re-rolls it; `DogProfileCodec.decode` and `BreedCatalog.breed` fail loudly. Verified at 60a8e8c |
+| R2 | An unknown saved breed ID silently cleared the breed in the old implementation. | — | Closed by the v0.2.0 rewrite at `d2a505c`. Both adapters preserve existing profile data. See DOG-SAVE-1 for runtime diagnostics. |
 | R3 | Quirks split between enum data and branches in the mixin. | — | Closed: breeds, quirks and perks come from one table, `breeds.tsv`. Verified at 60a8e8c |
 | R4 | The domain enum imported Minecraft types. | — | Closed: `core` has no game imports. Verified at 60a8e8c |
-| R5 | A misleading `identityHash` parameter. | — | Closed: removed in the 26.3 retarget |
+| R5 | A misleading `identityHash` parameter. | — | Closed by the v0.2.0 rewrite at `d2a505c`. |
 | R7 | Quirk facts copied in three places. | — | Closed: one table, `breeds.tsv` |
