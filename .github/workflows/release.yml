@@ -1,0 +1,59 @@
+name: Publish platform JARs
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-platforms-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and test
+        run: bash gradlew build
+      - name: Upload, verify, and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          jars=(
+            "paper/build/libs/mc-doggo-mod-paper-$version.jar"
+            "neoforge/build/libs/mc-doggo-mod-neoforge-$version.jar"
+            "fabric/build/libs/mc-doggo-mod-fabric-$version.jar"
+          )
+          for jar in "${jars[@]}"; do
+            test -s "$jar"
+            java -cp "$jar:core/build/classes/java/test" dev.dogbreeds.core.DogInitializerTest
+          done
+          gh release upload "$TAG" "${jars[@]}" --clobber
+          verification_dir=$(mktemp -d)
+          gh release download "$TAG" --pattern '*.jar' --dir "$verification_dir"
+          for jar in "${jars[@]}"; do
+            cmp "$jar" "$verification_dir/${jar##*/}"
+          done
+          gh release edit "$TAG" --draft=false
