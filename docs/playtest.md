@@ -25,12 +25,12 @@ For NeoForge single-player, put the Doggo mod JAR in the launcher instance’s `
 
 ## Hosted multiplayer
 
+Use these steps for a server you or your group rents or operates. The project does not run a public playtest server.
+
 1. In your hosting panel, select **Minecraft Java 1.21.1** and set the server type to **Paper** or **NeoForge**. Stop the server while you upload the JAR.
 2. Use the host’s file manager or file transfer to upload the **Paper** JAR to `plugins/` or the **NeoForge** JAR to `mods/`. Start the server and confirm Doggo loads in the console.
 3. Copy the **Minecraft server address** from the hosting panel and share it with testers, including the port if the host lists one. If you use an allowlist, add each tester’s Minecraft username.
 4. Players use **Multiplayer → Direct Connection** in the matching client and enter the address from the host. Keep the hostname and port together, for example `play.example.com:25565`.
-
-No public Doggo playtest address is listed here. Use the address provided by the person running your playtest.
 
 ## What to try
 

@@ -22,7 +22,7 @@ Use Minecraft Java Edition 1.21.1 and Java 21. Download the v0.2.0 JAR for your 
 
 The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
 
-Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer). There is no public Doggo playtest address listed here.
+MC Doggo Mod supports both server setups. There is no project-run public server. Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer).
 
 ## Build and check
 
