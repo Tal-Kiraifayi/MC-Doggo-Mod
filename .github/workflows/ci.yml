@@ -21,14 +21,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build with Gradle
         run: bash gradlew build
-      - name: Upload the Paper, NeoForge, and Fabric JARs
+      - name: Upload the Paper and NeoForge JARs
         uses: actions/upload-artifact@v7
         with:
           name: mc-doggo-mod-platform-jars
           path: |
             paper/build/libs/mc-doggo-mod-paper-*.jar
             neoforge/build/libs/mc-doggo-mod-neoforge-*.jar
-            fabric/build/libs/mc-doggo-mod-fabric-*.jar
             !**/*-dev.jar
             !**/*-sources.jar
             !**/*-javadoc.jar

@@ -21,7 +21,7 @@ subprojects {
     }
 }
 
-configure([project(':paper'), project(':neoforge'), project(':fabric')]) {
+configure([project(':paper'), project(':neoforge')]) {
     dependencies {
         implementation project(':core')
     }
@@ -30,7 +30,7 @@ configure([project(':paper'), project(':neoforge'), project(':fabric')]) {
     }
     tasks.named('processResources', ProcessResources) {
         inputs.property('version', project.version)
-        filesMatching(['plugin.yml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+        filesMatching(['plugin.yml', 'META-INF/neoforge.mods.toml']) {
             expand(version: project.version)
         }
     }

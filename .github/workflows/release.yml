@@ -44,7 +44,6 @@ jobs:
           jars=(
             "paper/build/libs/mc-doggo-mod-paper-$version.jar"
             "neoforge/build/libs/mc-doggo-mod-neoforge-$version.jar"
-            "fabric/build/libs/mc-doggo-mod-fabric-$version.jar"
           )
           for jar in "${jars[@]}"; do
             test -s "$jar"
@@ -53,6 +52,9 @@ jobs:
           gh release upload "$TAG" "${jars[@]}" --clobber
           verification_dir=$(mktemp -d)
           gh release download "$TAG" --pattern '*.jar' --dir "$verification_dir"
+          shopt -s nullglob
+          downloaded_jars=("$verification_dir"/*.jar)
+          test "${#downloaded_jars[@]}" -eq "${#jars[@]}"
           for jar in "${jars[@]}"; do
             cmp "$jar" "$verification_dir/${jar##*/}"
           done

@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.StringJoiner;
 
 /**
- * Shared saved representation for the three platforms. Trait slots follow the order of the role's tiers.
+ * Shared saved representation for Paper and NeoForge. Trait slots follow the order of the role's tiers.
  */
 public final class DogProfileCodec {
     private static final String VERSION = "1";

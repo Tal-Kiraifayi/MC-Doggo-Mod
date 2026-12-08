@@ -1,6 +1,6 @@
 # Dog system specification
 
-The [breed planner](../Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper, NeoForge, and Fabric.
+The [breed planner](../Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper and NeoForge.
 
 ## Initialize a dog
 
@@ -72,24 +72,23 @@ The dog’s underwater breathing matches the player’s.
 
 ## Shared core and platform adapters
 
-The Java 21 build targets Minecraft 1.21.1 with one core module and three adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks.
+The Java 21 build targets Minecraft 1.21.1 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Supported platforms decision](decisions/0001-supported-platforms.md)
 
 | Module | Responsibility |
 | --- | --- |
 | Shared Java core | Own the breed catalog, roll algorithm, role rules, stable trait IDs, perk eligibility, and gameplay decisions. Use plain Java types and an injectable random source so the same rules can be tested independently of Minecraft. |
 | Paper plugin | Read Bukkit/Paper events and wolf state, persist the dog record with entity persistent data, and apply the core’s decisions through Paper APIs. |
 | NeoForge mod | Read NeoForge events and wolf state, persist the same logical dog record with a serialized entity attachment, and apply the core’s decisions through NeoForge and Minecraft APIs. |
-| Fabric mod | Observe completed taming and successfully added offspring through Mixins and store the shared dog profile in the wolf’s saved NBT. |
 
 All adapters pass the wolf’s registry coat ID to the same initializer and use the same breed catalog and profile codec. Perk handlers can use the same pattern once their gameplay effects are implemented. For example, the adapter can pass a target’s height to Ankle Biter, and the core can return the appropriate damage multiplier.
 
 ### Platform integration
 
 - **Taming and birth.** Use each platform’s taming and breeding lifecycle to identify the exact wolf or offspring. Initialize after the event succeeds and the dog’s coat and ownership are available. Save the result on that entity and use saved state to guard against repeated initialization. Test canceled events, simultaneous births or tames, and chunk reloads. How to handle previously tamed wolves remains open.
-- **Identity and storage.** All three adapters store the same logical record format and stable IDs in platform-specific storage. Migration across platforms or from the Fabric v0.1.0 release is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
+- **Identity and storage.** Both adapters store the same logical record format and stable IDs in platform-specific storage. Migration across platforms or from legacy saves is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
 - **Inventory.** Present two owner-only slots through each platform’s inventory API. Keep transfers and death drops tied to the same live dog record so a transfer or drop can be processed once.
 - **Combat.** Detect a direct attack by the wolf and apply the core’s multiplier to that same hit through the platform damage hook. Verify the damage stage on both platforms so armor, kill credit, and interactions with other mods or plugins behave as expected.
-- **Bark, healing, and air.** Use server-side sound, velocity, effects, and air APIs. Check equivalent knockback resistance, regeneration refresh, and drowning behavior on all three platforms before treating those perks as complete.
+- **Bark, healing, and air.** Use server-side sound, velocity, effects, and air APIs. Check equivalent knockback resistance, regeneration refresh, and drowning behavior on both platforms before treating those perks as complete.
 
 Run deterministic roll tests against the core, then use the same gameplay scenarios to verify the adapters in-game.
 

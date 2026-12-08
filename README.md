@@ -1,6 +1,6 @@
 # MC Doggo Mod
 
-MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 1.21.1. Paper, NeoForge, and Fabric all use the same Java core and breed catalog. Wolves keep their vanilla coats.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 1.21.1. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
 - [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
 - [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
@@ -12,19 +12,18 @@ This build assigns and stores traits. Companion perk effects and quirk behavior 
 
 ## Install
 
-Use Minecraft Java Edition 1.21.1 and Java 21. Download the JAR for your server or loader from the [v0.2.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0).
+Use Minecraft Java Edition 1.21.1 and Java 21. Download the v0.2.0 JAR for your platform.
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
-| Paper 1.21.1 | `mc-doggo-mod-paper-0.2.0.jar` | Server `plugins/` |
-| NeoForge 21.1.268 or newer 21.1.x | `mc-doggo-mod-neoforge-0.2.0.jar` | Instance or server `mods/` |
-| Fabric Loader 0.16.14 or newer | `mc-doggo-mod-fabric-0.2.0.jar` | Instance or server `mods/` |
+| Paper 1.21.1 | [Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-paper-0.2.0.jar) | Server `plugins/` |
+| NeoForge 21.1.268 or newer 21.1.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar) | Instance or server `mods/` |
 
-The core is included in each JAR. To switch from Fabric v0.1.0, remove the old Doggo Breeds JAR before installing this one. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
+The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Earlier breed data has no migration into the new profile format.
 
 ## Build and check
 
-Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 21. The installable JARs are in `paper/build/libs/`, `neoforge/build/libs/`, and `fabric/build/libs/`. The Fabric installable JAR is the remapped one without a `-dev` suffix.
+Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 21. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`.
 
 For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 
