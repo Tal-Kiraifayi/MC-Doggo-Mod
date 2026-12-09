@@ -1,6 +1,6 @@
 # Playtest MC Doggo Mod
 
-The current download is **v0.3.0 for Minecraft Java Edition 26.3**. Use Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development.
+Use the **v0.3.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development. [Playtest results](playtest-results.md)
 
 ## Choose your JAR
 

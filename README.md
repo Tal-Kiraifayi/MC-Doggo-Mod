@@ -17,7 +17,7 @@ This build assigns and stores traits. Companion perk effects and quirk behavior 
 
 ## Install
 
-Use Minecraft Java Edition 26.3 and Java 25. Download the v0.3.0 JAR for your platform.
+Use Minecraft Java Edition 26.3 and Java 25. Download the v0.3.0 prerelease JAR for your platform.
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
