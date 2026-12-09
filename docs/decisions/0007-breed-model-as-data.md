@@ -2,7 +2,8 @@
 
 - Status: Proposed
 - Date: 2026-12-08
-- Decider: Project owner (D10, DOG-D-2)
+- Decider: Project owner (D10)
+- Status source: DOG-D-2 (desk default)
 
 ## Context
 
@@ -10,9 +11,9 @@ The breed catalogue and roll rules apply to both loaders. Tames and puppies use 
 
 ## Options considered
 
-- Confirm the current numbers immediately.
-- Change the numbers before playtesting.
-- Keep the owner-defined numbers in use for playtesting and leave confirmation open.
+Option C: keep the owner-defined numbers until playtesting.
+
+Other options offered: not recorded
 
 ## Decision
 

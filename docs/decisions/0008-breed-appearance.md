@@ -2,7 +2,8 @@
 
 - Status: Proposed
 - Date: 2026-12-08
-- Decider: Project owner (DEF-1, DOG-D-2)
+- Decider: Project owner (DEF-1)
+- Status source: DOG-D-2 (desk default)
 
 ## Context
 
@@ -10,9 +11,9 @@ A 26.3 probe showed that Minecraft can load and sync custom wolf variant texture
 
 ## Options considered
 
-- Keep vanilla appearances.
-- Use datapack wolf variants and a server resource pack.
-- Use a client mod to render breed skins.
+Recorded decision: wait until breed-look testing.
+
+Other options offered: not recorded
 
 ## Decision
 

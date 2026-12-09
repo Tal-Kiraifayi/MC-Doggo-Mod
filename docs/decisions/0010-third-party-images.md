@@ -10,9 +10,9 @@ Nine bundled wolf screenshots had no recorded reuse permission. The wolf referen
 
 ## Options considered
 
-- Replace the screenshots with project-owned ones and purge the old images from history.
-- Replace the screenshots and retain history.
-- Link to the source pages and retain history (option C).
+Option C: link to the source pages.
+
+Other options offered: not recorded
 
 ## Decision
 

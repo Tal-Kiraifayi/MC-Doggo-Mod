@@ -10,8 +10,9 @@ A build can compile and pass automated checks without exercising taming, puppy b
 
 ## Options considered
 
-- Treat green CI as verification.
-- Require green CI plus recorded playtest passes on both supported platforms for the exact target.
+Builder proposal: require green CI and recorded playtest passes on both platforms for the exact target. Owner confirmation is pending.
+
+Other options offered: not recorded
 
 ## Decision
 

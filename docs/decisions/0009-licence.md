@@ -10,9 +10,9 @@ Doggo needs explicit licensing for code, documentation, and project-owned design
 
 ## Options considered
 
-- MIT for code and CC BY 4.0 for documentation and data (option A).
-- Use one licence for everything.
-- Keep the licensing choice open.
+Option A: MIT for code and CC BY 4.0 for documentation and data.
+
+Other options offered: not recorded
 
 ## Decision
 

@@ -10,9 +10,9 @@ Doggo runs on Paper and NeoForge. The server can provide dog behavior to all pla
 
 ## Options considered
 
-- Offer the server tier to all players and the full dog tag on modded NeoForge clients.
-- Expose dog information and rename controls to unmodded clients through chat.
-- Require a client mod for everyone who joins a NeoForge server.
+Recorded choices: DT-1 option C and DT-2 option A. The owner’s wording and follow-on choices are below.
+
+Other options offered: not recorded
 
 ## Decision
 
@@ -28,6 +28,6 @@ The server tier runs on Paper and NeoForge. It includes breeds, roles, behavior,
 
 ## Consequences
 
-A server must refuse a vanilla name tag on a Doggo dog and explain why to a player without the client mod. This applies to every player on Paper. Breed looks are server tier, with vanilla looks when the player declines the resource pack, and remain proposed under [ADR 0008](0008-breed-appearance.md).
+A server must refuse a vanilla name tag on a Doggo dog when the player lacks the client mod (reading: the refusal tells the player why). This applies to every player on Paper. Breed looks are server tier, with vanilla looks when the player declines the resource pack, and remain proposed under [ADR 0008](0008-breed-appearance.md).
 
 The dog tag needs profile v2 to record taming or parental origin. Existing v1 profiles would report unknown origin. The tag, rename enforcement, and client-optional NeoForge join still require implementation and testing.

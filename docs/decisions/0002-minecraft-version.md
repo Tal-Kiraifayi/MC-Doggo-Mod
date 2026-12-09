@@ -1,6 +1,7 @@
 # 0002. Target Lab N
 
 - Status: Superseded
+- Superseded by standards ADR 0017
 - Date: 2026-12-08
 - Decider: Project owner (LAB)
 
@@ -10,9 +11,9 @@ Doggo previously chose the latest stable Minecraft release or its immediate pred
 
 ## Options considered
 
-- Choose the target independently for each project.
-- Upgrade the only shared lab instance in place.
-- Follow Lab N for project main branches, keep Lab N−1 available, and roll the lab on owner approval.
+Recorded decision: target Lab N under standards ADR 0017.
+
+Other options offered: not recorded
 
 ## Decision
 

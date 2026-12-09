@@ -10,9 +10,9 @@ Doggo needs a designated builder and reviewer for changes reviewed through GitHu
 
 ## Options considered
 
-- Have Codex drive development and Claude review as needed.
-- Have Claude drive development.
-- Rotate the builder role between agents.
+Recorded decision: Codex drives development and Claude supports as needed.
+
+Other options offered: not recorded
 
 ## Decision
 
