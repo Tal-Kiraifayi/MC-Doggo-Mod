@@ -22,7 +22,7 @@ Sources for these rules: Mojang Studios, *Minecraft Wolf* guide; *Minecraft Java
 
 ## Vanilla coat variants
 
-Each variant changes the wolf’s coat. The same wolf mechanics apply to all nine variants. Mojang’s gallery shows each coat, and the Java Edition 1.20.5 release notes list the spawning biomes. [Mojang’s wolf gallery](https://www.minecraft.net/en-us/article/armored-paws) · [Java Edition 1.20.5 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5)
+Each variant changes the wolf’s coat. The same wolf mechanics apply to all nine variants. Mojang’s gallery and Beebom’s guide show the coats, and the Java Edition 1.20.5 release notes list the spawning biomes. [Mojang’s wolf gallery](https://www.minecraft.net/en-us/article/armored-paws) · [Java Edition 1.20.5 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) · [Beebom’s All Wolf (Dog) Variants in Minecraft and Where to Find Them](https://beebom.com/wolf-variants-minecraft-where-to-find/)
 
 | Variant | Coat description | Default natural spawning biome |
 | --- | --- | --- |
