@@ -38,4 +38,4 @@ The local server used offline mode. Wolves were summoned, then tamed with bones.
 | Puppy birth | The Labrador Retriever puppy received a Companion profile, had a Pale coat, and had a negative age. |
 | Restart | The three profiles and coats matched exactly after a clean restart. The puppy remained a baby. |
 
-The local server ran in offline mode. The wolves were summoned, then tamed with bones. Breeding used the regular cooldown. Neither run had Doggo errors or exceptions. The console logged one player-data conversion warning. NeoForge 26.4 is pending.
+The local server ran in offline mode. The wolves were summoned, then tamed with bones. Breeding used the regular cooldown. Neither run had Doggo errors or exceptions. Each run logged one Paper data-converter warning from the 26.3 to 26.4 world upgrade. NeoForge 26.4 is pending.
