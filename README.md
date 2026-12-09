@@ -24,7 +24,9 @@ Use Minecraft Java Edition 26.3 and Java 25. Download the v0.3.0 prerelease JAR 
 | Paper 26.3 (built against build 273) | [Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-paper-0.3.0.jar) | Server `plugins/` |
 | NeoForge 26.3.0.119 or later 26.3.x | [NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-neoforge-0.3.0.jar) | Instance or server `mods/` |
 
-The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing v0.2.0 profiles use the same keys and format on each platform. Use a copy of your world when upgrading Minecraft. [v0.2.0 downloads for Minecraft 1.21.1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0)
+The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing Paper and NeoForge v0.2.0 profiles keep their data when upgraded on the same platform. Use a copy of your world when upgrading Minecraft. [v0.2.0 downloads for Minecraft 1.21.1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.2.0)
+
+**Upgrading from Fabric v0.1.0 or v0.2.0?** Fabric Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. [Save compatibility](docs/decisions/0005-save-format-and-migration.md#retired-fabric-builds)
 
 MC Doggo Mod supports both server setups. There is no project-run public server. Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer).
 
