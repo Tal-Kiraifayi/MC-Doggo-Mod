@@ -94,11 +94,13 @@ Run deterministic roll tests against the core, then use the same gameplay scenar
 
 ### Breed appearance experiment
 
+The appearance work remains proposed pending breed-look testing. [ADR 0008](decisions/0008-breed-appearance.md)
+
 The current builds use vanilla coats. On Minecraft 26.3, the game’s registry loader accepted a test wolf variant from a datapack, and its network codec preserved the adult and puppy texture IDs. The vanilla renderer reads those IDs. The Paper 26.3 API exposes the wolf-variant registry and a setter for individual wolves. A server resource pack would supply the textures to players.
 
 The next check is to render one test skin on an unmodded client after accepting the pack, then verify taming, puppy birth, and a save/restart. Keep the vanilla base coat available for the breed pool even when the displayed variant changes. A cosmetic variant keyed by both base coat and look could preserve the inherited coat because vanilla passes a parent’s variant to its puppy. The puppy would then roll its own breed, role, and traits as usual.
 
-The 26.3 probe is separate from the current [playtest builds](playtest.md).
+The 26.3 probe is separate from the current [playtest builds](playtest.md). [Dog tag and player tiers](decisions/0012-dog-tag-and-player-tiers.md)
 
 ## Acceptance scenarios
 

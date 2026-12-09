@@ -30,7 +30,7 @@ MC Doggo Mod supports both server setups. There is no project-run public server.
 
 ## Build and check
 
-Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the latest stable Minecraft release or its immediate predecessor. [Version policy](docs/decisions/0002-minecraft-version.md)
+Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the shared Lab N version on `main`. [Version policy](docs/decisions/0002-minecraft-version.md)
 
 For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 
