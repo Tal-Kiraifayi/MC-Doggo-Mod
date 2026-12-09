@@ -23,7 +23,7 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| IP1 | The project has no recorded reuse permission for the nine third-party screenshots in `docs/assets/vanilla-wolves/`. | High | Decided 2026-12-08, owner: "C": replace them with links to their source pages; history is left as is. Open until done (ADR 0010) |
+| IP1 | Reuse permission was unrecorded for nine bundled third-party wolf screenshots. | High | Closed by “Replace bundled wolf screenshots with source links” under owner decision C (2026-12-08). The [wolf reference](../VANILLA_WOLF_SPEC.md#vanilla-coat-variants) links to Mojang’s gallery and release notes. Earlier commits retain the images. |
 | D2 | The repository has no recorded licence for the code. | High | Decided 2026-12-08, owner: "License will be option A.": MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). Open until the licence files and the NeoForge manifest licence are in (ADR 0009) |
 | IP2 | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
 | IP3 | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
