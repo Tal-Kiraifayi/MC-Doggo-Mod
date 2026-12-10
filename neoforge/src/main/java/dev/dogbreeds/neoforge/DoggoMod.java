@@ -1,6 +1,7 @@
 package dev.dogbreeds.neoforge;
 
 import dev.dogbreeds.core.DogInitializer;
+import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
 import java.util.ArrayDeque;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -35,40 +37,49 @@ public final class DoggoMod {
                     .serialize(DogProfileAttachment.CODEC).build());
 
     private final DogInitializer initializer = new DogInitializer();
-    private final Queue<Supplier<? extends Entity>> pending = new ArrayDeque<>();
+    private final Queue<Assignment> pending = new ArrayDeque<>();
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onBirth);
         NeoForge.EVENT_BUS.addListener(this::afterTick);
     }
 
+    private void onLoad(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel
+                && event.getEntity() instanceof Wolf wolf && wolf.isTame()) {
+            pending.add(new Assignment(() -> event.isCanceled() ? null : wolf, DogOrigin.TAMED_BEFORE_DOGGO));
+        }
+    }
+
     private void onTame(AnimalTameEvent event) {
         if (event.getAnimal() instanceof Wolf wolf && wolf.level() instanceof ServerLevel) {
-            pending.add(() -> event.isCanceled() ? null : wolf);
+            pending.add(new Assignment(() -> event.isCanceled() ? null : wolf, DogOrigin.TAMED));
         }
     }
 
     private void onBirth(BabyEntitySpawnEvent event) {
         if (event.getParentA() instanceof Wolf parent && parent.level() instanceof ServerLevel) {
-            pending.add(() -> event.isCanceled() ? null : event.getChild());
+            pending.add(new Assignment(() -> event.isCanceled() ? null : event.getChild(), DogOrigin.BORN));
         }
     }
 
     private void afterTick(ServerTickEvent.Post event) {
-        for (Supplier<? extends Entity> candidate; (candidate = pending.poll()) != null; ) {
-            if (candidate.get() instanceof Wolf wolf && wolf.level() instanceof ServerLevel level
+        for (Assignment candidate; (candidate = pending.poll()) != null; ) {
+            if (candidate.entity().get() instanceof Wolf wolf && wolf.level() instanceof ServerLevel level
                     && level.getServer() == event.getServer() && level.getEntity(wolf.getUUID()) == wolf
-                    && wolf.isTame() && wolf.isAlive() && !wolf.hasData(PROFILE)) {
-                assign(wolf);
+                    && wolf.isAlive()) {
+                assign(wolf, candidate.origin());
             }
         }
     }
 
-    private void assign(Wolf wolf) {
+    private void assign(Wolf wolf, DogOrigin origin) {
         Optional.ofNullable(wolf.get(DataComponents.WOLF_VARIANT)).flatMap(Holder::unwrapKey).flatMap(key ->
-                initializer.rollVanillaCoat(key.identifier().toString(), ThreadLocalRandom.current()))
+                initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), wolf.hasData(PROFILE),
+                        ThreadLocalRandom.current()))
                 .ifPresent(profile -> {
                     wolf.setData(PROFILE, DogProfileCodec.encode(profile));
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
@@ -76,4 +87,6 @@ public final class DoggoMod {
                     }
                 });
     }
+
+    private record Assignment(Supplier<? extends Entity> entity, DogOrigin origin) {}
 }

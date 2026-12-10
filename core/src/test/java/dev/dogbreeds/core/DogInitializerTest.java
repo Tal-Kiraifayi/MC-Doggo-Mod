@@ -18,6 +18,7 @@ public final class DogInitializerTest {
         tests.aadCanDrawTheSameBreedAgain();
         tests.customCoatsHaveNoPool();
         tests.keepsSavedProfilesFromVersion020();
+        tests.assignsPreviouslyTamedWolvesOnce();
         System.out.println("Dog core checks passed.");
     }
 
@@ -110,7 +111,31 @@ public final class DogInitializerTest {
         equal("border_collie", dog.quirkSourceBreedId());
         equal(Map.of(PerkTier.COMPANION, "poodle", PerkTier.SERVICE, "husky",
                 PerkTier.WORKING, "bernese_mountain_dog"), dog.perkSourceBreedIds());
+        equal(DogOrigin.UNKNOWN, dog.origin());
         equal(saved, DogProfileCodec.encode(dog));
+    }
+
+    private void assignsPreviouslyTamedWolvesOnce() {
+        String coat = WolfCoat.PALE.vanillaId();
+        var origin = DogOrigin.TAMED_BEFORE_DOGGO;
+        var random = new ScriptedRandom(percent(4), percent(59), draw(catalog.poolFor(WolfCoat.PALE), 1));
+        equal(true, initializer.initialize(coat, origin, false, false, random).isEmpty());
+        equal(true, initializer.initialize(coat, origin, true, true, random).isEmpty());
+        equal(true, initializer.initialize("othermod:pale", origin, true, false, random).isEmpty());
+        DogProfile profile = initializer.initialize(coat, origin, true, false, random).orElseThrow();
+        equal(catalog.poolFor(WolfCoat.PALE).getFirst().id(), profile.breedId());
+        equal(origin, profile.origin());
+        equal(true, initializer.assignmentMessage(profile).endsWith("Origin: Tamed before Doggo"));
+        equal(true, random.draws.isEmpty());
+        String saved = DogProfileCodec.encode(profile);
+        equal(true, saved.startsWith("2|") && saved.endsWith("|TAMED_BEFORE_DOGGO"));
+        equal(profile, DogProfileCodec.decode(saved));
+        equal(true, initializer.initialize(coat, origin, true, !saved.isEmpty(), random).isEmpty());
+
+        for (DogOrigin eventOrigin : List.of(DogOrigin.TAMED, DogOrigin.BORN)) {
+            DogProfile eventProfile = profile.withOrigin(eventOrigin);
+            equal(eventProfile, DogProfileCodec.decode(DogProfileCodec.encode(eventProfile)));
+        }
     }
 
     private int indexOf(String breedId) {
