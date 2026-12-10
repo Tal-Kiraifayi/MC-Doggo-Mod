@@ -54,9 +54,10 @@ public final class DoggoMod {
     static final Supplier<AttachmentType<List<ItemStack>>> DOG_INVENTORY = ATTACHMENTS.register(
             "bring_it", () -> AttachmentType.builder(() -> List.of(ItemStack.EMPTY, ItemStack.EMPTY))
                     .serialize(ItemStack.OPTIONAL_CODEC.listOf(SLOT_COUNT, SLOT_COUNT).fieldOf("items")).build());
-    private static final Supplier<AttachmentType<CompoundTag>> UNREADABLE_PAPER_DATA = ATTACHMENTS.register(
-            "paper_transfer_backup", () -> AttachmentType.builder(() -> new CompoundTag())
-                    .serialize(CompoundTag.CODEC.fieldOf("bukkit")).build());
+    private static final Supplier<AttachmentType<NativeDogTransfer.PaperBackup>> UNREADABLE_PAPER_DATA = ATTACHMENTS.register(
+            "paper_transfer_backup", () -> AttachmentType.builder(
+                            () -> new NativeDogTransfer.PaperBackup(new CompoundTag(), "Unreadable Paper transfer data"))
+                    .serialize(NativeDogTransfer.PaperBackup.CODEC).build());
 
     private final DogInitializer initializer = new DogInitializer();
     private final Queue<Assignment> pending = new ArrayDeque<>();
@@ -99,43 +100,62 @@ public final class DoggoMod {
     }
 
     public static void recoverPaperData(Wolf wolf, CompoundTag paperData) {
-        if (wolf.hasData(PROFILE)) {
+        if (wolf.hasData(UNREADABLE_PAPER_DATA)) {
+            reportPaperTransferFailure(wolf, wolf.getData(UNREADABLE_PAPER_DATA));
             return;
         }
-        var entity = new CompoundTag();
-        entity.put(NativeDogTransfer.PAPER_DATA, paperData);
-        try {
-            var saved = NativeDogTransfer.fromPaper(entity);
-            if (saved == null) {
-                return;
-            }
-            wolf.setData(PROFILE, saved.profile());
-            if (saved.paperInventory() != null && !wolf.hasData(DOG_INVENTORY)) {
-                CompoundTag inventory = NativeDogTransfer.decodePaperInventory(saved.paperInventory());
-                var tags = inventory.getListOrEmpty("items");
-                var ops = wolf.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-                var items = new ArrayList<ItemStack>(SLOT_COUNT);
-                for (int slot = 0; slot < SLOT_COUNT; slot++) {
-                    var item = tags.getCompoundOrEmpty(slot);
-                    if (item.isEmpty()) {
-                        items.add(ItemStack.EMPTY);
-                    } else {
-                        int version = item.getIntOr("DataVersion", 0);
-                        int current = SharedConstants.getCurrentVersion().dataVersion().version();
-                        if (version <= 0 || version > current) {
-                            throw new IOException("Unsupported Paper item data version " + version);
-                        }
-                        var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK,
-                                new Dynamic<>(NbtOps.INSTANCE, item), version, current);
-                        items.add(ItemStack.CODEC.parse(ops, fixed.getValue()).getOrThrow());
-                    }
-                }
-                wolf.setData(DOG_INVENTORY, List.copyOf(items));
-            }
-        } catch (IOException | RuntimeException failure) {
-            wolf.setData(UNREADABLE_PAPER_DATA, paperData.copy());
-            LOGGER.warn("Wolf {}: preserved an unreadable Paper transfer record: {}", wolf.getUUID(), failure.getMessage());
+        if (wolf.hasData(PROFILE) || paperData == null) {
+            return;
         }
+        var saved = NativeDogTransfer.fromPaper(paperData);
+        if (saved == null) {
+            return;
+        }
+
+        String problem = saved.problem();
+        if (saved.profile() != null) {
+            wolf.setData(PROFILE, saved.profile());
+        }
+        if (saved.paperInventory() != null && !wolf.hasData(DOG_INVENTORY)) {
+            try {
+                wolf.setData(DOG_INVENTORY, readPaperItems(wolf, saved.paperInventory()));
+            } catch (IOException | RuntimeException failure) {
+                String reason = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+                problem = NativeDogTransfer.append(problem, "Unreadable Paper items: " + reason);
+            }
+        }
+        if (problem != null) {
+            var backup = new NativeDogTransfer.PaperBackup(paperData.copy(), problem);
+            wolf.setData(UNREADABLE_PAPER_DATA, backup);
+            reportPaperTransferFailure(wolf, backup);
+        }
+    }
+
+    private static List<ItemStack> readPaperItems(Wolf wolf, byte[] bytes) throws IOException {
+        var tags = NativeDogTransfer.decodePaperInventory(bytes).getListOrEmpty("items");
+        var ops = wolf.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var items = new ArrayList<ItemStack>(SLOT_COUNT);
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            var item = tags.getCompoundOrEmpty(slot);
+            if (item.isEmpty()) {
+                items.add(ItemStack.EMPTY);
+                continue;
+            }
+            int version = item.getIntOr("DataVersion", 0);
+            if (version <= 0 || version > current) {
+                throw new IOException("Unsupported Paper item data version " + version);
+            }
+            var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK,
+                    new Dynamic<>(NbtOps.INSTANCE, item), version, current);
+            items.add(ItemStack.CODEC.parse(ops, fixed.getValue()).getOrThrow());
+        }
+        return List.copyOf(items);
+    }
+
+    private static void reportPaperTransferFailure(Wolf wolf, NativeDogTransfer.PaperBackup backup) {
+        LOGGER.warn("Wolf {}: Doggo transfer: {}. Recovery data: mc_doggo_mod:paper_transfer_backup attachment",
+                wolf.getUUID(), backup.reason());
     }
 
     private void assign(Wolf wolf, DogOrigin origin) {

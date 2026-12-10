@@ -44,7 +44,7 @@ Paper stores the encoded string in its persistent data container under `mcdoggom
 
 DOG-D-20 uses the saved `mcdoggomod:profile` Paper value and `mc_doggo_mod:profile` NeoForge attachment. The destination reads the source's native record before assigning a new profile. No scoreboard tag is needed. Paper reads the original NeoForge entity region and NeoForge has access to the original Paper `BukkitValues` while loading the wolf.
 
-DOG-D-22, owner, 2026-12-09 · “Carry them with the dog (Recommended)”. Card text · “Items move with the dog both ways; tested; nothing hidden or lost (fits 'never silently lost')”. Both adapters preserve the two Bring It slots and their item NBT. A destination that cannot decode an item from the source logs the problem and retains the original data for recovery. [Transfer issue](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/36)
+DOG-D-22, owner, 2026-12-09 · “Carry them with the dog (Recommended)”. Card text · “Items move with the dog both ways; tested; nothing hidden or lost (fits 'never silently lost')”. Both adapters preserve the two Bring It slots and their item NBT. If a source profile or slot cannot be decoded, a readable profile still imports. Paper preserves the exact source chunk record in `doggo-transfer-backups/` in the source dimension and writes a recovery marker on the wolf. It can embed the raw record in the wolf's persistent data if the sidecar cannot be written. NeoForge keeps the original Paper compound and the reason in `mc_doggo_mod:paper_transfer_backup`. Both adapters warn with the wolf UUID, reason, and recovery location on import and on subsequent loads. A recovery record blocks any new roll. [Transfer issue](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/36)
 
 ## Consequences
 

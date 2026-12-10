@@ -1,5 +1,9 @@
 package dev.dogbreeds.transfer;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.dogbreeds.core.DogProfileCodec;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -8,11 +12,13 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -23,6 +29,7 @@ import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 public final class NativeDogTransfer {
     public static final String PAPER_DATA = "BukkitValues";
     public static final String PAPER_PROFILE = "mcdoggomod:profile";
+    public static final String PAPER_TRANSFER_ERROR = "mcdoggomod:neo_transfer_error";
     public static final String PAPER_INVENTORY = "mcdoggomod:bring_it";
     public static final String NEO_DATA = "neoforge:attachments";
     public static final String NEO_PROFILE = "mc_doggo_mod:profile";
@@ -34,41 +41,82 @@ public final class NativeDogTransfer {
 
     private NativeDogTransfer() {}
 
-    public record SavedDog(String profile, byte[] paperInventory) {}
+    public record SavedDog(String profile, byte[] paperInventory, String problem) {}
 
-    public static SavedDog fromPaper(CompoundTag entity) throws IOException {
-        CompoundTag paper = entity.getCompoundOrEmpty(PAPER_DATA);
-        if (!paper.contains(PAPER_PROFILE) && !paper.contains(PAPER_INVENTORY)) {
-            return null;
-        }
-        String profile = paper.getString(PAPER_PROFILE).orElseThrow(() -> new IOException("Missing Paper profile string"));
-        byte[] items = paper.contains(PAPER_INVENTORY)
-                ? paper.getByteArray(PAPER_INVENTORY).orElseThrow(() -> new IOException("Invalid Paper inventory array"))
-                : null;
-        return new SavedDog(profile, items);
+    public record ChunkImport(Map<UUID, SavedDog> dogs, String problem, ChunkBackup backup) {}
+
+    public record ChunkBackup(Path directory, byte[] embeddedRecord, byte[] embeddedExternal, String problem) {}
+
+    public record PaperBackup(CompoundTag bukkit, String reason) {
+        public static final MapCodec<PaperBackup> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                CompoundTag.CODEC.fieldOf("bukkit").forGetter(PaperBackup::bukkit),
+                Codec.STRING.optionalFieldOf("reason", "Unreadable saved Paper transfer record")
+                        .forGetter(PaperBackup::reason)
+        ).apply(instance, PaperBackup::new));
     }
 
-    public static SavedDog fromNeoForge(CompoundTag entity, int dataVersion) throws IOException {
+    public static SavedDog fromPaper(CompoundTag paper) {
+        if (!paper.contains(PAPER_PROFILE) && !paper.contains(PAPER_INVENTORY)
+                && !paper.contains(PAPER_TRANSFER_ERROR)) {
+            return null;
+        }
+        String profile = paper.getString(PAPER_PROFILE).orElse(null);
+        byte[] items = paper.getByteArray(PAPER_INVENTORY).orElse(null);
+        String problem = paper.getString(PAPER_TRANSFER_ERROR).orElse(null);
+        problem = append(problem, profileProblem(profile, "Paper"));
+        if (items == null && paper.contains(PAPER_INVENTORY)) {
+            problem = append(problem, "Invalid Paper inventory array");
+        }
+        return new SavedDog(profile, items, problem);
+    }
+
+    public static SavedDog fromNeoForge(CompoundTag entity, int dataVersion) {
         CompoundTag attachments = entity.getCompoundOrEmpty(NEO_DATA);
-        CompoundTag paperBackup = attachments.getCompoundOrEmpty(PAPER_BACKUP).getCompoundOrEmpty("bukkit");
+        CompoundTag paperBackup = attachments.getCompoundOrEmpty(PAPER_BACKUP);
         if (!attachments.contains(NEO_PROFILE) && !attachments.contains(NEO_INVENTORY)) {
             if (!paperBackup.isEmpty()) {
-                CompoundTag saved = new CompoundTag();
-                saved.put(PAPER_DATA, paperBackup);
-                return fromPaper(saved);
+                return fromPaper(paperBackup.getCompoundOrEmpty("bukkit"));
             }
             return null;
         }
         String profile = attachments.getString(NEO_PROFILE)
-                .or(() -> attachments.getCompoundOrEmpty(NEO_PROFILE).getString("value"))
-                .orElseThrow(() -> new IOException("Missing NeoForge profile string"));
-        byte[] items = paperBackup.getByteArray(PAPER_INVENTORY).orElse(null);
-        if (attachments.contains(NEO_INVENTORY)) {
-            CompoundTag inventory = attachments.getCompound(NEO_INVENTORY)
-                    .orElseThrow(() -> new IOException("Invalid NeoForge inventory attachment"));
-            items = encodePaperInventory(inventory, dataVersion);
+                .or(() -> attachments.getCompoundOrEmpty(NEO_PROFILE).getString("value")).orElse(null);
+        String problem = profileProblem(profile, "NeoForge");
+        CompoundTag retained = paperBackup.getCompoundOrEmpty("bukkit");
+        byte[] items = retained.getByteArray(PAPER_INVENTORY).orElse(null);
+        if (retained.contains(PAPER_TRANSFER_ERROR) || (retained.contains(PAPER_INVENTORY) && items == null)) {
+            problem = append(problem, paperBackup.getStringOr("reason", "Unreadable Paper transfer backup"));
         }
-        return new SavedDog(profile, items);
+        if (attachments.contains(NEO_INVENTORY)) {
+            try {
+                CompoundTag inventory = attachments.getCompound(NEO_INVENTORY)
+                        .orElseThrow(() -> new IOException("Invalid NeoForge inventory attachment"));
+                items = encodePaperInventory(inventory, dataVersion);
+            } catch (IOException | RuntimeException failure) {
+                problem = append(problem, describe(failure));
+            }
+        }
+        return new SavedDog(profile, items, problem);
+    }
+
+    private static String profileProblem(String profile, String platform) {
+        if (profile == null) {
+            return "Missing " + platform + " profile string";
+        }
+        try {
+            DogProfileCodec.decode(profile);
+            return null;
+        } catch (IllegalArgumentException failure) {
+            return "Undecodable " + platform + " profile: " + describe(failure);
+        }
+    }
+
+    public static String append(String first, String second) {
+        return first == null ? second : second == null ? first : first + ". " + second;
+    }
+
+    private static String describe(Exception failure) {
+        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     public static byte[] encodePaperInventory(CompoundTag inventory, int dataVersion) throws IOException {
@@ -130,18 +178,23 @@ public final class NativeDogTransfer {
         return result;
     }
 
-    public static Map<UUID, SavedDog> readNeoForgeChunk(Path dimension, int chunkX, int chunkZ) throws IOException {
+    public static ChunkImport readNeoForgeChunk(Path dimension, int chunkX, int chunkZ,
+                                                   Consumer<byte[]> validateInventory) {
         Path entities = dimension.resolve("entities");
         Path file = entities.resolve("r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca");
+        Path external = entities.resolve("c." + chunkX + "." + chunkZ + ".mcc");
         if (Files.notExists(file)) {
-            return Map.of();
+            return new ChunkImport(Map.of(), null, null);
         }
-        CompoundTag chunk;
+
+        byte[] record = null;
+        var dogs = new HashMap<UUID, SavedDog>();
+        String problem = null;
         try (var region = new RandomAccessFile(file.toFile(), "r")) {
             region.seek(((chunkX & 31) + (chunkZ & 31) * 32) * 4L);
             int location = region.readInt();
             if (location == 0) {
-                return Map.of();
+                return new ChunkImport(Map.of(), null, null);
             }
             long start = (long) (location >>> 8) * SECTOR;
             int sectors = location & 255;
@@ -150,30 +203,76 @@ public final class NativeDogTransfer {
             }
             region.seek(start);
             int length = region.readInt();
-            int compression = region.readUnsignedByte();
+            if (length < 1 || length > sectors * SECTOR - 4 || start + 4 + length > region.length()) {
+                throw new EOFException("Truncated Anvil entity record");
+            }
+            var packet = new byte[length + 4];
+            ByteBuffer.wrap(packet).putInt(length);
+            region.readFully(packet, 4, length);
+            record = packet;
+
+            int compression = Byte.toUnsignedInt(record[4]);
+            CompoundTag chunk;
             if ((compression & 128) != 0) {
                 if (length != 1) {
                     throw new IOException("Invalid external Anvil stream header");
                 }
-                chunk = readChunk(compression & 127, Files.newInputStream(
-                        entities.resolve("c." + chunkX + "." + chunkZ + ".mcc")));
+                chunk = readChunk(compression & 127, Files.newInputStream(external));
             } else {
-                if (length < 1 || length > sectors * SECTOR - 4 || start + 4 + length > region.length()) {
-                    throw new EOFException("Truncated Anvil entity record");
+                chunk = readChunk(compression, new ByteArrayInputStream(record, 5, length - 1));
+            }
+            int dataVersion = chunk.getIntOr("DataVersion", 0);
+            for (var value : chunk.getListOrEmpty("Entities")) {
+                if (value instanceof CompoundTag entity) {
+                    problem = append(problem, collectWolves(entity, dataVersion, dogs, validateInventory));
                 }
-                var bytes = new byte[length - 1];
-                region.readFully(bytes);
-                chunk = readChunk(compression, new ByteArrayInputStream(bytes));
+            }
+        } catch (IOException | RuntimeException failure) {
+            problem = describe(failure);
+        }
+
+        ChunkBackup backup = null;
+        if (problem != null || dogs.values().stream().anyMatch(dog -> dog.problem() != null)) {
+            backup = preserveChunk(dimension, chunkX, chunkZ, file, external, record);
+        }
+        return new ChunkImport(Map.copyOf(dogs), problem, backup);
+    }
+
+    private static ChunkBackup preserveChunk(Path dimension, int x, int z, Path file, Path external, byte[] packet) {
+        boolean hasExternal = (packet == null || (packet[4] & 128) != 0) && Files.exists(external);
+        try {
+            Path folder = Files.createDirectories(dimension.resolve("doggo-transfer-backups"));
+            Path backup = Files.createTempDirectory(folder, "chunk-" + x + "-" + z + "-");
+            if (packet != null) {
+                Files.write(backup.resolve("entity-record.bin"), packet);
+            } else {
+                Files.copy(file, backup.resolve(file.getFileName()));
+            }
+            if (hasExternal) {
+                Files.copy(external, backup.resolve(external.getFileName()));
+            }
+            return new ChunkBackup(backup, null, null, null);
+        } catch (IOException failure) {
+            String problem = "Sidecar backup unavailable: " + describe(failure);
+            try {
+                byte[] source = packet == null ? boundedBackup(file) : packet;
+                byte[] overflow = hasExternal ? boundedBackup(external) : null;
+                return new ChunkBackup(null, source, overflow, problem);
+            } catch (IOException fallback) {
+                return new ChunkBackup(null, packet, null, append(problem,
+                        "Could not also copy the source at " + file + ": " + describe(fallback)));
             }
         }
-        var result = new HashMap<UUID, SavedDog>();
-        int dataVersion = chunk.getIntOr("DataVersion", 0);
-        for (var value : chunk.getListOrEmpty("Entities")) {
-            if (value instanceof CompoundTag entity) {
-                collectWolves(entity, dataVersion, result);
+    }
+
+    private static byte[] boundedBackup(Path path) throws IOException {
+        try (var input = Files.newInputStream(path)) {
+            byte[] bytes = input.readNBytes((int) NBT_LIMIT + 1);
+            if (bytes.length > NBT_LIMIT) {
+                throw new IOException("Entity backup is too large to embed");
             }
+            return bytes;
         }
-        return result;
     }
 
     private static CompoundTag readChunk(int compression, InputStream raw) throws IOException {
@@ -188,23 +287,34 @@ public final class NativeDogTransfer {
         }
     }
 
-    private static void collectWolves(CompoundTag entity, int dataVersion, Map<UUID, SavedDog> result)
-            throws IOException {
+    private static String collectWolves(CompoundTag entity, int dataVersion, Map<UUID, SavedDog> result,
+                                       Consumer<byte[]> validateInventory) {
+        String problem = null;
         if ("minecraft:wolf".equals(entity.getStringOr("id", ""))) {
             SavedDog saved = fromNeoForge(entity, dataVersion);
+            int[] id = entity.getIntArray("UUID").orElse(null);
             if (saved != null) {
-                int[] id = entity.getIntArray("UUID").orElseThrow(() -> new IOException("Missing saved wolf UUID"));
-                if (id.length != 4) {
-                    throw new IOException("Invalid saved wolf UUID");
+                if (id == null || id.length != 4) {
+                    problem = "A saved wolf has an unreadable UUID";
+                } else {
+                    if (saved.paperInventory() != null) {
+                        try {
+                            validateInventory.accept(saved.paperInventory());
+                        } catch (RuntimeException failure) {
+                            saved = new SavedDog(saved.profile(), saved.paperInventory(),
+                                    append(saved.problem(), "Unreadable Paper items: " + describe(failure)));
+                        }
+                    }
+                    result.put(new UUID(((long) id[0] << 32) | Integer.toUnsignedLong(id[1]),
+                            ((long) id[2] << 32) | Integer.toUnsignedLong(id[3])), saved);
                 }
-                result.put(new UUID(((long) id[0] << 32) | Integer.toUnsignedLong(id[1]),
-                        ((long) id[2] << 32) | Integer.toUnsignedLong(id[3])), saved);
             }
         }
         for (var value : entity.getListOrEmpty("Passengers")) {
             if (value instanceof CompoundTag passenger) {
-                collectWolves(passenger, dataVersion, result);
+                problem = append(problem, collectWolves(passenger, dataVersion, result, validateInventory));
             }
         }
+        return problem;
     }
 }

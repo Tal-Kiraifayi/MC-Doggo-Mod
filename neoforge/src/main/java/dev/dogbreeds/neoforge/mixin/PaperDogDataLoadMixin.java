@@ -17,8 +17,7 @@ abstract class PaperDogDataLoadMixin {
     @Inject(method = "load", at = @At("TAIL"))
     private void doggo$recoverPaperData(ValueInput input, CallbackInfo callback) {
         if ((Object) this instanceof Wolf wolf && wolf.level() instanceof ServerLevel) {
-            input.read(NativeDogTransfer.PAPER_DATA, CompoundTag.CODEC)
-                    .ifPresent(data -> DoggoMod.recoverPaperData(wolf, data));
+            DoggoMod.recoverPaperData(wolf, input.read(NativeDogTransfer.PAPER_DATA, CompoundTag.CODEC).orElse(null));
         }
     }
 }

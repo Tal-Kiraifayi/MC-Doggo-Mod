@@ -5,6 +5,9 @@ import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
+import java.util.Arrays;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtOps;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
@@ -26,12 +29,12 @@ public final class PortableDogProfileTest {
         var inventory = inventoryWithComponents();
         carriesNeverTaggedPaperRecord(inventory);
         carriesNeverTaggedNeoForgeRecord(inventory);
-        var failures = new java.util.ArrayList<String>();
-        checkFailure(failures, PortableDogProfileTest::unreadableNeoForgeRecordSurvivesPaperSaveAndReload);
-        checkFailure(failures, PortableDogProfileTest::oneBadWolfDoesNotBlockNeighbors);
-        if (!failures.isEmpty()) {
-            throw new AssertionError(String.join("\n", failures));
-        }
+        unreadableNeoForgeRecordSurvivesPaperSaveAndReload();
+        oneBadWolfDoesNotBlockNeighbors();
+        entireUnreadableChunkIsPreserved();
+        backupFallsBackToEntityData();
+        unreadablePaperRecordSurvivesNeoForgeSaveAndReload(true);
+        unreadablePaperRecordSurvivesNeoForgeSaveAndReload(false);
         System.out.println("Untagged Paper and NeoForge profiles and both component-bearing slots survive transfer.");
     }
 
@@ -43,7 +46,7 @@ public final class PortableDogProfileTest {
                 NativeDogTransfer.encodePaperInventory(inventory, DATA_VERSION));
         saved.put(NativeDogTransfer.PAPER_DATA, paper);
 
-        var target = NativeDogTransfer.fromPaper(saved);
+        var target = NativeDogTransfer.fromPaper(saved.getCompoundOrEmpty(NativeDogTransfer.PAPER_DATA));
         checkSavedAssignment(target, PAPER_V1);
         compareItems(inventory, NativeDogTransfer.decodePaperInventory(target.paperInventory()));
     }
@@ -72,7 +75,7 @@ public final class PortableDogProfileTest {
         Path file = folder.resolve("r.-1.0.mca");
         try {
             writeRegionFixture(file, chunk, -1, 2);
-            var target = NativeDogTransfer.readNeoForgeChunk(world, -1, 2).get(wolfId);
+            var target = readFixture(world).dogs().get(wolfId);
             checkSavedAssignment(target, NEOFORGE_V2);
             compareItems(inventory, NativeDogTransfer.decodePaperInventory(target.paperInventory()));
         } finally {
@@ -85,37 +88,154 @@ public final class PortableDogProfileTest {
     private static void unreadableNeoForgeRecordSurvivesPaperSaveAndReload() throws IOException {
         UUID id = UUID.fromString("00000001-0000-0002-0000-00030000000b");
         withChunk(new CompoundTag[] {wolf(id, true)}, (dimension, file) -> {
+            byte[] original = readPacket(file);
+            var imported = readFixture(dimension);
+            var dog = imported.dogs().get(id);
+            if (dog == null || dog.profile() != null || !dog.problem().contains("Missing NeoForge profile")) {
+                throw new AssertionError("Unreadable wolf was not returned separately from successful imports");
+            }
+            assertOriginalPacket(original, imported.backup());
             var paper = new CompoundTag();
-            try {
-                var imported = NativeDogTransfer.readNeoForgeChunk(dimension, -1, 2).get(id);
-                if (imported != null && imported.profile() != null) {
-                    paper.putString(NativeDogTransfer.PAPER_PROFILE, imported.profile());
-                }
-            } catch (IOException failure) {
-                // Paper logs the error and leaves the wolf with no persisted Doggo data.
-            }
+            paper.putString(NativeDogTransfer.PAPER_TRANSFER_ERROR,
+                    dog.problem() + ". Recovery data: " + imported.backup().directory());
             // Paper's next save keeps its own data and discards the foreign NeoForge attachment.
-            var reloaded = new CompoundTag();
-            reloaded.put(NativeDogTransfer.PAPER_DATA, paper.copy());
-            boolean hasSavedProfile = reloaded.getCompoundOrEmpty(NativeDogTransfer.PAPER_DATA)
-                    .contains(NativeDogTransfer.PAPER_PROFILE);
-            if (new DogInitializer().initialize("minecraft:pale", DogOrigin.TAMED_BEFORE_DOGGO,
-                    true, hasSavedProfile, RandomGenerator.getDefault()).isPresent()) {
-                throw new AssertionError("Unreadable dog re-rolls after Paper saves and reloads it");
+            var entity = new CompoundTag();
+            entity.put(NativeDogTransfer.PAPER_DATA, paper);
+            var reloaded = saveAndReload(entity);
+            var record = NativeDogTransfer.fromPaper(reloaded.getCompoundOrEmpty(NativeDogTransfer.PAPER_DATA));
+            if (record == null || !record.problem().contains("Recovery data")) {
+                throw new AssertionError("Paper lost the transfer marker when reloading");
             }
+            assertNoReroll(record != null);
+            assertOriginalPacket(original, imported.backup());
         });
     }
 
     private static void oneBadWolfDoesNotBlockNeighbors() throws IOException {
         UUID bad = UUID.fromString("00000001-0000-0002-0000-00030000000b");
         UUID good = UUID.fromString("00000001-0000-0002-0000-00030000000c");
-        withChunk(new CompoundTag[] {wolf(bad, true), wolf(good, false)}, (dimension, file) -> {
-            try {
-                checkSavedAssignment(NativeDogTransfer.readNeoForgeChunk(dimension, -1, 2).get(good), NEOFORGE_V2);
-            } catch (IOException failure) {
-                throw new AssertionError("One unreadable wolf blocks a good neighbor: " + failure.getMessage());
+        UUID badSlots = UUID.fromString("00000001-0000-0002-0000-00030000000d");
+        UUID badString = UUID.fromString("00000001-0000-0002-0000-00030000000e");
+        var slots = wolf(badSlots, false);
+        slots.getCompoundOrEmpty(NativeDogTransfer.NEO_DATA).putString(NativeDogTransfer.NEO_INVENTORY, "bad");
+        var string = wolf(badString, false);
+        string.getCompoundOrEmpty(NativeDogTransfer.NEO_DATA).putString(NativeDogTransfer.NEO_PROFILE, "bad-format");
+        withChunk(new CompoundTag[] {wolf(bad, true), wolf(good, false), slots, string}, (dimension, file) -> {
+            var imported = readFixture(dimension);
+            checkSavedAssignment(imported.dogs().get(good), NEOFORGE_V2);
+            var independent = imported.dogs().get(badSlots);
+            checkSavedAssignment(independent, NEOFORGE_V2);
+            if (independent.paperInventory() != null || !independent.problem().contains("inventory attachment")) {
+                throw new AssertionError("Malformed slots should be reported without losing a readable profile");
+            }
+            var undecodable = imported.dogs().get(badString);
+            if (!"bad-format".equals(undecodable.profile())
+                    || !undecodable.problem().contains("Undecodable NeoForge profile")) {
+                throw new AssertionError("Undecodable profile string must be kept and reported");
+            }
+            if (imported.dogs().get(good).problem() != null || imported.dogs().get(bad).problem() == null) {
+                throw new AssertionError("Per-wolf failures were not isolated");
+            }
+            assertOriginalPacket(readPacket(file), imported.backup());
+        });
+    }
+
+    private static void entireUnreadableChunkIsPreserved() throws IOException {
+        withChunk(new CompoundTag[0], (dimension, file) -> {
+            try (var region = new RandomAccessFile(file.toFile(), "rw")) {
+                region.seek(2L * 4096 + 4);
+                region.writeByte(126);
+            }
+            var imported = readFixture(dimension);
+            if (imported.problem() == null || !imported.dogs().isEmpty()) {
+                throw new AssertionError("Expected a chunk-wide failure and no guessed wolf records");
+            }
+            assertOriginalPacket(readPacket(file), imported.backup());
+            assertNoReroll(imported.backup() != null);
+        });
+    }
+
+    private static void backupFallsBackToEntityData() throws IOException {
+        UUID id = UUID.fromString("00000001-0000-0002-0000-00030000000b");
+        withChunk(new CompoundTag[] {wolf(id, true)}, (dimension, file) -> {
+            Files.createFile(dimension.resolve("doggo-transfer-backups"));
+            var imported = readFixture(dimension);
+            if (imported.backup().directory() != null
+                    || !Arrays.equals(readPacket(file), imported.backup().embeddedRecord())) {
+                throw new AssertionError("A failed sidecar write must retain the exact source packet for the wolf");
             }
         });
+    }
+
+    private static void unreadablePaperRecordSurvivesNeoForgeSaveAndReload(boolean storedAsString) throws IOException {
+        var paper = new CompoundTag();
+        byte[] unreadable = {1, 0, 0, 0, 2, 42};
+        if (storedAsString) {
+            paper.putString(NativeDogTransfer.PAPER_PROFILE, "bad-format");
+        } else {
+            paper.putInt(NativeDogTransfer.PAPER_PROFILE, 42);
+        }
+        paper.putByteArray(NativeDogTransfer.PAPER_INVENTORY, unreadable);
+        var source = NativeDogTransfer.fromPaper(paper);
+        String expectedReason = storedAsString ? "Undecodable Paper profile" : "Missing Paper profile string";
+        if (!source.problem().contains(expectedReason)) {
+            throw new AssertionError("NeoForge must flag an undecodable Paper profile");
+        }
+        String problem;
+        try {
+            NativeDogTransfer.decodePaperInventory(source.paperInventory());
+            throw new AssertionError("Expected invalid inventory bytes");
+        } catch (IOException failure) {
+            problem = NativeDogTransfer.append(source.problem(), "Unreadable Paper items");
+        }
+        var backup = new NativeDogTransfer.PaperBackup(paper.copy(), problem);
+        var codec = NativeDogTransfer.PaperBackup.CODEC.codec();
+        var attachments = new CompoundTag();
+        attachments.put("mc_doggo_mod:paper_transfer_backup",
+                codec.encodeStart(NbtOps.INSTANCE, backup).getOrThrow());
+        var wolf = new CompoundTag();
+        wolf.put(NativeDogTransfer.NEO_DATA, attachments);
+
+        var reloaded = saveAndReload(wolf).getCompoundOrEmpty(NativeDogTransfer.NEO_DATA);
+        var saved = codec.parse(NbtOps.INSTANCE, reloaded.get("mc_doggo_mod:paper_transfer_backup")).getOrThrow();
+        if (!paper.equals(saved.bukkit()) || !problem.equals(saved.reason())
+                || !Arrays.equals(unreadable, saved.bukkit().getByteArray(NativeDogTransfer.PAPER_INVENTORY).orElseThrow())) {
+            throw new AssertionError("NeoForge lost source bytes or the diagnostic after saving the backup");
+        }
+        assertNoReroll(reloaded.contains("mc_doggo_mod:paper_transfer_backup"));
+    }
+
+    private static NativeDogTransfer.ChunkImport readFixture(Path dimension) {
+        return NativeDogTransfer.readNeoForgeChunk(dimension, -1, 2, items -> {});
+    }
+
+    private static CompoundTag saveAndReload(CompoundTag entity) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        NbtIo.writeCompressed(entity, bytes);
+        return NbtIo.readCompressed(new java.io.ByteArrayInputStream(bytes.toByteArray()), NbtAccounter.unlimitedHeap());
+    }
+
+    private static byte[] readPacket(Path regionFile) throws IOException {
+        try (var region = new RandomAccessFile(regionFile.toFile(), "r")) {
+            region.seek(2L * 4096);
+            byte[] packet = new byte[region.readInt() + 4];
+            region.seek(2L * 4096);
+            region.readFully(packet);
+            return packet;
+        }
+    }
+
+    private static void assertOriginalPacket(byte[] expected, NativeDogTransfer.ChunkBackup backup) throws IOException {
+        if (backup == null || !Arrays.equals(expected, Files.readAllBytes(backup.directory().resolve("entity-record.bin")))) {
+            throw new AssertionError("The original record must be retained byte for byte");
+        }
+    }
+
+    private static void assertNoReroll(boolean protectedRecord) {
+        if (new DogInitializer().initialize("minecraft:pale", DogOrigin.TAMED_BEFORE_DOGGO,
+                true, protectedRecord, RandomGenerator.getDefault()).isPresent()) {
+            throw new AssertionError("A retained backup must prevent re-rolling");
+        }
     }
 
     private static CompoundTag wolf(UUID id, boolean badProfile) {
@@ -154,19 +274,6 @@ public final class PortableDogProfileTest {
                 }
             }
         }
-    }
-
-    private static void checkFailure(java.util.List<String> failures, Test test) throws IOException {
-        try {
-            test.run();
-        } catch (AssertionError failure) {
-            failures.add(failure.getMessage());
-        }
-    }
-
-    @FunctionalInterface
-    private interface Test {
-        void run() throws IOException;
     }
 
     @FunctionalInterface
