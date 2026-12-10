@@ -1,20 +1,32 @@
 package dev.dogbreeds.neoforge;
 
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Dynamic;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.transfer.NativeDogTransfer;
+import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -26,15 +38,26 @@ import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
 
 @Mod(DoggoMod.MOD_ID)
 public final class DoggoMod {
     public static final String MOD_ID = "mc_doggo_mod";
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
     private static final Supplier<AttachmentType<String>> PROFILE = ATTACHMENTS.register(
             DogProfileAttachment.PATH, () -> AttachmentType.builder(() -> "")
                     .serialize(DogProfileAttachment.CODEC).build());
+
+    private static final int SLOT_COUNT = 2;
+    static final Supplier<AttachmentType<List<ItemStack>>> DOG_INVENTORY = ATTACHMENTS.register(
+            "bring_it", () -> AttachmentType.builder(() -> List.of(ItemStack.EMPTY, ItemStack.EMPTY))
+                    .serialize(ItemStack.OPTIONAL_CODEC.listOf(SLOT_COUNT, SLOT_COUNT).fieldOf("items")).build());
+    private static final Supplier<AttachmentType<NativeDogTransfer.PaperBackup>> UNREADABLE_PAPER_DATA = ATTACHMENTS.register(
+            "paper_transfer_backup", () -> AttachmentType.builder(
+                            () -> new NativeDogTransfer.PaperBackup(new CompoundTag(), "Unreadable Paper transfer data"))
+                    .serialize(NativeDogTransfer.PaperBackup.CODEC).build());
 
     private final DogInitializer initializer = new DogInitializer();
     private final Queue<Assignment> pending = new ArrayDeque<>();
@@ -76,9 +99,69 @@ public final class DoggoMod {
         }
     }
 
+    public static void recoverPaperData(Wolf wolf, CompoundTag paperData) {
+        if (wolf.hasData(UNREADABLE_PAPER_DATA)) {
+            reportPaperTransferFailure(wolf, wolf.getData(UNREADABLE_PAPER_DATA));
+            return;
+        }
+        if (wolf.hasData(PROFILE) || paperData == null) {
+            return;
+        }
+        var saved = NativeDogTransfer.fromPaper(paperData);
+        if (saved == null) {
+            return;
+        }
+
+        String problem = saved.problem();
+        if (saved.profile() != null) {
+            wolf.setData(PROFILE, saved.profile());
+        }
+        if (saved.paperInventory() != null && !wolf.hasData(DOG_INVENTORY)) {
+            try {
+                wolf.setData(DOG_INVENTORY, readPaperItems(wolf, saved.paperInventory()));
+            } catch (IOException | RuntimeException failure) {
+                String reason = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+                problem = NativeDogTransfer.append(problem, "Unreadable Paper items: " + reason);
+            }
+        }
+        if (problem != null) {
+            var backup = new NativeDogTransfer.PaperBackup(paperData.copy(), problem);
+            wolf.setData(UNREADABLE_PAPER_DATA, backup);
+            reportPaperTransferFailure(wolf, backup);
+        }
+    }
+
+    private static List<ItemStack> readPaperItems(Wolf wolf, byte[] bytes) throws IOException {
+        var tags = NativeDogTransfer.decodePaperInventory(bytes).getListOrEmpty("items");
+        var ops = wolf.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var items = new ArrayList<ItemStack>(SLOT_COUNT);
+        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            var item = tags.getCompoundOrEmpty(slot);
+            if (item.isEmpty()) {
+                items.add(ItemStack.EMPTY);
+                continue;
+            }
+            int version = item.getIntOr("DataVersion", 0);
+            if (version <= 0 || version > current) {
+                throw new IOException("Unsupported Paper item data version " + version);
+            }
+            var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK,
+                    new Dynamic<>(NbtOps.INSTANCE, item), version, current);
+            items.add(ItemStack.CODEC.parse(ops, fixed.getValue()).getOrThrow());
+        }
+        return List.copyOf(items);
+    }
+
+    private static void reportPaperTransferFailure(Wolf wolf, NativeDogTransfer.PaperBackup backup) {
+        LOGGER.warn("Wolf {}: Doggo transfer: {}. Recovery data: mc_doggo_mod:paper_transfer_backup attachment",
+                wolf.getUUID(), backup.reason());
+    }
+
     private void assign(Wolf wolf, DogOrigin origin) {
+        boolean hasSavedProfile = wolf.hasData(PROFILE) || wolf.hasData(UNREADABLE_PAPER_DATA);
         Optional.ofNullable(wolf.get(DataComponents.WOLF_VARIANT)).flatMap(Holder::unwrapKey).flatMap(key ->
-                initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), wolf.hasData(PROFILE),
+                initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), hasSavedProfile,
                         ThreadLocalRandom.current()))
                 .ifPresent(profile -> {
                     wolf.setData(PROFILE, DogProfileCodec.encode(profile));
