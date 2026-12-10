@@ -22,15 +22,22 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final DogInitializer initializer = new DogInitializer();
     private final NamespacedKey profileKey = new NamespacedKey(this, "profile");
+    private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey);
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(inventory, this);
         for (var world : getServer().getWorlds()) {
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
                 queuePreviouslyTamed(wolf);
             }
         }
+    }
+
+    @Override
+    public void onDisable() {
+        inventory.closeAll();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -6,6 +6,7 @@ import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
 import dev.dogbreeds.core.PortableDogProfile;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -40,11 +42,18 @@ public final class DoggoMod {
             DogProfileAttachment.PATH, () -> AttachmentType.builder(() -> "")
                     .serialize(DogProfileAttachment.CODEC).build());
 
+    private static final Supplier<AttachmentType<List<ItemStack>>> DOG_INVENTORY = ATTACHMENTS.register(
+            "bring_it", () -> AttachmentType.builder(() -> List.of(ItemStack.EMPTY, ItemStack.EMPTY))
+                    .serialize(NeoForgeDogInventory.STORAGE_CODEC).build());
+
     private final DogInitializer initializer = new DogInitializer();
     private final Queue<Assignment> pending = new ArrayDeque<>();
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        var inventory = new NeoForgeDogInventory(DOG_INVENTORY, wolf -> wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, inventory::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onBirth);
