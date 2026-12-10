@@ -20,10 +20,22 @@ public final class PortableDogProfileTest {
             "2|all_american_dog|SERVICE|poodle|husky|border_collie|TAMED_BEFORE_DOGGO";
 
     public static void main(String[] args) throws IOException {
+        carriesNeverTaggedForeignRecord();
         transferThroughVanillaNbt("Paper to NeoForge", PAPER_V1);
         transferThroughVanillaNbt("NeoForge to Paper", NEOFORGE_V2);
         preservesConflictingAndInvalidProfiles();
         System.out.println("Portable dog profile checks passed in both directions.");
+    }
+
+    private static void carriesNeverTaggedForeignRecord() {
+        var saved = new CompoundTag();
+        var paper = new CompoundTag();
+        paper.putString("mcdoggomod:profile", PAPER_V1);
+        saved.put("BukkitValues", paper);
+        var tags = new HashSet<>(saved.read("Tags", Codec.STRING.listOf()).orElseGet(java.util.List::of));
+        var imported = new AtomicReference<String>();
+        boolean found = PortableDogProfile.reconcile(tags, false, null, tags::add, imported::set, message -> {});
+        check(found && PAPER_V1.equals(imported.get()), "Never-tagged Paper dog would silently reroll on NeoForge");
     }
 
     private static void transferThroughVanillaNbt(String direction, String source) throws IOException {
