@@ -1,8 +1,10 @@
 package dev.dogbreeds.neoforge;
 
+import com.mojang.logging.LogUtils;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.core.PortableDogProfile;
 import java.util.ArrayDeque;
 import java.util.Optional;
 import java.util.Queue;
@@ -26,10 +28,12 @@ import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
 
 @Mod(DoggoMod.MOD_ID)
 public final class DoggoMod {
     public static final String MOD_ID = "mc_doggo_mod";
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
     private static final Supplier<AttachmentType<String>> PROFILE = ATTACHMENTS.register(
@@ -77,15 +81,28 @@ public final class DoggoMod {
     }
 
     private void assign(Wolf wolf, DogOrigin origin) {
+        if (!wolf.isTame()) {
+            return;
+        }
+        boolean hasProfile = wolf.hasData(PROFILE);
+        boolean hasSavedProfile = reconcileProfile(wolf, hasProfile, hasProfile ? wolf.getData(PROFILE) : null);
         Optional.ofNullable(wolf.get(DataComponents.WOLF_VARIANT)).flatMap(Holder::unwrapKey).flatMap(key ->
-                initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), wolf.hasData(PROFILE),
+                initializer.initialize(key.identifier().toString(), origin, true, hasSavedProfile,
                         ThreadLocalRandom.current()))
                 .ifPresent(profile -> {
-                    wolf.setData(PROFILE, DogProfileCodec.encode(profile));
+                    String encoded = DogProfileCodec.encode(profile);
+                    wolf.setData(PROFILE, encoded);
+                    reconcileProfile(wolf, true, encoded);
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         owner.sendOverlayMessage(Component.literal(initializer.assignmentMessage(profile)));
                     }
                 });
+    }
+
+    private boolean reconcileProfile(Wolf wolf, boolean hasProfile, String local) {
+        return PortableDogProfile.reconcile(wolf.entityTags(), hasProfile, local, wolf::addTag,
+                profile -> wolf.setData(PROFILE, profile),
+                problem -> LOGGER.warn("Wolf {}: {}", wolf.getUUID(), problem));
     }
 
     private record Assignment(Supplier<? extends Entity> entity, DogOrigin origin) {}

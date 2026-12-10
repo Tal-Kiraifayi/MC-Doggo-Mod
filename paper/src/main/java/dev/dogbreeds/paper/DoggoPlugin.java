@@ -3,6 +3,7 @@ package dev.dogbreeds.paper;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.core.PortableDogProfile;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -14,6 +15,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -69,17 +71,28 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     }
 
     private void assign(Wolf wolf, DogOrigin origin) {
-        if (!wolf.isValid()) {
+        if (!wolf.isValid() || !wolf.isTamed()) {
             return;
         }
         var data = wolf.getPersistentDataContainer();
-        initializer.initialize(wolf.getVariant().getKey().toString(), origin, wolf.isTamed(),
-                        data.has(profileKey), ThreadLocalRandom.current())
+        String local = data.has(profileKey, PersistentDataType.STRING)
+                ? data.get(profileKey, PersistentDataType.STRING) : null;
+        boolean hasProfile = reconcileProfile(wolf, data, data.has(profileKey), local);
+        initializer.initialize(wolf.getVariant().getKey().toString(), origin, true, hasProfile,
+                        ThreadLocalRandom.current())
                 .ifPresent(profile -> {
-                    data.set(profileKey, PersistentDataType.STRING, DogProfileCodec.encode(profile));
+                    String encoded = DogProfileCodec.encode(profile);
+                    data.set(profileKey, PersistentDataType.STRING, encoded);
+                    reconcileProfile(wolf, data, true, encoded);
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
                         owner.sendActionBar(Component.text(initializer.assignmentMessage(profile)));
                     }
                 });
+    }
+
+    private boolean reconcileProfile(Wolf wolf, PersistentDataContainer data, boolean hasProfile, String local) {
+        return PortableDogProfile.reconcile(wolf.getScoreboardTags(), hasProfile, local, wolf::addScoreboardTag,
+                profile -> data.set(profileKey, PersistentDataType.STRING, profile),
+                problem -> getLogger().warning("Wolf " + wolf.getUniqueId() + ": " + problem));
     }
 }

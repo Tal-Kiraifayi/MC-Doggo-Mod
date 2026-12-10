@@ -20,8 +20,15 @@ tasks.register('checkProfileUpgrade', JavaExec) {
     mainClass = 'dev.dogbreeds.neoforge.NeoForgeProfileUpgradeTest'
 }
 
+tasks.register('checkPortableProfiles', JavaExec) {
+    dependsOn testClasses
+    workingDir = layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'dev.dogbreeds.neoforge.PortableDogProfileTest'
+}
+
 tasks.named('check') {
-    dependsOn checkProfileUpgrade
+    dependsOn checkProfileUpgrade, checkPortableProfiles
 }
 
 tasks.named('test') {
