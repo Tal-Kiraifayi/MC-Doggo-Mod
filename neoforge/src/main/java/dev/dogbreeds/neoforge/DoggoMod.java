@@ -64,6 +64,9 @@ public final class DoggoMod {
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        var inventory = new NeoForgeDogInventory(DOG_INVENTORY, wolf -> wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, inventory::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onBirth);

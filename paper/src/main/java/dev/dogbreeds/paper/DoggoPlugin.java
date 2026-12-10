@@ -31,9 +31,12 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
     private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
+    private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey);
+
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(inventory, this);
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
@@ -45,6 +48,11 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
             }
             chunks.forEach((chunk, wolves) -> importOnLoad(world.getWorldPath(), chunk.x(), chunk.z(), wolves));
         }
+    }
+
+    @Override
+    public void onDisable() {
+        inventory.closeAll();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
