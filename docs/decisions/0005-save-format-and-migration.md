@@ -40,6 +40,12 @@ The [shared codec](../../core/src/main/java/dev/dogbreeds/core/DogProfileCodec.j
 
 Paper stores the encoded string in its persistent data container under `mcdoggomod:profile`. NeoForge uses a serialized attachment under `mc_doggo_mod:profile`. For 26.3, the [NeoForge load Mixin](../../neoforge/src/main/java/dev/dogbreeds/neoforge/mixin/EntityProfileLoadMixin.java) wraps the old v0.2.0 scalar string in the current attachment compound when a wolf loads. It preserves the encoded profile and sibling attachments.
 
+### Paper and NeoForge transfer
+
+DOG-D-20 uses the saved `mcdoggomod:profile` Paper value and `mc_doggo_mod:profile` NeoForge attachment. The destination reads the source's native record before assigning a new profile. No scoreboard tag is needed. Paper reads the original NeoForge entity region and NeoForge has access to the original Paper `BukkitValues` while loading the wolf.
+
+DOG-D-22, owner, 2026-12-09 · “Carry them with the dog (Recommended)”. Card text · “Items move with the dog both ways; tested; nothing hidden or lost (fits 'never silently lost')”. Both adapters preserve the two Bring It slots and their item NBT. A destination that cannot decode an item from the source logs the problem and retains the original data for recovery. [Transfer issue](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/36)
+
 ## Consequences
 
 The platforms share a codec while retaining their respective storage keys and APIs. The [NeoForge migration test](../../neoforge/src/test/java/dev/dogbreeds/neoforge/NeoForgeProfileUpgradeTest.java) exercises the v0.2.0 attachment conversion used by the load Mixin. It decodes the upgraded profile and checks that the profile and sibling attachments are preserved. Gradle runs the test through `:neoforge:checkProfileUpgrade` as part of `:neoforge:check`. The on-screen NeoForge old-save check remains pending. F3 tracks the discarded load diagnostics and the need to retain the migration path under DOG-D-14. [Known issues](../known-issues.md#bugs-and-untested-behaviour)

@@ -1,22 +1,32 @@
 package dev.dogbreeds.neoforge;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Dynamic;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
-import dev.dogbreeds.core.PortableDogProfile;
+import dev.dogbreeds.transfer.NativeDogTransfer;
+import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -39,6 +49,14 @@ public final class DoggoMod {
     private static final Supplier<AttachmentType<String>> PROFILE = ATTACHMENTS.register(
             DogProfileAttachment.PATH, () -> AttachmentType.builder(() -> "")
                     .serialize(DogProfileAttachment.CODEC).build());
+
+    private static final int SLOT_COUNT = 2;
+    static final Supplier<AttachmentType<List<ItemStack>>> DOG_INVENTORY = ATTACHMENTS.register(
+            "bring_it", () -> AttachmentType.builder(() -> List.of(ItemStack.EMPTY, ItemStack.EMPTY))
+                    .serialize(ItemStack.OPTIONAL_CODEC.listOf(SLOT_COUNT, SLOT_COUNT).fieldOf("items")).build());
+    private static final Supplier<AttachmentType<CompoundTag>> UNREADABLE_PAPER_DATA = ATTACHMENTS.register(
+            "paper_transfer_backup", () -> AttachmentType.builder(() -> new CompoundTag())
+                    .serialize(CompoundTag.CODEC.fieldOf("bukkit")).build());
 
     private final DogInitializer initializer = new DogInitializer();
     private final Queue<Assignment> pending = new ArrayDeque<>();
@@ -80,29 +98,57 @@ public final class DoggoMod {
         }
     }
 
-    private void assign(Wolf wolf, DogOrigin origin) {
-        if (!wolf.isTame()) {
+    public static void recoverPaperData(Wolf wolf, CompoundTag paperData) {
+        if (wolf.hasData(PROFILE)) {
             return;
         }
-        boolean hasProfile = wolf.hasData(PROFILE);
-        boolean hasSavedProfile = reconcileProfile(wolf, hasProfile, hasProfile ? wolf.getData(PROFILE) : null);
+        var entity = new CompoundTag();
+        entity.put(NativeDogTransfer.PAPER_DATA, paperData);
+        try {
+            var saved = NativeDogTransfer.fromPaper(entity);
+            if (saved == null) {
+                return;
+            }
+            wolf.setData(PROFILE, saved.profile());
+            if (saved.paperInventory() != null && !wolf.hasData(DOG_INVENTORY)) {
+                CompoundTag inventory = NativeDogTransfer.decodePaperInventory(saved.paperInventory());
+                var tags = inventory.getListOrEmpty("items");
+                var ops = wolf.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+                var items = new ArrayList<ItemStack>(SLOT_COUNT);
+                for (int slot = 0; slot < SLOT_COUNT; slot++) {
+                    var item = tags.getCompoundOrEmpty(slot);
+                    if (item.isEmpty()) {
+                        items.add(ItemStack.EMPTY);
+                    } else {
+                        int version = item.getIntOr("DataVersion", 0);
+                        int current = SharedConstants.getCurrentVersion().dataVersion().version();
+                        if (version <= 0 || version > current) {
+                            throw new IOException("Unsupported Paper item data version " + version);
+                        }
+                        var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK,
+                                new Dynamic<>(NbtOps.INSTANCE, item), version, current);
+                        items.add(ItemStack.CODEC.parse(ops, fixed.getValue()).getOrThrow());
+                    }
+                }
+                wolf.setData(DOG_INVENTORY, List.copyOf(items));
+            }
+        } catch (IOException | RuntimeException failure) {
+            wolf.setData(UNREADABLE_PAPER_DATA, paperData.copy());
+            LOGGER.warn("Wolf {}: preserved an unreadable Paper transfer record: {}", wolf.getUUID(), failure.getMessage());
+        }
+    }
+
+    private void assign(Wolf wolf, DogOrigin origin) {
+        boolean hasSavedProfile = wolf.hasData(PROFILE) || wolf.hasData(UNREADABLE_PAPER_DATA);
         Optional.ofNullable(wolf.get(DataComponents.WOLF_VARIANT)).flatMap(Holder::unwrapKey).flatMap(key ->
-                initializer.initialize(key.identifier().toString(), origin, true, hasSavedProfile,
+                initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), hasSavedProfile,
                         ThreadLocalRandom.current()))
                 .ifPresent(profile -> {
-                    String encoded = DogProfileCodec.encode(profile);
-                    wolf.setData(PROFILE, encoded);
-                    reconcileProfile(wolf, true, encoded);
+                    wolf.setData(PROFILE, DogProfileCodec.encode(profile));
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         owner.sendOverlayMessage(Component.literal(initializer.assignmentMessage(profile)));
                     }
                 });
-    }
-
-    private boolean reconcileProfile(Wolf wolf, boolean hasProfile, String local) {
-        return PortableDogProfile.reconcile(wolf.entityTags(), hasProfile, local, wolf::addTag,
-                profile -> wolf.setData(PROFILE, profile),
-                problem -> LOGGER.warn("Wolf {}: {}", wolf.getUUID(), problem));
     }
 
     private record Assignment(Supplier<? extends Entity> entity, DogOrigin origin) {}

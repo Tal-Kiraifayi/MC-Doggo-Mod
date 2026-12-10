@@ -1,90 +1,148 @@
 package dev.dogbreeds.neoforge;
 
-import com.mojang.serialization.Codec;
-import dev.dogbreeds.core.DogProfileCodec;
-import dev.dogbreeds.core.PortableDogProfile;
-import java.io.ByteArrayInputStream;
+import dev.dogbreeds.core.DogInitializer;
+import dev.dogbreeds.core.DogOrigin;
+import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
+import java.io.RandomAccessFile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import java.util.random.RandomGenerator;
+import java.util.zip.DeflaterOutputStream;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 
 public final class PortableDogProfileTest {
     private static final String PAPER_V1 = "1|husky|COMPANION|husky|husky";
     private static final String NEOFORGE_V2 =
             "2|all_american_dog|SERVICE|poodle|husky|border_collie|TAMED_BEFORE_DOGGO";
+    private static final int DATA_VERSION = 5000;
 
     public static void main(String[] args) throws IOException {
-        carriesNeverTaggedForeignRecord();
-        transferThroughVanillaNbt("Paper to NeoForge", PAPER_V1);
-        transferThroughVanillaNbt("NeoForge to Paper", NEOFORGE_V2);
-        preservesConflictingAndInvalidProfiles();
-        System.out.println("Portable dog profile checks passed in both directions.");
+        var inventory = inventoryWithComponents();
+        carriesNeverTaggedPaperRecord(inventory);
+        carriesNeverTaggedNeoForgeRecord(inventory);
+        System.out.println("Untagged Paper and NeoForge profiles and both component-bearing slots survive transfer.");
     }
 
-    private static void carriesNeverTaggedForeignRecord() {
+    private static void carriesNeverTaggedPaperRecord(CompoundTag inventory) throws IOException {
         var saved = new CompoundTag();
         var paper = new CompoundTag();
-        paper.putString("mcdoggomod:profile", PAPER_V1);
-        saved.put("BukkitValues", paper);
-        var tags = new HashSet<>(saved.read("Tags", Codec.STRING.listOf()).orElseGet(java.util.List::of));
-        var imported = new AtomicReference<String>();
-        boolean found = PortableDogProfile.reconcile(tags, false, null, tags::add, imported::set, message -> {});
-        check(found && PAPER_V1.equals(imported.get()), "Never-tagged Paper dog would silently reroll on NeoForge");
+        paper.putString(NativeDogTransfer.PAPER_PROFILE, PAPER_V1);
+        paper.putByteArray(NativeDogTransfer.PAPER_INVENTORY,
+                NativeDogTransfer.encodePaperInventory(inventory, DATA_VERSION));
+        saved.put(NativeDogTransfer.PAPER_DATA, paper);
+
+        var target = NativeDogTransfer.fromPaper(saved);
+        checkSavedAssignment(target, PAPER_V1);
+        compareItems(inventory, NativeDogTransfer.decodePaperInventory(target.paperInventory()));
     }
 
-    private static void transferThroughVanillaNbt(String direction, String source) throws IOException {
-        var tags = new HashSet<>(Set.of("another_mod:tag"));
-        var local = new AtomicReference<>(source);
-        var warnings = new ArrayList<String>();
-        check(PortableDogProfile.reconcile(tags, true, local.get(), tags::add, local::set, warnings::add),
-                direction + ": expected an exported profile");
+    private static void carriesNeverTaggedNeoForgeRecord(CompoundTag inventory) throws IOException {
+        var attachments = new CompoundTag();
+        var profile = new CompoundTag();
+        profile.putString("value", NEOFORGE_V2);
+        attachments.put(NativeDogTransfer.NEO_PROFILE, profile);
+        attachments.put(NativeDogTransfer.NEO_INVENTORY, inventory);
+        var wolf = new CompoundTag();
+        var wolfId = UUID.fromString("4eef7a22-177f-4d56-a60a-f85809442b7c");
+        wolf.putString("id", "minecraft:wolf");
+        wolf.putIntArray("UUID", new int[] {(int) (wolfId.getMostSignificantBits() >>> 32),
+                (int) wolfId.getMostSignificantBits(), (int) (wolfId.getLeastSignificantBits() >>> 32),
+                (int) wolfId.getLeastSignificantBits()});
+        wolf.put(NativeDogTransfer.NEO_DATA, attachments);
+        var chunk = new CompoundTag();
+        chunk.putInt("DataVersion", DATA_VERSION);
+        var entities = new ListTag();
+        entities.add(wolf);
+        chunk.put("Entities", entities);
 
-        var saved = new CompoundTag();
-        saved.store("Tags", Codec.STRING.listOf(), tags.stream().toList());
+        Path world = Files.createTempDirectory("doggo-transfer");
+        Path folder = Files.createDirectory(world.resolve("entities"));
+        Path file = folder.resolve("r.-1.0.mca");
+        try {
+            writeRegionFixture(file, chunk, -1, 2);
+            var target = NativeDogTransfer.readNeoForgeChunk(world, -1, 2).get(wolfId);
+            checkSavedAssignment(target, NEOFORGE_V2);
+            compareItems(inventory, NativeDogTransfer.decodePaperInventory(target.paperInventory()));
+        } finally {
+            Files.deleteIfExists(file);
+            Files.delete(folder);
+            Files.delete(world);
+        }
+    }
+
+    private static void writeRegionFixture(Path file, CompoundTag chunk, int x, int z) throws IOException {
         var bytes = new ByteArrayOutputStream();
-        NbtIo.writeCompressed(saved, bytes);
-        CompoundTag moved = NbtIo.readCompressed(new ByteArrayInputStream(bytes.toByteArray()), NbtAccounter.unlimitedHeap());
-        var destinationTags = new HashSet<>(moved.read("Tags", Codec.STRING.listOf()).orElseThrow());
-
-        var imported = new AtomicReference<String>();
-        check(PortableDogProfile.reconcile(destinationTags, false, null, destinationTags::add,
-                imported::set, warnings::add), direction + ": expected an imported profile");
-        check(source.equals(imported.get()), direction + ": expected byte-for-byte preservation");
-        check(DogProfileCodec.decode(source).equals(DogProfileCodec.decode(imported.get())),
-                direction + ": expected the same breed, role, trait sources and origin");
-        check(destinationTags.equals(tags) && warnings.isEmpty(), direction + ": changed tags or reported failure");
+        try (var compressed = new DataOutputStream(new DeflaterOutputStream(bytes))) {
+            NbtIo.write(chunk, compressed);
+        }
+        if (bytes.size() + 5 > 4096) {
+            throw new AssertionError("Test chunk is bigger than one sector");
+        }
+        try (var region = new RandomAccessFile(file.toFile(), "rw")) {
+            region.setLength(3 * 4096L);
+            region.seek(((x & 31) + (z & 31) * 32) * 4L);
+            region.writeInt((2 << 8) | 1);
+            region.seek(2L * 4096);
+            region.writeInt(bytes.size() + 1);
+            region.writeByte(2);
+            region.write(bytes.toByteArray());
+        }
     }
 
-    private static void preservesConflictingAndInvalidProfiles() {
-        var warnings = new ArrayList<String>();
-        var local = new AtomicReference<>(PAPER_V1);
-        var conflictingTags = new HashSet<>(Set.of("mc_doggo_mod:profile=" + NEOFORGE_V2));
-        check(PortableDogProfile.reconcile(conflictingTags, true, local.get(), conflictingTags::add,
-                local::set, warnings::add), "A conflict must suppress new assignment");
-        check(PAPER_V1.equals(local.get()) && conflictingTags.size() == 1 && warnings.size() == 1,
-                "Conflicts must be reported without replacing either value");
-
-        local.set(null);
-        var invalidTags = new HashSet<>(Set.of("mc_doggo_mod:profile=invalid"));
-        check(PortableDogProfile.reconcile(invalidTags, false, null, invalidTags::add,
-                local::set, warnings::add), "An invalid portable profile must suppress new assignment");
-        check(local.get() == null && invalidTags.contains("mc_doggo_mod:profile=invalid") && warnings.size() == 2,
-                "Invalid profiles must stay available for diagnosis");
-
-        check(PortableDogProfile.reconcile(Set.of(), true, PAPER_V1, ignored -> false,
-                local::set, warnings::add), "A full tag set must preserve the native profile");
-        check(local.get() == null && warnings.size() == 3, "A failed export must be reported");
+    private static CompoundTag inventoryWithComponents() {
+        var items = new ListTag();
+        var pickaxe = new CompoundTag();
+        pickaxe.putString("id", "minecraft:diamond_pickaxe");
+        pickaxe.putInt("count", 1);
+        var toolComponents = new CompoundTag();
+        toolComponents.putString("minecraft:custom_name", "Doggo test pickaxe");
+        toolComponents.putInt("minecraft:damage", 42);
+        pickaxe.put("components", toolComponents);
+        items.add(pickaxe);
+        var diamonds = new CompoundTag();
+        diamonds.putString("id", "minecraft:diamond");
+        diamonds.putInt("count", 3);
+        var custom = new CompoundTag();
+        custom.putIntArray("numbers", new int[] {1, 42, 8});
+        var diamondComponents = new CompoundTag();
+        diamondComponents.put("minecraft:custom_data", custom);
+        diamonds.put("components", diamondComponents);
+        items.add(diamonds);
+        var inventory = new CompoundTag();
+        inventory.put("items", items);
+        return inventory;
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
+    private static void compareItems(CompoundTag expected, CompoundTag restored) {
+        var items = restored.getListOrEmpty("items");
+        if (items.size() != 2) {
+            throw new AssertionError("Missing one of the two slots");
+        }
+        for (int slot = 0; slot < 2; slot++) {
+            CompoundTag item = items.getCompoundOrEmpty(slot).copy();
+            if (item.getIntOr("DataVersion", 0) != DATA_VERSION) {
+                throw new AssertionError("Lost the data version for slot " + slot);
+            }
+            item.remove("DataVersion");
+            if (!item.equals(expected.getListOrEmpty("items").getCompoundOrEmpty(slot))) {
+                throw new AssertionError("Lost item count, components or slot order for slot " + slot);
+            }
+        }
+    }
+
+    private static void checkSavedAssignment(NativeDogTransfer.SavedDog target, String profile) {
+        if (target == null || !profile.equals(target.profile())) {
+            throw new AssertionError("Never-tagged dog would silently reroll after transfer");
+        }
+        if (new DogInitializer().initialize("minecraft:pale", DogOrigin.TAMED_BEFORE_DOGGO,
+                true, target.profile() != null, RandomGenerator.getDefault()).isPresent()) {
+            throw new AssertionError("Recovered profile must prevent rerolling");
         }
     }
 }
