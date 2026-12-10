@@ -6,17 +6,19 @@ Everything known to be wrong or owed in MC Doggo Mod, in one place, so nothing i
 
 Seeded 2026-12-08 from the owner's review of the repository (written against v0.2.0), re-checked against main at 60a8e8c, and from that day's v0.3.0 Paper playtest ([playtest results](playtest-results.md)). The team keeps it current from here.
 
+The NeoForge legacy load defect F3 is tracked in [issue #8](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/8).
+
 ## Bugs and untested behaviour
 
 | ID | What is wrong or unknown | Severity | Status | Where it is handled |
 |---|---|---|---|---|
-| DOG-TEST-1 | NeoForge v0.3.0 has not been playtested: taming, puppy birth and restart persistence are passed on Paper only. | High | Open | [playtest-results.md](playtest-results.md), row `v0.3.0-main` |
-| F1 | v0.3.0 was published before the verification gate existed. | High | Prerelease marked on 2026-12-09 under F1 (owner, 2026-12-08, “A”). Restoring Latest awaits a NeoForge playtest pass with naturally spawned wolves (F4) and a recorded `verifiedOn` date. | [v0.3.0 prerelease](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0) · [ADR 0003](decisions/0003-definition-of-verified.md) |
-| DOG-TEST-2 | The dev/26.4 preview passed the Paper playtest. The NeoForge 26.4.0.0-beta playtest remains pending. | Medium | Open | [Paper 26.4 preview report](playtest-results.md#paper-264-preview-playtest) |
+| [DOG-TEST-1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/9) | NeoForge v0.3.0 has not been playtested: taming, puppy birth and restart persistence are passed on Paper only. | High | Open | [playtest-results.md](playtest-results.md), row `v0.3.0-main` |
+| [F1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/10) | v0.3.0 was published before the verification gate existed. | High | Prerelease marked on 2026-12-09 under F1 (owner, 2026-12-08, “A”). Restoring Latest awaits a NeoForge playtest pass with naturally spawned wolves (F4) and a recorded `verifiedOn` date. | [v0.3.0 prerelease](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0) · [ADR 0003](decisions/0003-definition-of-verified.md) |
+| [DOG-TEST-2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/11) | The dev/26.4 preview passed the Paper playtest. The NeoForge 26.4.0.0-beta playtest remains pending. | Medium | Open | [Paper 26.4 preview report](playtest-results.md#paper-264-preview-playtest) |
 | DOG-Q-1 | Puppy breeds can differ from their parents. The puppy keeps the vanilla coat it has at birth and makes a fresh breed roll from that coat's pool on the normal breed path. | — | Closed by design: the owner defined one breed pool per coat ("I manually defined that so mark as c.", 2026-12-08). The breed numbers remain Proposed until playtesting. | [ADR 0007](decisions/0007-breed-model-as-data.md) · [Agreed taming and birth rules](dog-system.md#initialize-a-dog) |
 | DOG-Q-2 | A Companion profile has 5 fields and a Service profile 6. | — | Closed: by design. Perk slots follow the role's tiers (`DogProfileCodec`, `DogRole.perkTiers`) | Closed 2026-12-08 |
-| DOG-TEST-3 | Breed and role announcements use the action bar. A headless log check cannot capture them, and the manual playtest did not capture the first litter's announcement. | Low | Open | [Paper playtest](playtest-results.md#v030-paper-playtest) |
-| DOG-SAVE-1 | The adapters use profile presence to prevent a reroll. Invalid or unknown saved profiles have no runtime diagnostic yet. | Medium | Open | `DogProfileCodec` validation is exercised by the tests. |
+| [DOG-TEST-3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/12) | Breed and role announcements use the action bar. A headless log check cannot capture them, and the manual playtest did not capture the first litter's announcement. | Low | Open | [Paper playtest](playtest-results.md#v030-paper-playtest) |
+| [DOG-SAVE-1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/13) | The adapters use profile presence to prevent a reroll. Invalid or unknown saved profiles have no runtime diagnostic yet. | Medium | Open | `DogProfileCodec` validation is exercised by the tests. |
 | DOG-SAVE-2 | Fabric v0.1.0 and v0.2.0 Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. | — | Closed by owner decision DOG-D-15 on 2026-12-09. The README tells players. The next-release notice is tracked in DOG-REL-1. | [ADR 0005](decisions/0005-save-format-and-migration.md#retired-fabric-builds) |
 | F3 | The NeoForge v0.2.0 migration Mixin discards load diagnostics for the rewritten attachment. This can hide decode failures and leave a wolf without a readable Doggo profile. The automated attachment conversion passes through a helper test. Loading an old world in-game remains unverified. | High | Open under DOG-D-14. Surface migration errors and retain coverage for supported older saves. The verifier must playtest an old save for any player-visible fix. | [ADR 0005](decisions/0005-save-format-and-migration.md) |
 
@@ -25,19 +27,19 @@ Seeded 2026-12-08 from the owner's review of the repository (written against v0.
 | ID | Issue | Severity | Status |
 |---|---|---|---|
 | IP1 | Reuse permission was unrecorded for nine bundled third-party wolf screenshots. | High | Closed by [PR #3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/3) under owner decision C (2026-12-08). The [wolf reference](../VANILLA_WOLF_SPEC.md#vanilla-coat-variants) links to Mojang and Beebom. Earlier commits retain the images. [ADR 0010](decisions/0010-third-party-images.md) |
-| D2 | The repository has no recorded licence for the code. | High | Decided 2026-12-08, owner: "License will be option A.": MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). Open until the licence files and the NeoForge manifest licence are in place ([ADR 0009](decisions/0009-licence.md)) |
-| IP2 | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
-| IP3 | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
+| [D2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/14) | The repository has no recorded licence for the code. | High | Decided 2026-12-08, owner: "License will be option A.": MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). Open until the licence files and the NeoForge manifest licence are in place ([ADR 0009](decisions/0009-licence.md)) |
+| [IP2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/15) | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
+| [IP3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/16) | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
 
 ## Release, repository and security
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| SEC-1 | Secret scanning and push protection were disabled. | High | Closed. Both settings were confirmed enabled by the 2026-12-09 DOG-D-11 security check. |
-| SEC-2 | `main` previously allowed direct pushes. | Medium | Closed. Ruleset 29042974 has been active since 2026-12-08. It requires a pull request and a passing `build` check, blocks deletion and force pushes, and has no bypass actors. Confirmed by the 2026-12-09 DOG-D-11 security check. |
+| [SEC-1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/32) | Secret scanning and push protection were disabled. | High | Closed. Both settings were confirmed enabled by the 2026-12-09 DOG-D-11 security check. |
+| [SEC-2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/33) | `main` previously allowed direct pushes. | Medium | Closed. Ruleset 29042974 has been active since 2026-12-08. It requires a pull request and a passing `build` check, blocks deletion and force pushes, and has no bypass actors. Confirmed by the 2026-12-09 DOG-D-11 security check. |
 | SEC-3 | Messages that start "Claude Code via Tal" are treated as approved by the owner. That trust rests on the prefix alone: anyone or anything that can type into the session can use it. Keep such messages to findings, results and relayed decisions, and never to secrets, approvals or releases. Working model (owner, 2026-12-08): "codex is driving dev on this and we are secondary as needed" [ADR 0011](decisions/0011-agent-working-model.md) | Medium | Open (accepted working practice, written down) |
-| DOG-REL-1 | Add the Fabric compatibility notice to the next owner-approved release notes. Fabric v0.1.0 and v0.2.0 Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. | Medium | Open under DOG-D-15. The README notice is in place. |
-| D6 | Release v0.1.0 was uploaded by hand, has no build provenance, and its checksum differs from a local build. v0.3.0 and later are built and attested by CI. | Low | Open: mark v0.1.0 as untraceable in its notes, or withdraw it |
+| [DOG-REL-1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/17) | Add the Fabric compatibility notice to the next owner-approved release notes. Fabric v0.1.0 and v0.2.0 Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. | Medium | Open under DOG-D-15. The README notice is in place. |
+| [D6](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/18) | Release v0.1.0 was uploaded by hand, has no build provenance, and its checksum differs from a local build. v0.3.0 and later are built and attested by CI. | Low | Open: mark v0.1.0 as untraceable in its notes, or withdraw it |
 | D8 | The working copy lives in a cloud-synced folder, where git data and build tools can be left as online-only placeholders. | — | Closed 2026-12-08: decided, no move. Owner: "as long as it's in GitHub and we can pull it down, I'm okay with that for now." GitHub is the source of truth: push each finished change promptly; other machines clone fresh |
 
 ## Technical debt
@@ -46,8 +48,8 @@ From the review of v0.2.0, re-checked against main at 60a8e8c.
 
 | ID | Debt | Severity | Status |
 |---|---|---|---|
-| R1 | The core tests exercise coat pools and profile round trips, and NeoForge has an attachment migration check. Coverage is still missing for malformed profiles, malformed breed catalogs, and automated Paper lifecycle checks. | Medium | Open |
-| R6 | Magic numbers in the roll: the 3% All American Dog chance and the 1 to 100 rolls are inline in `DogInitializer`. Name them, or move them into the breed table. | Low | Open |
+| [R1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/19) | The core tests exercise coat pools and profile round trips, and NeoForge has an attachment migration check. Coverage is still missing for malformed profiles, malformed breed catalogs, and automated Paper lifecycle checks. | Medium | Open |
+| [R6](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/20) | Magic numbers in the roll: the 3% All American Dog chance and the 1 to 100 rolls are inline in `DogInitializer`. Name them, or move them into the breed table. | Low | Open |
 | R2 | An unknown saved breed ID silently cleared the breed in the old implementation. | — | Closed by the v0.2.0 rewrite at `d2a505c`. Both adapters preserve existing profile data. See DOG-SAVE-1 for runtime diagnostics. |
 | R3 | Quirks split between enum data and branches in the mixin. | — | Closed: breeds, quirks and perks come from one table, `breeds.tsv`. Verified at 60a8e8c |
 | R4 | The domain enum imported Minecraft types. | — | Closed: `core` has no game imports. Verified at 60a8e8c |
