@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
- * Shared assignment logic for a successful tame or a tamed puppy birth.
+ * Shared assignment logic for tamed wolves, including pups and wolves first seen on load.
  */
 public final class DogInitializer {
     private final BreedCatalog catalog = BreedCatalog.standard();
@@ -22,9 +22,21 @@ public final class DogInitializer {
         return Optional.empty();
     }
 
+    public Optional<DogProfile> initialize(String registryId, DogOrigin origin, boolean tamed,
+                                           boolean hasSavedProfile, RandomGenerator random) {
+        if (!tamed || hasSavedProfile) {
+            return Optional.empty();
+        }
+        return rollVanillaCoat(registryId, random).map(profile -> profile.withOrigin(origin));
+    }
+
     public String assignmentMessage(DogProfile profile) {
         String breed = profile.isAllAmericanDog() ? "All American Dog" : catalog.breed(profile.breedId()).name();
-        return "Dog breed %s (%s)".formatted(breed, profile.role().displayName());
+        String message = "Dog breed %s (%s)".formatted(breed, profile.role().displayName());
+        if (profile.origin() == DogOrigin.TAMED_BEFORE_DOGGO) {
+            return message + " · Origin: " + profile.origin().displayName();
+        }
+        return message;
     }
 
     /**
