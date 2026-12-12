@@ -1,0 +1,260 @@
+package doggofixture;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Wolf;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class BringItPaperFixture extends JavaPlugin implements Listener {
+    private static final NamespacedKey STORAGE = new NamespacedKey("mcdoggomod", "bring_it");
+    private static final NamespacedKey ERROR = new NamespacedKey("mcdoggomod", "neo_transfer_error");
+    private static final NamespacedKey RECORD = new NamespacedKey("mcdoggomod", "neo_transfer_record");
+    private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
+    private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
+    private final ArrayList<String> failed = new ArrayList<>();
+    private Object inventoryListener;
+    private Map<UUID, Object> menus;
+    private Constructor<?> menuConstructor;
+    private Method read;
+    private World world;
+    private UUID cancelDeath;
+    private UUID eraseDrops;
+
+    @Override
+    public void onEnable() {
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getScheduler().runTask(this, () -> {
+            try {
+                setup();
+                if (Files.exists(Path.of("fixture-phase"))) {
+                    verifyRestart();
+                } else {
+                    testCases();
+                }
+            } catch (Exception failure) {
+                fail("fixture", failure.toString());
+                stop();
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setup() throws ReflectiveOperationException {
+        var doggo = getServer().getPluginManager().getPlugin("MCDoggoMod");
+        var inventory = doggo.getClass().getDeclaredField("inventory");
+        inventory.setAccessible(true);
+        inventoryListener = inventory.get(doggo);
+        var inventoryType = inventoryListener.getClass();
+        var open = inventoryType.getDeclaredField("openMenus");
+        open.setAccessible(true);
+        menus = (Map<UUID, Object>) open.get(inventoryListener);
+        var type = Class.forName(inventoryType.getName() + "$DogMenu", true, inventoryType.getClassLoader());
+        menuConstructor = type.getDeclaredConstructor(Wolf.class, ItemStack[].class);
+        menuConstructor.setAccessible(true);
+        read = inventoryType.getDeclaredMethod("read", Wolf.class);
+        read.setAccessible(true);
+        world = getServer().getWorlds().getFirst();
+        world.setGameRule(GameRules.MOB_DROPS, false);
+    }
+
+    private void testCases() throws Exception {
+        Wolf openDeath = spawn(160, item("open death", 3));
+        active(openDeath).setItem(0, item("last click open death", 5));
+        openDeath.setHealth(0);
+
+        Wolf closeDeath = spawn(176, item("close death", 2));
+        var closedInventory = active(closeDeath);
+        closedInventory.setItem(0, item("same tick close", 6));
+        var view = (InventoryView) Proxy.newProxyInstance(getClassLoader(), new Class<?>[]{InventoryView.class},
+                (proxy, method, args) -> method.getName().equals("getTopInventory") ? closedInventory : null);
+        getServer().getPluginManager().callEvent(new InventoryCloseEvent(view));
+        closeDeath.setHealth(0);
+
+        Wolf removed = spawn(192, item("removal before", 2));
+        active(removed).setItem(0, item("last tick remove", 7));
+        removed.remove();
+
+        Wolf intercepted = spawn(208, item("independent death drop", 8));
+        eraseDrops = intercepted.getUniqueId();
+        active(intercepted);
+        intercepted.setHealth(0);
+
+        Wolf cancelled = spawn(224, item("cancelled death", 9));
+        cancelDeath = cancelled.getUniqueId();
+        active(cancelled);
+        cancelled.setHealth(0);
+
+        Wolf broken = spawn(240, null);
+        broken.getPersistentDataContainer().set(STORAGE, PersistentDataType.BYTE_ARRAY, BAD);
+        rejects("broken Paper bytes", broken);
+        broken.setHealth(0);
+
+        Wolf transferred = spawn(256, null);
+        transferred.getPersistentDataContainer().set(ERROR, PersistentDataType.STRING, "fixture unreadable transfer");
+        transferred.getPersistentDataContainer().set(RECORD, PersistentDataType.BYTE_ARRAY, BAD);
+        rejects("Paper transfer backup", transferred);
+        transferred.setHealth(0);
+
+        Wolf unload = spawn(1024, item("unload before", 2));
+        active(unload).setItem(0, item("unload after", 10));
+        UUID unloadedId = unload.getUniqueId();
+        int cx = unload.getLocation().getBlockX() >> 4;
+        int cz = unload.getLocation().getBlockZ() >> 4;
+        // Trigger a real chunk unload. Later read the entity from its reloaded chunk.
+        world.unloadChunkRequest(cx, cz);
+        later(50, () -> {
+            check(Bukkit.getEntity(unloadedId) == null, "Paper chunk unloaded");
+            world.setChunkForceLoaded(cx, cz, true);
+        });
+        later(75, () -> {
+            var reloaded = (Wolf) Bukkit.getEntity(unloadedId);
+            check(reloaded != null && stored(reloaded, item("unload after", 10)), "Paper chunk unload with menu open");
+        });
+
+        Wolf restart = spawn(288, item("restart before", 4));
+        active(restart).setItem(0, item("restart after", 11));
+        world.setChunkForceLoaded(18, 0, true);
+        Files.writeString(Path.of("fixture-phase"), restart.getUniqueId().toString());
+        later(95, () -> {
+            drops(openDeath, item("last click open death", 5), "Paper death with menu open and mob drops off");
+            drops(closeDeath, item("same tick close", 6), "Paper close and death in one tick");
+            drops(removed, item("last tick remove", 7), "Paper removal with final menu mutation");
+            drops(intercepted, item("independent death drop", 8), "Paper later listener clears drop list");
+            check(cancelled.isValid() && !cancelled.isDead() && stored(cancelled, item("cancelled death", 9)),
+                    "Paper cancelled death keeps items");
+            check(diskBackup(broken.getUniqueId()), "Paper unreadable native bytes survive death");
+            check(diskBackup(transferred.getUniqueId()), "Paper transfer backup survives death");
+            stop();
+        });
+    }
+
+    private boolean diskBackup(UUID wolf) {
+        try (var files = Files.walk(world.getWorldPath())) {
+            return files.filter(Files::isRegularFile)
+                    .anyMatch(path -> path.getFileName().toString().contains(wolf.toString()));
+        } catch (Exception failure) {
+            return false;
+        }
+    }
+
+    private void verifyRestart() throws Exception {
+        UUID id = UUID.fromString(Files.readString(Path.of("fixture-phase")));
+        world.setChunkForceLoaded(18, 0, true);
+        later(35, () -> {
+            Wolf wolf = (Wolf) Bukkit.getEntity(id);
+            check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
+            stop();
+        });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void changeDrops(EntityDeathEvent event) {
+        if (event.getEntity().getUniqueId().equals(eraseDrops)) {
+            event.getDrops().clear();
+        }
+        if (event.getEntity().getUniqueId().equals(cancelDeath)) {
+            event.setCancelled(true);
+        }
+    }
+
+    private void rejects(String label, Wolf wolf) {
+        try {
+            check(read.invoke(inventoryListener, wolf) == null, label + " never opens as empty");
+        } catch (Exception failure) {
+            fail(label, "decoder escaped the guard");
+        }
+    }
+
+    private Wolf spawn(int x, ItemStack stack) {
+        var location = new Location(world, x + 0.5, 100, 0.5);
+        world.getChunkAt(location).load();
+        return world.spawn(location, Wolf.class, wolf -> {
+            wolf.setAI(false);
+            wolf.setGravity(false);
+            wolf.setTamed(true);
+            wolf.setPersistent(true);
+            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING,
+                    "1|border_collie|COMPANION|border_collie|border_collie");
+            if (stack != null) {
+                wolf.getPersistentDataContainer().set(STORAGE, PersistentDataType.BYTE_ARRAY,
+                        ItemStack.serializeItemsAsBytes(new ItemStack[]{stack, null}));
+            }
+        });
+    }
+
+    private Inventory active(Wolf wolf) throws Exception {
+        byte[] bytes = wolf.getPersistentDataContainer().get(STORAGE, PersistentDataType.BYTE_ARRAY);
+        Object menu = menuConstructor.newInstance(wolf, ItemStack.deserializeItemsFromBytes(bytes));
+        menus.put(wolf.getUniqueId(), menu);
+        return ((org.bukkit.inventory.InventoryHolder) menu).getInventory();
+    }
+
+    private static ItemStack item(String name, int count) {
+        var item = new ItemStack(Material.DIAMOND, count);
+        var meta = item.getItemMeta();
+        meta.customName(Component.text(name));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private void drops(Wolf wolf, ItemStack expected, String label) {
+        var location = wolf.getLocation();
+        var found = world.getNearbyEntities(location, 6, 50, 6).stream().filter(Item.class::isInstance)
+                .map(Item.class::cast).map(Item::getItemStack).toList();
+        check(found.size() == 1 && exact(found.getFirst(), expected), label);
+    }
+
+    private static boolean stored(Wolf wolf, ItemStack expected) {
+        byte[] bytes = wolf.getPersistentDataContainer().get(STORAGE, PersistentDataType.BYTE_ARRAY);
+        return bytes != null && exact(ItemStack.deserializeItemsFromBytes(bytes)[0], expected);
+    }
+
+    private static boolean exact(ItemStack actual, ItemStack expected) {
+        return actual.getAmount() == expected.getAmount() && actual.isSimilar(expected);
+    }
+
+    private void later(int delay, Runnable test) {
+        getServer().getScheduler().runTaskLater(this, test, delay);
+    }
+
+    private void check(boolean passed, String property) {
+        if (passed) {
+            getLogger().info("FIXTURE PASS " + property);
+        } else {
+            fail(property, "unexpected contents or lifecycle");
+        }
+    }
+
+    private void fail(String property, String reason) {
+        failed.add(property);
+        getLogger().severe("FIXTURE FAIL " + property + " (" + reason + ")");
+    }
+
+    private void stop() {
+        getLogger().info("FIXTURE END " + failed.size());
+        Bukkit.shutdown();
+    }
+}
