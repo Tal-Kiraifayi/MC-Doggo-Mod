@@ -31,7 +31,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
     private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
-    private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey);
+    private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
 
     @Override
     public void onEnable() {

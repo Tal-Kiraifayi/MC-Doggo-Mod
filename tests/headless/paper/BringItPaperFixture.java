@@ -143,18 +143,25 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             drops(closeDeath, item("same tick close", 6), "Paper close and death in one tick");
             drops(removed, item("last tick remove", 7), "Paper removal with final menu mutation");
             drops(intercepted, item("independent death drop", 8), "Paper later listener clears drop list");
-            check(cancelled.isValid() && !cancelled.isDead() && stored(cancelled, item("cancelled death", 9)),
+            check(cancelled.isValid() && !cancelled.isDead() && stored(cancelled, item("cancelled death", 9))
+                            && dropsNear(cancelled).isEmpty(),
                     "Paper cancelled death keeps items");
-            check(diskBackup(broken.getUniqueId()), "Paper unreadable native bytes survive death");
-            check(diskBackup(transferred.getUniqueId()), "Paper transfer backup survives death");
+            check(diskBackup(broken, STORAGE), "Paper unreadable native bytes survive death");
+            check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
             stop();
         });
     }
 
-    private boolean diskBackup(UUID wolf) {
+    private boolean diskBackup(Wolf wolf, NamespacedKey key) {
         try (var files = Files.walk(world.getWorldPath())) {
-            return files.filter(Files::isRegularFile)
-                    .anyMatch(path -> path.getFileName().toString().contains(wolf.toString()));
+            var archive = files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().contains(wolf.getUniqueId().toString())).findFirst();
+            if (archive.isEmpty()) {
+                return false;
+            }
+            var data = wolf.getPersistentDataContainer().getAdapterContext().newPersistentDataContainer();
+            data.readFromBytes(Files.readAllBytes(archive.orElseThrow()));
+            return java.util.Arrays.equals(BAD, data.get(key, PersistentDataType.BYTE_ARRAY));
         } catch (Exception failure) {
             return false;
         }
@@ -176,6 +183,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             event.getDrops().clear();
         }
         if (event.getEntity().getUniqueId().equals(cancelDeath)) {
+            event.setReviveHealth(4);
             event.setCancelled(true);
         }
     }
@@ -191,6 +199,9 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private Wolf spawn(int x, ItemStack stack) {
         var location = new Location(world, x + 0.5, 100, 0.5);
         world.getChunkAt(location).load();
+        if (x != 1024) {
+            world.setChunkForceLoaded(x >> 4, 0, true);
+        }
         return world.spawn(location, Wolf.class, wolf -> {
             wolf.setAI(false);
             wolf.setGravity(false);
@@ -200,7 +211,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
                     "1|border_collie|COMPANION|border_collie|border_collie");
             if (stack != null) {
                 wolf.getPersistentDataContainer().set(STORAGE, PersistentDataType.BYTE_ARRAY,
-                        ItemStack.serializeItemsAsBytes(new ItemStack[]{stack, null}));
+                        ItemStack.serializeItemsAsBytes(new ItemStack[]{stack, secondSlot()}));
             }
         });
     }
@@ -220,16 +231,32 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         return item;
     }
 
+    private static ItemStack secondSlot() {
+        var item = new ItemStack(Material.EMERALD, 13);
+        var meta = item.getItemMeta();
+        meta.customName(Component.text("second slot"));
+        item.setItemMeta(meta);
+        return item;
+    }
+
     private void drops(Wolf wolf, ItemStack expected, String label) {
-        var location = wolf.getLocation();
-        var found = world.getNearbyEntities(location, 6, 50, 6).stream().filter(Item.class::isInstance)
+        var found = dropsNear(wolf);
+        check(found.size() == 2 && found.stream().anyMatch(item -> exact(item, expected))
+                && found.stream().anyMatch(item -> exact(item, secondSlot())), label);
+    }
+
+    private java.util.List<ItemStack> dropsNear(Wolf wolf) {
+        return world.getNearbyEntities(wolf.getLocation(), 6, 50, 6).stream().filter(Item.class::isInstance)
                 .map(Item.class::cast).map(Item::getItemStack).toList();
-        check(found.size() == 1 && exact(found.getFirst(), expected), label);
     }
 
     private static boolean stored(Wolf wolf, ItemStack expected) {
         byte[] bytes = wolf.getPersistentDataContainer().get(STORAGE, PersistentDataType.BYTE_ARRAY);
-        return bytes != null && exact(ItemStack.deserializeItemsFromBytes(bytes)[0], expected);
+        if (bytes == null) {
+            return false;
+        }
+        var items = ItemStack.deserializeItemsFromBytes(bytes);
+        return exact(items[0], expected) && exact(items[1], secondSlot());
     }
 
     private static boolean exact(ItemStack actual, ItemStack expected) {

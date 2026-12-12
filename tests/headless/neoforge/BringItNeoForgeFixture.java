@@ -1,5 +1,6 @@
 package doggofixture;
 
+import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -8,18 +9,24 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -108,21 +115,26 @@ public final class BringItNeoForgeFixture {
             }
             if (ticks == 1) {
                 seed();
-            } else if (ticks == 120) {
+            } else if (ticks == 160) {
                 check(world.getEntity(unloaded) == null, "NeoForge chunk unloaded");
-                force(17, true);
-            } else if (ticks == 180) {
+                force(64, true);
+            } else if (ticks == 280) {
                 check(world.getEntity(unloaded) instanceof Wolf wolf && stored(wolf, item("unload after", 10)),
                         "NeoForge chunk unload with menu open");
                 drops(openDeath, item("open death", 5), "NeoForge death with menu open and mob drops off");
                 drops(closeDeath, item("same tick close", 6), "NeoForge close and death in one tick");
                 drops(intercepted, item("cleared list", 8), "NeoForge later listener clears drop list");
-                check(cancelled.isAlive() && stored(cancelled, item("cancelled", 9)), "NeoForge cancelled death keeps items");
+                check(cancelled.isAlive() && stored(cancelled, item("cancelled", 9)) && dropsNear(cancelled).isEmpty(),
+                        "NeoForge cancelled death keeps items");
                 Path folder = event.getServer().getWorldPath(LevelResource.ROOT);
                 try (var files = Files.walk(folder)) {
-                    check(files.filter(Files::isRegularFile)
-                                    .anyMatch(path -> path.getFileName().toString().contains(broken.getUUID().toString())),
-                            "NeoForge unreadable Paper bytes survive death");
+                    var archive = files.filter(Files::isRegularFile)
+                            .filter(path -> path.getFileName().toString().contains(broken.getUUID().toString()))
+                            .findFirst();
+                    byte[] bytes = archive.isEmpty() ? null : NbtIo.readCompressed(archive.orElseThrow(),
+                            NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("BukkitValues")
+                            .getByteArray("mcdoggomod:bring_it").orElse(null);
+                    check(java.util.Arrays.equals(bytes, BAD), "NeoForge unreadable Paper bytes survive death");
                 }
                 finish();
             }
@@ -157,13 +169,19 @@ public final class BringItNeoForgeFixture {
         paper.putString("mcdoggomod:profile", "1|border_collie|COMPANION|border_collie|border_collie");
         paper.putByteArray("mcdoggomod:bring_it", BAD);
         restore.invoke(null, broken, paper);
-        check(active(broken) == null && !broken.hasData(storage), "NeoForge unreadable Paper items never open as empty");
+        var menu = active(broken);
+        check(menu == null && !broken.hasData(storage), "NeoForge unreadable Paper items never open as empty");
+        var transferSnapshot = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, world.registryAccess());
+        broken.saveWithoutId(transferSnapshot);
+        var exported = NativeDogTransfer.fromNeoForge(transferSnapshot.buildResult(), 5000);
+        check(exported != null && java.util.Arrays.equals(exported.paperInventory(), BAD),
+                "NeoForge exports untouched raw Paper items back to Paper");
         broken.kill(world);
 
-        Wolf wolf = spawn(272);
+        Wolf wolf = spawn(1024);
         active(wolf).setItem(0, item("unload after", 10));
         unloaded = wolf.getUUID();
-        force(17, false);
+        force(64, false);
 
         Wolf saved = spawn(288);
         active(saved).setItem(0, item("restart", 11));
@@ -173,6 +191,13 @@ public final class BringItNeoForgeFixture {
     private Wolf spawn(int x) {
         force(x >> 4, true);
         world.getChunk(x >> 4, 0);
+        if (x <= 240) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    world.setBlockAndUpdate(new BlockPos(x + dx, 99, dz), Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
         var wolf = new Wolf(EntityTypes.WOLF, world);
         wolf.setNoAi(true);
         wolf.setNoGravity(true);
@@ -181,6 +206,9 @@ public final class BringItNeoForgeFixture {
         wolf.setPos(x + 0.5, 100, 0.5);
         if (!world.addFreshEntity(wolf)) {
             throw new IllegalStateException("Fixture wolf failed to spawn");
+        }
+        if (x != 240) {
+            wolf.setData(storage, List.of(ItemStack.EMPTY, secondSlot()));
         }
         return wolf;
     }
@@ -197,6 +225,7 @@ public final class BringItNeoForgeFixture {
     private void eraseDrops(LivingDropsEvent event) {
         if (event.getEntity() == intercepted) {
             event.getDrops().clear();
+            event.setCanceled(true);
         }
     }
 
@@ -213,13 +242,26 @@ public final class BringItNeoForgeFixture {
         return item;
     }
 
+    private static ItemStack secondSlot() {
+        var item = new ItemStack(Items.EMERALD, 13);
+        item.set(DataComponents.CUSTOM_NAME, Component.literal("second slot"));
+        return item;
+    }
+
     private boolean stored(Wolf wolf, ItemStack expected) {
-        return wolf.hasData(storage) && exact(wolf.getData(storage).getFirst(), expected);
+        return wolf.hasData(storage) && exact(wolf.getData(storage).getFirst(), expected)
+                && exact(wolf.getData(storage).getLast(), secondSlot());
     }
 
     private void drops(Wolf wolf, ItemStack expected, String property) {
-        var found = world.getEntitiesOfClass(ItemEntity.class, wolf.getBoundingBox().inflate(6, 50, 6));
-        check(found.size() == 1 && exact(found.getFirst().getItem(), expected), property);
+        var found = dropsNear(wolf);
+        check(found.size() == 2 && found.stream().anyMatch(item -> exact(item, expected))
+                && found.stream().anyMatch(item -> exact(item, secondSlot())), property);
+    }
+
+    private List<ItemStack> dropsNear(Wolf wolf) {
+        return world.getEntitiesOfClass(ItemEntity.class, wolf.getBoundingBox().inflate(6, 50, 6))
+                .stream().map(ItemEntity::getItem).toList();
     }
 
     private static boolean exact(ItemStack actual, ItemStack expected) {
