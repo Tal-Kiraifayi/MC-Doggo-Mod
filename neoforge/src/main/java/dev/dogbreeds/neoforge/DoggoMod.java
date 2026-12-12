@@ -35,6 +35,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -64,6 +65,11 @@ public final class DoggoMod {
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        var inventory = new NeoForgeDogInventory(DOG_INVENTORY, wolf -> wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
+        NeoForge.EVENT_BUS.addListener(inventory::onLeave);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> inventory.flush(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onBirth);
@@ -97,6 +103,10 @@ public final class DoggoMod {
                 assign(wolf, candidate.origin());
             }
         }
+    }
+
+    static NativeDogTransfer.PaperBackup paperTransferBackup(Wolf wolf) {
+        return wolf.hasData(UNREADABLE_PAPER_DATA) ? wolf.getData(UNREADABLE_PAPER_DATA) : null;
     }
 
     public static void recoverPaperData(Wolf wolf, CompoundTag paperData) {
