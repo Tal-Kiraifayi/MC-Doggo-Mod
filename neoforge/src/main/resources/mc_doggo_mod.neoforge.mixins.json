@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.dogbreeds.neoforge.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["EntityProfileLoadMixin"],
+  "mixins": ["EntityProfileLoadMixin", "PaperDogDataLoadMixin"],
   "injectors": {
     "defaultRequire": 1
   }

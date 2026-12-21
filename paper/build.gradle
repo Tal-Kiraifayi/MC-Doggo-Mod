@@ -5,3 +5,15 @@ repositories {
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
 }
+
+// Only the vanilla NBT bridge is shared with the Paper JAR. Its Minecraft classes are provided by Paper.
+evaluationDependsOn(':neoforge')
+def neoClasses = project(':neoforge').tasks.named('compileJava')
+dependencies {
+    compileOnly files(neoClasses.flatMap { it.destinationDirectory })
+}
+tasks.named('jar') {
+    from(neoClasses.flatMap { it.destinationDirectory }) {
+        include 'dev/dogbreeds/transfer/**'
+    }
+}

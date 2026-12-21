@@ -3,6 +3,11 @@ package dev.dogbreeds.paper;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.transfer.NativeDogTransfer;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -14,28 +19,63 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final DogInitializer initializer = new DogInitializer();
     private final NamespacedKey profileKey = new NamespacedKey(this, "profile");
+    private final NamespacedKey inventoryKey = new NamespacedKey(this, "bring_it");
+    private final NamespacedKey transferErrorKey = new NamespacedKey(this, "neo_transfer_error");
+    private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
+    private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         for (var world : getServer().getWorlds()) {
+            var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
-                queuePreviouslyTamed(wolf);
+                if (needsImport(wolf)) {
+                    var location = wolf.getLocation();
+                    var chunk = new ChunkPosition(location.getBlockX() >> 4, location.getBlockZ() >> 4);
+                    chunks.computeIfAbsent(chunk, unused -> new ArrayList<>()).add(wolf);
+                }
             }
+            chunks.forEach((chunk, wolves) -> importOnLoad(world.getWorldPath(), chunk.x(), chunk.z(), wolves));
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLoad(EntitiesLoadEvent event) {
-        for (var entity : event.getEntities()) {
-            if (entity instanceof Wolf wolf) {
-                queuePreviouslyTamed(wolf);
+        var candidates = event.getEntities().stream().filter(Wolf.class::isInstance)
+                .map(Wolf.class::cast).filter(this::needsImport).toList();
+        if (!candidates.isEmpty()) {
+            var chunk = event.getChunk();
+            importOnLoad(event.getWorld().getWorldPath(), chunk.getX(), chunk.getZ(), candidates);
+        }
+    }
+
+    private void importOnLoad(Path dimension, int chunkX, int chunkZ, List<Wolf> candidates) {
+        var imported = NativeDogTransfer.readNeoForgeChunk(dimension, chunkX, chunkZ,
+                ItemStack::deserializeItemsFromBytes);
+        for (Wolf wolf : candidates) {
+            var saved = imported.dogs().get(wolf.getUniqueId());
+            String reason = saved == null ? imported.problem() : saved.problem();
+            if (reason != null) {
+                recordTransferProblem(wolf, reason, dimension, imported.backup());
+            }
+            if (saved != null) {
+                var data = wolf.getPersistentDataContainer();
+                if (saved.profile() != null) {
+                    data.set(profileKey, PersistentDataType.STRING, saved.profile());
+                }
+                if (saved.paperInventory() != null && !data.has(inventoryKey)) {
+                    data.set(inventoryKey, PersistentDataType.BYTE_ARRAY, saved.paperInventory());
+                }
+            } else if (reason == null) {
+                getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
             }
         }
     }
@@ -62,19 +102,49 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    private void queuePreviouslyTamed(Wolf wolf) {
-        if (wolf.isTamed()) {
-            getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
+    private boolean needsImport(Wolf wolf) {
+        var data = wolf.getPersistentDataContainer();
+        if (data.has(transferErrorKey)) {
+            String diagnostic = data.has(transferErrorKey, PersistentDataType.STRING)
+                    ? data.get(transferErrorKey, PersistentDataType.STRING)
+                    : "Unreadable transfer marker. Recovery data: BukkitValues." + transferErrorKey;
+            warnTransferProblem(wolf, diagnostic);
+            return false;
         }
+        return wolf.isTamed() && !data.has(profileKey);
+    }
+
+    private void recordTransferProblem(Wolf wolf, String reason, Path dimension,
+                                       NativeDogTransfer.ChunkBackup backup) {
+        var data = wolf.getPersistentDataContainer();
+        String location;
+        if (backup.directory() != null) {
+            location = dimension.relativize(backup.directory()) + " in source dimension " + wolf.getWorld().getKey();
+        } else if (backup.embeddedRecord() != null) {
+            data.set(transferRecordKey, PersistentDataType.BYTE_ARRAY, backup.embeddedRecord());
+            if (backup.embeddedExternal() != null) {
+                data.set(transferExternalKey, PersistentDataType.BYTE_ARRAY, backup.embeddedExternal());
+            }
+            location = "BukkitValues." + transferRecordKey;
+        } else {
+            location = "original entity region in " + dimension.resolve("entities");
+        }
+        String diagnostic = NativeDogTransfer.append(reason, backup.problem()) + ". Recovery data: " + location;
+        data.set(transferErrorKey, PersistentDataType.STRING, diagnostic);
+        warnTransferProblem(wolf, diagnostic);
+    }
+
+    private void warnTransferProblem(Wolf wolf, String diagnostic) {
+        getLogger().warning("Wolf " + wolf.getUniqueId() + ": Doggo transfer: " + diagnostic);
     }
 
     private void assign(Wolf wolf, DogOrigin origin) {
-        if (!wolf.isValid()) {
+        if (!wolf.isValid() || !wolf.isTamed()) {
             return;
         }
         var data = wolf.getPersistentDataContainer();
-        initializer.initialize(wolf.getVariant().getKey().toString(), origin, wolf.isTamed(),
-                        data.has(profileKey), ThreadLocalRandom.current())
+        initializer.initialize(wolf.getVariant().getKey().toString(), origin, true, data.has(profileKey) || data.has(transferErrorKey),
+                        ThreadLocalRandom.current())
                 .ifPresent(profile -> {
                     data.set(profileKey, PersistentDataType.STRING, DogProfileCodec.encode(profile));
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
@@ -82,4 +152,5 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                     }
                 });
     }
+    private record ChunkPosition(int x, int z) {}
 }
