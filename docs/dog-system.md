@@ -20,11 +20,13 @@ Run initialization once per entity when a wild wolf is successfully tamed or a t
    - **AAD.** Build the full list of non-AAD breeds across all coats, with each breed appearing once. Number it from 1 to X − 1, where X is the total breed count including AAD. The planner currently has 25 breeds, giving a range of 1–24. Draw an independent uniform index for the quirk and another for each perk slot the role grants. Copy the corresponding quirk or same-tier perk from each chosen breed. A breed can be drawn more than once. A shared trait is more likely when more breeds supply it.
 4. Persist the result on or alongside the wolf and mark initialization complete. Chunk loads, restarts, and duplicate detection of the original event must preserve the assignment.
 
+Under DOG-D-18, an already-tamed wolf with no Doggo profile uses the same rolls from its vanilla coat on its next load. Its assignment shows `Origin: Tamed before Doggo` when the owner is online. Profile v2 adds an origin field after the perk sources. New tames and pups have their respective origins. Existing v1 profiles retain their data and report unknown origin.
+
 For example, a Pale wolf with rolls of 42 and 75 is Service and selects one Pale breed. If it rolls Husky, it gets Snow Floofer, Sonic Bark, and the Husky Service slot. A Working AAD can get a Poodle Lv 1 perk, a Husky Lv 2 perk, and a Bernese Mountain Dog Lv 3 perk, plus an independently rolled quirk. Higher-tier slots in this example identify the source even while the planner’s corresponding perk cells are blank.
 
 ### Saved state and perk dispatch
 
-Save the breed ID, role, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
+Save the breed ID, role, origin, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
 
 **Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Promotion remains an open design item.
 
