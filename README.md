@@ -24,13 +24,15 @@ Use Minecraft Java Edition 26.4 and Java 25. Build the development JARs below or
 | Paper 26.4 build 50 alpha | `mc-doggo-mod-paper-0.4.0-dev.1.jar` | Server `plugins/` |
 | NeoForge 26.4.0.0-beta | `mc-doggo-mod-neoforge-0.4.0-dev.1.jar` | Instance or server `mods/` |
 
-The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Use a copy of your world when testing these preview loaders. The last published build targets Minecraft 26.3. [v0.3.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
+The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing Paper and NeoForge v0.2.0 profiles keep their data on the same platform. Use a copy of your world when testing these preview loaders. The last published build targets Minecraft 26.3. [v0.3.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
+
+**Upgrading from Fabric v0.1.0 or v0.2.0?** Fabric Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. [Save compatibility](docs/decisions/0005-save-format-and-migration.md#retired-fabric-builds)
 
 MC Doggo Mod supports both server setups. There is no project-run public server. Choose [self-hosting on your computer](docs/playtest.md#self-host-on-your-computer) or [hosted multiplayer](docs/playtest.md#hosted-multiplayer).
 
 ## Build and check
 
-Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the latest stable Minecraft release or its immediate predecessor. [Version policy](docs/decisions/0002-minecraft-version.md)
+Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the shared Lab N version on `main`. [Version policy](docs/decisions/0002-minecraft-version.md)
 
 For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 

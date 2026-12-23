@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 public final class DogInitializerTest {
@@ -18,6 +19,8 @@ public final class DogInitializerTest {
         tests.aadCanDrawTheSameBreedAgain();
         tests.customCoatsHaveNoPool();
         tests.keepsSavedProfilesFromVersion020();
+        tests.assignsPreviouslyTamedWolvesOnce();
+        tests.bringItInventoryAllowsOnlyTheOwner();
         System.out.println("Dog core checks passed.");
     }
 
@@ -110,7 +113,49 @@ public final class DogInitializerTest {
         equal("border_collie", dog.quirkSourceBreedId());
         equal(Map.of(PerkTier.COMPANION, "poodle", PerkTier.SERVICE, "husky",
                 PerkTier.WORKING, "bernese_mountain_dog"), dog.perkSourceBreedIds());
+        equal(DogOrigin.UNKNOWN, dog.origin());
         equal(saved, DogProfileCodec.encode(dog));
+    }
+
+    private void assignsPreviouslyTamedWolvesOnce() {
+        String coat = WolfCoat.PALE.vanillaId();
+        var origin = DogOrigin.TAMED_BEFORE_DOGGO;
+        var random = new ScriptedRandom(percent(4), percent(59), draw(catalog.poolFor(WolfCoat.PALE), 1));
+        equal(true, initializer.initialize(coat, origin, false, false, random).isEmpty());
+        equal(true, initializer.initialize(coat, origin, true, true, random).isEmpty());
+        equal(true, initializer.initialize("othermod:pale", origin, true, false, random).isEmpty());
+        DogProfile profile = initializer.initialize(coat, origin, true, false, random).orElseThrow();
+        equal(catalog.poolFor(WolfCoat.PALE).getFirst().id(), profile.breedId());
+        equal(origin, profile.origin());
+        equal(true, initializer.assignmentMessage(profile).endsWith("Origin: Tamed before Doggo"));
+        equal(true, random.draws.isEmpty());
+        String saved = DogProfileCodec.encode(profile);
+        equal(true, saved.startsWith("2|") && saved.endsWith("|TAMED_BEFORE_DOGGO"));
+        equal(profile, DogProfileCodec.decode(saved));
+        equal(true, initializer.initialize(coat, origin, true, !saved.isEmpty(), random).isEmpty());
+
+        for (DogOrigin eventOrigin : List.of(DogOrigin.TAMED, DogOrigin.BORN)) {
+            DogProfile eventProfile = profile.withOrigin(eventOrigin);
+            equal(eventProfile, DogProfileCodec.decode(DogProfileCodec.encode(eventProfile)));
+        }
+    }
+
+    private void bringItInventoryAllowsOnlyTheOwner() {
+        var owner = UUID.fromString("4eef7a22-177f-4d56-a60a-f85809442b7c");
+        var other = UUID.fromString("ee480404-d6af-479a-a9bd-7382957e9c34");
+        String bringIt = "1|border_collie|COMPANION|border_collie|border_collie";
+        String mixed = "2|all_american_dog|SERVICE|husky|border_collie|poodle|TAMED";
+        String noInventory = "1|husky|COMPANION|husky|husky";
+        equal(true, DogInventoryAccess.canOpen(owner, owner, bringIt));
+        equal(true, DogInventoryAccess.canOpen(owner, owner, mixed));
+        equal(false, DogInventoryAccess.canOpen(owner, other, bringIt));
+        equal(false, DogInventoryAccess.canOpen(null, owner, bringIt));
+        equal(false, DogInventoryAccess.canOpen(owner, owner, noInventory));
+        equal(false, DogInventoryAccess.canOpen(owner, owner, "invalid"));
+        equal(false, DogInventoryAccess.isDogSlot(-1));
+        equal(true, DogInventoryAccess.isDogSlot(0));
+        equal(true, DogInventoryAccess.isDogSlot(1));
+        equal(false, DogInventoryAccess.isDogSlot(2));
     }
 
     private int indexOf(String breedId) {

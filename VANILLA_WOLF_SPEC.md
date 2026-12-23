@@ -22,28 +22,16 @@ Sources for these rules: Mojang Studios, *Minecraft Wolf* guide; *Minecraft Java
 
 ## Vanilla coat variants
 
-The pictures show wolves in Minecraft. The descriptions refer to coat appearance. A variant changes the wolf's coat while the wolf mechanics above apply to every variant.
+Each variant changes the wolf’s coat. The same wolf mechanics apply to all nine variants. Mojang’s gallery and Beebom’s guide show the coats, and the Java Edition 1.20.5 release notes list the spawning biomes. [Mojang’s wolf gallery](https://www.minecraft.net/en-us/article/armored-paws) · [Java Edition 1.20.5 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) · [Beebom’s All Wolf (Dog) Variants in Minecraft and Where to Find Them](https://beebom.com/wolf-variants-minecraft-where-to-find/)
 
-| Variant | Picture | Coat description | Default natural spawning biome |
-| --- | --- | --- | --- |
-| Pale | ![Pale wolf][pale-image] | Familiar light gray and white coat with darker details. | Taiga |
-| Woods | ![Woods wolf][woods-image] | Dark brown coat with lighter legs and paws. | Forest |
-| Ashen | ![Ashen wolf][ashen-image] | Gray coat with a pale face and legs. | Snowy Taiga |
-| Black | ![Black wolf][black-image] | Nearly all black, with subtle lighter shading. | Old Growth Pine Taiga |
-| Chestnut | ![Chestnut wolf][chestnut-image] | Cream and warm brown coat with a darker face, paws, and tail. | Old Growth Spruce Taiga |
-| Rusty | ![Rusty wolf][rusty-image] | Reddish orange coat with pale ears, muzzle, and paws. | Sparse Jungle |
-| Spotted | ![Spotted wolf][spotted-image] | Patchy blue gray, orange, and white coat. | Savanna Plateau |
-| Striped | ![Striped wolf][striped-image] | Pale tan coat with darker stripes and extremities. | Wooded Badlands |
-| Snowy | ![Snowy wolf][snowy-image] | Mostly white coat with cool blue and lavender shading. | Grove |
-
-Biome assignments come from Mojang Studios' *Minecraft Java Edition 1.20.5: Armored Paws* release notes. Coat descriptions were checked against Minecraft's *Armored Paws* wolf gallery and Beebom's *All Wolf (Dog) Variants in Minecraft and Where to Find Them*. Screenshot credit: Minecraft/Mojang Studios; Bipradeep Biswas/Beebom. All pictures are stored with this document for offline viewing.
-
-[pale-image]: docs/assets/vanilla-wolves/pale.png
-[woods-image]: docs/assets/vanilla-wolves/woods.png
-[ashen-image]: docs/assets/vanilla-wolves/ashen.png
-[black-image]: docs/assets/vanilla-wolves/black.png
-[chestnut-image]: docs/assets/vanilla-wolves/chestnut.png
-[rusty-image]: docs/assets/vanilla-wolves/rusty.png
-[spotted-image]: docs/assets/vanilla-wolves/spotted.png
-[striped-image]: docs/assets/vanilla-wolves/striped.png
-[snowy-image]: docs/assets/vanilla-wolves/snowy.png
+| Variant | Coat description | Default natural spawning biome |
+| --- | --- | --- |
+| Pale | Familiar light gray and white coat with darker details. | Taiga |
+| Woods | Dark brown coat with lighter legs and paws. | Forest |
+| Ashen | Gray coat with a pale face and legs. | Snowy Taiga |
+| Black | Nearly all black, with subtle lighter shading. | Old Growth Pine Taiga |
+| Chestnut | Cream and warm brown coat with a darker face, paws, and tail. | Old Growth Spruce Taiga |
+| Rusty | Reddish orange coat with pale ears, muzzle, and paws. | Sparse Jungle |
+| Spotted | Patchy blue gray, orange, and white coat. | Savanna Plateau |
+| Striped | Pale tan coat with darker stripes and extremities. | Wooded Badlands |
+| Snowy | Mostly white coat with cool blue and lavender shading. | Grove |
