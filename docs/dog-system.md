@@ -20,11 +20,13 @@ Run initialization once per entity when a wild wolf is successfully tamed or a t
    - **AAD.** Build the full list of non-AAD breeds across all coats, with each breed appearing once. Number it from 1 to X − 1, where X is the total breed count including AAD. The planner currently has 25 breeds, giving a range of 1–24. Draw an independent uniform index for the quirk and another for each perk slot the role grants. Copy the corresponding quirk or same-tier perk from each chosen breed. A breed can be drawn more than once. A shared trait is more likely when more breeds supply it.
 4. Persist the result on or alongside the wolf and mark initialization complete. Chunk loads, restarts, and duplicate detection of the original event must preserve the assignment.
 
+Under DOG-D-18, an already-tamed wolf with no Doggo profile uses the same rolls from its vanilla coat on its next load. Its assignment shows `Origin: Tamed before Doggo` when the owner is online. Profile v2 adds an origin field after the perk sources. New tames and pups have their respective origins. Existing v1 profiles retain their data and report unknown origin.
+
 For example, a Pale wolf with rolls of 42 and 75 is Service and selects one Pale breed. If it rolls Husky, it gets Snow Floofer, Sonic Bark, and the Husky Service slot. A Working AAD can get a Poodle Lv 1 perk, a Husky Lv 2 perk, and a Bernese Mountain Dog Lv 3 perk, plus an independently rolled quirk. Higher-tier slots in this example identify the source even while the planner’s corresponding perk cells are blank.
 
 ### Saved state and perk dispatch
 
-Save the breed ID, role, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
+Save the breed ID, role, origin, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
 
 **Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Promotion remains an open design item.
 
@@ -72,7 +74,7 @@ The dog’s underwater breathing matches the player’s.
 
 ## Shared core and platform adapters
 
-This development branch builds against Minecraft 26.4 on Java 25 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Minecraft version policy](decisions/0002-minecraft-version.md)
+This development branch builds against Minecraft 26.4.1 on Java 25 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Minecraft version policy](decisions/0002-minecraft-version.md)
 
 | Module | Responsibility |
 | --- | --- |
@@ -85,8 +87,9 @@ All adapters pass the wolf’s registry coat ID to the same initializer and use 
 ### Platform integration
 
 - **Taming and birth.** Use each platform’s taming and breeding lifecycle to identify the exact wolf or offspring. Initialize after the event succeeds and the dog’s coat and ownership are available. Save the result on that entity and use saved state to guard against repeated initialization. Test canceled events, simultaneous births or tames, and chunk reloads. How to handle previously tamed wolves remains open.
-- **Identity and storage.** Both adapters preserve the v0.2.0 profile key and the version-1 string. On NeoForge, the upgrade wraps the old string in the attachment compound required by 26.3. The breed, role, and trait sources keep their recorded values. Migration across platforms or from v0.1.0 is a separate design decision. Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
-- **Inventory.** Present two owner-only slots through each platform’s inventory API. Keep transfers and death drops tied to the same live dog record so a transfer or drop can be processed once.
+- **Identity and storage.** Both adapters preserve the v0.2.0 profile key and the version-1 string. On NeoForge, the upgrade wraps the old string in the attachment compound required by 26.3. The breed, role, and trait sources keep their recorded values. DOG-D-14 requires forward migration for supported saves. DOG-D-15 excludes Fabric v0.1.0 and v0.2.0 Doggo data from migration to Paper or NeoForge. The vanilla wolves stay. [Save compatibility](decisions/0005-save-format-and-migration.md) Resolve the live owner for owner-dependent perks, including after respawn. Use the platform’s own item representation so Bring It preserves item components.
+- **Paper and NeoForge transfer.** The target adapter restores the saved profile from the source platform's native entity data before a wolf can be assigned. Paper reads the NeoForge record from the saved entity chunk. NeoForge reads Paper's `BukkitValues` as the wolf loads. This covers dogs in chunks that were never opened with the transfer build on the source platform. Two stored Bring It items travel in the same slot order with their Minecraft item components. Copy the stopped world, including entity regions and any `doggo-transfer-backups/` directories, using matching Minecraft versions for the two loaders. Paper reads the source entity region on its server thread once per eligible chunk load. After a profile or recovery marker has been saved, that wolf does not trigger another region read. [DOG-D-20 and DOG-D-22](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/36)
+- **Inventory.** The owner of a dog with Bring It can sneak and interact with the dog with an empty main hand. Paper and NeoForge use the vanilla hopper screen with two usable slots. Items stay with the dog across saves and worlds. A confirmed death drops the stored stacks independently of ordinary mob loot. If saved items are unreadable, the menu stays closed and the server logs the wolf UUID and reason. Raw data or blocked drops from a removed dog are kept under `doggo-transfer-backups/bring-it/`. The server logs the recovery file. [DOG-D-21](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/37)
 - **Combat.** Detect a direct attack by the wolf and apply the core’s multiplier to that same hit through the platform damage hook. Verify the damage stage on both platforms so armor, kill credit, and interactions with other mods or plugins behave as expected.
 - **Bark, healing, and air.** Use server-side sound, velocity, effects, and air APIs. Check equivalent knockback resistance, regeneration refresh, and drowning behavior on both platforms before treating those perks as complete.
 
@@ -94,11 +97,13 @@ Run deterministic roll tests against the core, then use the same gameplay scenar
 
 ### Breed appearance experiment
 
+The appearance work remains proposed pending breed-look testing. [ADR 0008](decisions/0008-breed-appearance.md)
+
 The current builds use vanilla coats. On Minecraft 26.3, the game’s registry loader accepted a test wolf variant from a datapack, and its network codec preserved the adult and puppy texture IDs. The vanilla renderer reads those IDs. The Paper 26.3 API exposes the wolf-variant registry and a setter for individual wolves. A server resource pack would supply the textures to players.
 
 The next check is to render one test skin on an unmodded client after accepting the pack, then verify taming, puppy birth, and a save/restart. Keep the vanilla base coat available for the breed pool even when the displayed variant changes. A cosmetic variant keyed by both base coat and look could preserve the inherited coat because vanilla passes a parent’s variant to its puppy. The puppy would then roll its own breed, role, and traits as usual.
 
-The 26.3 probe is separate from the current [playtest builds](playtest.md).
+The 26.3 probe is separate from the current [playtest builds](playtest.md). [Dog tag and player tiers](decisions/0012-dog-tag-and-player-tiers.md)
 
 ## Acceptance scenarios
 

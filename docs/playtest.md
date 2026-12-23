@@ -1,13 +1,13 @@
 # Playtest MC Doggo Mod
 
-The development build targets **Minecraft Java Edition 26.4** on **Java 25**. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development.
+The development build targets **Minecraft Java Edition 26.4.1** on **Java 25**. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development. [Playtest results](playtest-results.md)
 
 ## Choose your JAR
 
 | Platform | Server and client versions |
 | --- | --- |
-| **Paper** | Paper 26.4 build 50 alpha on the server. Players join with a regular Minecraft Java 26.4 client. |
-| **NeoForge** | NeoForge 26.4.0.0-beta. Use the same NeoForge version and Doggo JAR on the server and participating clients. |
+| **Paper** | Paper 26.4.1 build 83 alpha on the server. Players join with a regular Minecraft Java 26.4.1 client. |
+| **NeoForge** | NeoForge 26.4.1.5-beta. Use the same NeoForge version and Doggo JAR on the server and participating clients. |
 
 Get the JARs from a successful [development CI run](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/workflows/ci.yml?query=branch%3Adev%2F26.4).
 
@@ -15,9 +15,9 @@ Start with a fresh test world or a copy of an existing one. If you are testing a
 
 ## Self-host on your computer
 
-1. Create a Minecraft 26.4 server folder using Paper or the NeoForge server installer. Start the server once to generate its folders, then stop it before adding Doggo.
+1. Create a Minecraft 26.4.1 server folder using Paper or the NeoForge server installer. Start the server once to generate its folders, then stop it before adding Doggo.
 2. Put the **Paper** JAR in the server’s `plugins/` folder or the **NeoForge** JAR in its `mods/` folder. Create the platform’s folder if needed and start the server again.
-3. Open Minecraft Java 26.4 on the same computer. Select **Multiplayer → Direct Connection** and enter `localhost:25565`. Replace `25565` if you configured a different server port.
+3. Open Minecraft Java 26.4.1 on the same computer. Select **Multiplayer → Direct Connection** and enter `localhost:25565`. Replace `25565` if you configured a different server port.
 
 For NeoForge single-player, put the Doggo mod JAR in the launcher instance’s `mods/` folder and open a **Singleplayer** world.
 
@@ -27,7 +27,7 @@ For NeoForge single-player, put the Doggo mod JAR in the launcher instance’s `
 
 Use these steps for a server you or your group rents or operates. The project does not run a public playtest server.
 
-1. In your hosting panel, select **Minecraft Java 26.4** and set the server type to **Paper** or **NeoForge**. Stop the server while you upload the JAR.
+1. In your hosting panel, select **Minecraft Java 26.4.1** and set the server type to **Paper** or **NeoForge**. Stop the server while you upload the JAR.
 2. Use the host’s file manager or file transfer to upload the **Paper** JAR to `plugins/` or the **NeoForge** JAR to `mods/`. Start the server and confirm Doggo loads in the console.
 3. Copy the **Minecraft server address** from the hosting panel and share it with testers, including the port if the host lists one. If you use an allowlist, add each tester’s Minecraft username.
 4. Players use **Multiplayer → Direct Connection** in the matching client and enter the address from the host. Keep the hostname and port together, for example `play.example.com:25565`.
@@ -43,6 +43,23 @@ Use these steps for a server you or your group rents or operates. The project do
 ```
 
 All American Dog has a 3% chance at each tame or birth. A small playtest can easily produce none. If one appears, include its profile so each trait slot’s source can be compared with the breed catalog.
+
+## NeoForge old-save migration playtest
+
+Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
+
+1. Start Minecraft 1.21.1 with Java 21, NeoForge 21.1.268, and the [Doggo v0.2.0 NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar). Tame two naturally spawned wolves with bones. Name them `DoggoLegacyGood` and `DoggoLegacyBad` using name tags. Enable cheats or use an operator account.
+2. Run the first command below to record the good wolf's scalar profile string. Run the second to give only the bad wolf an intentionally unsupported profile version. Run the third to record that wolf's UUID. Keep both wolves near the saved player position so their chunk loads after upgrading.
+3. Save and exit 1.21.1. Copy the world into a separate Minecraft 26.3 instance with Java 25, NeoForge 26.3.0.119, and the NeoForge JAR from the fix PR's CI artifact. Open the copy and run the last two commands below. The good wolf should retain its name, coat, and exact profile string. The bad wolf should still exist with the original unusable string retained in the new attachment shape. Look for a warning giving its UUID, the Doggo attachment key, and `Unknown dog profile format`.
+4. Save, restart in 26.3, and recheck both stored strings and the wolves. Record the versions, artifact head, before and after values, and the relevant warning in the review.
+
+```mcfunction
+/data get entity @e[type=minecraft:wolf,name=DoggoLegacyGood,limit=1] "neoforge:attachments"."mc_doggo_mod:profile"
+/data modify entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile" set value "9|husky|COMPANION|husky|husky"
+/data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] UUID
+/data get entity @e[type=minecraft:wolf,name=DoggoLegacyGood,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
+/data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
+```
 
 ## Report a problem
 
