@@ -1,7 +1,7 @@
 # Working on MC Doggo Mod
 
 - Support Paper and NeoForge through the shared Java core.
-- Target Lab N on `main` and follow [standards ADR 0017](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0017-minecraft-lab-n-and-n-minus-1.md) for build and test. Check upstream releases daily. Test the newest game version on `dev/<minecraft-version>` as soon as preview loader builds are available.
+- Target Lab N on `main` and follow [standards ADR 0017](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0017-minecraft-lab-n-and-n-minus-1.md) for build and test. Run the Minecraft version check at each orchestrator start (ADR 0017, amended 2026-12-23). There is no daily timer. Test the newest game version on `dev/<minecraft-version>` as soon as preview loader builds are available.
 - Keep exact game, loader, and Java versions in `verified-versions.json`. Run `python3 scripts/check_versions.py --write-readme` after editing verification evidence.
 - **Verified** means green CI and a recorded playtest pass on the exact version. A compile alone is insufficient. Record the platform results and evidence in `docs/playtest-results.md` before setting `verifiedOn`. [ADR 0003](docs/decisions/0003-definition-of-verified.md)
 - Promote a new target from a development branch only after Paper and NeoForge are stable and the playtest passes. Publish only from a tag on verified `main` history.
