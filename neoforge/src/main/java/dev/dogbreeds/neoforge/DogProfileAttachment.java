@@ -36,7 +36,7 @@ public final class DogProfileAttachment {
             DogProfileCodec.decode(profile);
         } catch (IllegalArgumentException exception) {
             reporter.forChild(new ProblemReporter.FieldPathElement(KEY)).report(
-                    () -> "Unusable Doggo profile (stored value retained): " + exception.getMessage());
+                    new MigrationWarning("Unusable Doggo profile (stored value retained): " + exception.getMessage()));
         }
     }
 
@@ -50,6 +50,13 @@ public final class DogProfileAttachment {
         var migrated = attachments.copy();
         migrated.put(KEY, profile);
         return Optional.of(migrated);
+    }
+
+    private record MigrationWarning(String description) implements ProblemReporter.Problem {
+        @Override
+        public boolean isError() {
+            return false;
+        }
     }
 
     private record MigrationReporter(String path, Consumer<String> warn) implements ProblemReporter {
