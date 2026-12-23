@@ -3,7 +3,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.4.build.50-alpha'
+    compileOnly 'io.papermc.paper:paper-api:26.4.1.build.83-alpha'
 }
 
 // Only the vanilla NBT bridge is shared with the Paper JAR. Its Minecraft classes are provided by Paper.

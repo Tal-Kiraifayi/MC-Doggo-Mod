@@ -74,7 +74,7 @@ The dog’s underwater breathing matches the player’s.
 
 ## Shared core and platform adapters
 
-This development branch builds against Minecraft 26.4 on Java 25 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Minecraft version policy](decisions/0002-minecraft-version.md)
+This development branch builds against Minecraft 26.4.1 on Java 25 with one core module and two adapters. Each adapter extends the behavior of the existing vanilla wolf entity through its platform’s hooks. [Minecraft version policy](decisions/0002-minecraft-version.md)
 
 | Module | Responsibility |
 | --- | --- |

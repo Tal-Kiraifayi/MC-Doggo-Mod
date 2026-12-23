@@ -1,9 +1,9 @@
 # MC Doggo Mod
 
-MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves. This development branch targets Minecraft Java Edition 26.4. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves. This development branch targets Minecraft Java Edition 26.4.1. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
 <!-- verified-versions -->
-**Verified on** · pending for Minecraft 26.4, Paper build 50, NeoForge 26.4.0.0-beta, Java 25 (Paper playtest pending, NeoForge playtest pending)
+**Verified on** · pending for Minecraft 26.4.1, Paper build 83, NeoForge 26.4.1.5-beta, Java 25 (Paper playtest pending, NeoForge playtest pending)
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
@@ -17,12 +17,12 @@ This build assigns and stores traits. Companion perk effects and quirk behavior 
 
 ## Install
 
-Use Minecraft Java Edition 26.4 and Java 25. Build the development JARs below or download the JARs from a successful `dev/26.4` CI run. [Development CI artifacts](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/workflows/ci.yml?query=branch%3Adev%2F26.4)
+Use Minecraft Java Edition 26.4.1 and Java 25. Build the development JARs below or download the JARs from a successful `dev/26.4` CI run. [Development CI artifacts](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/workflows/ci.yml?query=branch%3Adev%2F26.4)
 
 | Platform | JAR | Place it in |
 | --- | --- | --- |
-| Paper 26.4 build 50 alpha | `mc-doggo-mod-paper-0.4.0-dev.1.jar` | Server `plugins/` |
-| NeoForge 26.4.0.0-beta | `mc-doggo-mod-neoforge-0.4.0-dev.1.jar` | Instance or server `mods/` |
+| Paper 26.4.1 build 83 alpha | `mc-doggo-mod-paper-0.4.0-dev.1.jar` | Server `plugins/` |
+| NeoForge 26.4.1.5-beta | `mc-doggo-mod-neoforge-0.4.0-dev.1.jar` | Instance or server `mods/` |
 
 The core is included in each JAR. The 25-breed rules apply to new tames and puppy births. Existing Paper and NeoForge v0.2.0 profiles keep their data on the same platform. Use a copy of your world when testing these preview loaders. The last published build targets Minecraft 26.3. [v0.3.0 release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
 
