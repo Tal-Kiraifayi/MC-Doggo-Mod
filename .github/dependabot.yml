@@ -1,0 +1,26 @@
+# Opens at most two update pull requests a month: one for the pinned actions, one for the Gradle build.
+# Minecraft versions are not updated here. The version check and the owner's decision do that (standards ADR 0017).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      gradle-build:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "io.papermc.paper:paper-api"
+      - dependency-name: "net.neoforged:neoforge"
