@@ -5,3 +5,22 @@ run/
 run-*/
 .idea/
 *.iml
+
+# Secrets and credentials: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.gpg
+id_rsa*
+id_ed25519*
+credentials.json
+secrets.*
+*.secret
+*.secrets
+*.token
