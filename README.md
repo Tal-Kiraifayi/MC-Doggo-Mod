@@ -9,7 +9,7 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
-- [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
+- [Breed planner](docs/design/Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
 - [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
 - [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents the original 1.21.1 reference for wolf mechanics and coat variants.
 

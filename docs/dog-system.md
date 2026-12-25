@@ -1,6 +1,6 @@
 # Dog system specification
 
-The [breed planner](../Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper and NeoForge.
+The [breed planner](design/Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper and NeoForge.
 
 ## Initialize a dog
 
