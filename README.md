@@ -43,6 +43,10 @@ DogProfile profile = new DogInitializer().roll(coat, RandomGenerator.getDefault(
 
 The core types are in `dev.dogbreeds.core`. `DogProfileCodec` shares the saved profile format across adapters. Use `BreedCatalog.standard()` to resolve assigned traits. The bundled [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) comes from the planner. A dash in a perk column represents an inactive slot with no perk defined yet.
 
+## Licence
+
+Code is under the [MIT licence](LICENSE). Documentation and data (the documents in `docs/`, the [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) and the breed planner) are under [CC BY 4.0](LICENSE-docs). [ADR 0009](docs/decisions/0009-licence.md)
+
 ## Work tracking
 
 Following [Project Hallonia](https://github.com/Tal-Kiraifayi/Project-Hallonia), track work as Version → Epic → Feature → User Story → Task, Test, or Bug.
