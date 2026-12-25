@@ -2,12 +2,14 @@
 
 MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves in Minecraft Java Edition 26.3. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+
 <!-- verified-versions -->
 **Verified on** · pending for Minecraft 26.3, Paper build 273, NeoForge 26.3.0.119, Java 25 (Paper playtest passed, NeoForge playtest pending)
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.
-- [Breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
+- [Breed planner](docs/design/Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable table of coat pools, breed quirks, and perks.
 - [Dog system specification](docs/dog-system.md) defines taming and puppy birth rolls, trait assignment, the six Companion perks, and the responsibilities of the shared core and platform adapters.
 - [Vanilla wolf reference](VANILLA_WOLF_SPEC.md) documents the original 1.21.1 reference for wolf mechanics and coat variants.
 
@@ -42,6 +44,10 @@ DogProfile profile = new DogInitializer().roll(coat, RandomGenerator.getDefault(
 ```
 
 The core types are in `dev.dogbreeds.core`. `DogProfileCodec` shares the saved profile format across adapters. Use `BreedCatalog.standard()` to resolve assigned traits. The bundled [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) comes from the planner. A dash in a perk column represents an inactive slot with no perk defined yet.
+
+## Licence
+
+Code is under the [MIT licence](LICENSE). Documentation and data (the documents in `docs/`, the [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) and the breed planner) are under [CC BY 4.0](LICENSE-docs). [ADR 0009](docs/decisions/0009-licence.md)
 
 ## Work tracking
 

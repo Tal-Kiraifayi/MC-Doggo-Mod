@@ -1,12 +1,12 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
-license = "Unspecified"
+license = "MIT"
 
 [[mods]]
 modId = "mc_doggo_mod"
 version = "${version}"
 displayName = "MC Doggo Mod"
-description = "Assigns breeds, roles, and perks to vanilla wolves."
+description = "Assigns breeds, roles, and perks to vanilla wolves. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft."
 
 [[mixins]]
 config = "mc_doggo_mod.neoforge.mixins.json"

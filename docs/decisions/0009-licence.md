@@ -22,4 +22,4 @@ Apply MIT to code and CC BY 4.0 to documentation and project-owned data, includi
 
 ## Consequences
 
-Adding the licence files, updating the NeoForge manifest, and documenting the licence in the README remain implementation work. [D2 in the issue register](../known-issues.md#licensing-and-ip)
+The licence files (`LICENSE`, `LICENSE-docs`), the NeoForge manifest licence and the README Licence section are in place. [D2 in the issue register](../known-issues.md#licensing-and-ip)

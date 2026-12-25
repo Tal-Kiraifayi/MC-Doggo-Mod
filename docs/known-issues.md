@@ -27,8 +27,8 @@ The NeoForge legacy load defect F3 is tracked in [issue #8](https://github.com/T
 | ID | Issue | Severity | Status |
 |---|---|---|---|
 | IP1 | Reuse permission was unrecorded for nine bundled third-party wolf screenshots. | High | Closed by [PR #3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/3) under owner decision C (2026-12-08). The [wolf reference](../VANILLA_WOLF_SPEC.md#vanilla-coat-variants) links to Mojang and Beebom. Earlier commits retain the images. [ADR 0010](decisions/0010-third-party-images.md) |
-| [D2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/14) | The repository has no recorded licence for the code. | High | Decided 2026-12-08, owner: "License will be option A.": MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). Open until the licence files and the NeoForge manifest licence are in place ([ADR 0009](decisions/0009-licence.md)) |
-| [IP2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/15) | No "not an official Minecraft product" disclaimer in the README. | Medium | Open |
+| [D2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/14) | The repository has no recorded licence for the code. | High | Closed by [PR #52](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/52): decided 2026-12-08, owner: "License will be option A." MIT for code, CC BY 4.0 for docs and data (breeds.tsv, planner). `LICENSE`, `LICENSE-docs`, the NeoForge manifest licence and the README Licence section are in place ([ADR 0009](decisions/0009-licence.md)) |
+| [IP2](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/15) | No "not an official Minecraft product" disclaimer in the README. | Medium | Closed by [PR #52](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/52): the disclaimer, in the wording of the [Minecraft usage guidelines](https://www.minecraft.net/usage-guidelines), is in the README and in the NeoForge and Paper manifest descriptions |
 | [IP3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/16) | The breed textures look original (no identical pixels against vanilla), but their origin is not recorded. | Low | Open |
 
 ## Release, repository and security
