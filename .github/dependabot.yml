@@ -24,3 +24,6 @@ updates:
     ignore:
       - dependency-name: "io.papermc.paper:paper-api"
       - dependency-name: "net.neoforged:neoforge"
+      # ModDev is pinned by scripts/check_versions.py against verified-versions.json and the playtest
+      # evidence, which Dependabot cannot update, so its updates go through the version check instead.
+      - dependency-name: "net.neoforged.moddev*"
