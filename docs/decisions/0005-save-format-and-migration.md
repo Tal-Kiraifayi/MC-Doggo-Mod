@@ -1,8 +1,8 @@
 # 0005. Version dog profiles and preserve the NeoForge v0.2.0 attachment
 
-- **Status** · Confirmed (MADR: Accepted)
-- **Date recorded** · 2026-12-09
-- **Attribution** · The builder (Codex) chose the storage implementation. The project owner confirmed the compatibility policy in DOG-D-14 and DOG-D-15.
+- Status: Confirmed (MADR: Accepted)
+- Date: 2026-12-09
+- Attribution: The builder (Codex) chose the storage implementation. The project owner confirmed the compatibility policy in DOG-D-14 and DOG-D-15.
 
 ## Context
 
