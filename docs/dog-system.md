@@ -24,11 +24,15 @@ Under DOG-D-18, an already-tamed wolf with no Doggo profile uses the same rolls 
 
 For example, a Pale wolf with rolls of 42 and 75 is Service and selects one Pale breed. If it rolls Husky, it gets Snow Floofer, Sonic Bark, and the Husky Service slot. A Working AAD can get a Poodle Lv 1 perk, a Husky Lv 2 perk, and a Bernese Mountain Dog Lv 3 perk, plus an independently rolled quirk. Higher-tier slots in this example identify the source even while the planner’s corresponding perk cells are blank.
 
+### Roles are fixed after tame or birth
+
+DOG-D-19, owner, 2026-12-09: “Fixed for now (Recommended)”. Card text: “Role set at tame or birth; revisit after playtesting, like the breed numbers”. A dog keeps the role it was given at tame or birth. There is no role promotion for now. Revisit after playtesting, together with the breed numbers. [ADR 0007](decisions/0007-breed-model-as-data.md#consequences) · [Issue #39](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/39)
+
 ### Saved state and perk dispatch
 
 Save the breed ID, role, origin, and a stable source-breed ID for the quirk and each granted perk slot. Slot identities are fixed by the original rolls. Keep perk-specific state, such as the two Bring It slots or the last Sonic Bark time, with the dog. Read the coat and owner from the vanilla entity wherever possible.
 
-**Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Promotion remains an open design item.
+**Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Roles are fixed after tame or birth (DOG-D-19, below).
 
 The shared dog controller dispatches to the handler for each resolved trait. For example, the Companion slot can call the inventory handler, healing handler, or combat handler through the same dispatch path. AAD quirks and perks can come from different families, so each perk runs from its own assigned ID. The six quirk names are assigned in the planner. Their separate in-game behaviors still need definitions.
 
