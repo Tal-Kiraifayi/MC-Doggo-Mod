@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[12,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "import_recovery_fixture"
+version = "1"
+displayName = "Import recovery fixture"
