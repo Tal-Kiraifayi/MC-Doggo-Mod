@@ -15,6 +15,8 @@ public final class DogInitializerTest {
         var tests = new DogInitializerTest();
         tests.everyCoatUsesItsOwnPool();
         tests.allPercentileRollsFollowTheSpecifiedRanges();
+        tests.ownerValuesAreLiteral();
+        tests.boundaryRollsMatchTheOwnerValues();
         tests.workingAadDrawsEachTraitIndependentlyFromAllBreeds();
         tests.aadCanDrawTheSameBreedAgain();
         tests.customCoatsHaveNoPool();
@@ -49,10 +51,10 @@ public final class DogInitializerTest {
         List<BreedCatalog.Breed> sources = catalog.sourceBreeds();
         List<BreedCatalog.Breed> palePool = catalog.poolFor(WolfCoat.PALE);
         for (int aadRoll = 1; aadRoll <= 100; aadRoll++) {
-            boolean aad = aadRoll <= 3;
+            boolean aad = aadRoll <= RollThresholds.ALL_AMERICAN_DOG_MAX_ROLL;
             for (int roleRoll = 1; roleRoll <= 100; roleRoll++) {
-                DogRole role = roleRoll < 60 ? DogRole.COMPANION
-                        : roleRoll < 91 ? DogRole.SERVICE : DogRole.WORKING;
+                DogRole role = roleRoll < RollThresholds.SERVICE_MIN_ROLL ? DogRole.COMPANION
+                        : roleRoll < RollThresholds.WORKING_MIN_ROLL ? DogRole.SERVICE : DogRole.WORKING;
                 Queue<Draw> expected = new ArrayDeque<>();
                 expected.add(percent(aadRoll));
                 expected.add(percent(roleRoll));
@@ -68,6 +70,30 @@ public final class DogInitializerTest {
                 equal(role.perkTiers().size(), dog.perkSourceBreedIds().size());
             }
         }
+    }
+
+    /** The owner's values (ADR 0007), stated literally so a retune fails here. */
+    private void ownerValuesAreLiteral() {
+        equal(1, RollThresholds.MIN_ROLL);
+        equal(100, RollThresholds.MAX_ROLL);
+        equal(3, RollThresholds.ALL_AMERICAN_DOG_MAX_ROLL);
+        equal(60, RollThresholds.SERVICE_MIN_ROLL);
+        equal(91, RollThresholds.WORKING_MIN_ROLL);
+    }
+
+    /** Literal edges: AAD at 3 and 4; roles at 59, 60, 61, 90 and 91; and the 1 and 100 ends. */
+    private void boundaryRollsMatchTheOwnerValues() {
+        equal(true, RollThresholds.isAllAmericanDog(1));
+        equal(true, RollThresholds.isAllAmericanDog(3));
+        equal(false, RollThresholds.isAllAmericanDog(4));
+        equal(false, RollThresholds.isAllAmericanDog(100));
+        equal(DogRole.COMPANION, DogRole.fromRoll(1));
+        equal(DogRole.COMPANION, DogRole.fromRoll(59));
+        equal(DogRole.SERVICE, DogRole.fromRoll(60));
+        equal(DogRole.SERVICE, DogRole.fromRoll(61));
+        equal(DogRole.SERVICE, DogRole.fromRoll(90));
+        equal(DogRole.WORKING, DogRole.fromRoll(91));
+        equal(DogRole.WORKING, DogRole.fromRoll(100));
     }
 
     private void workingAadDrawsEachTraitIndependentlyFromAllBreeds() {
