@@ -49,6 +49,8 @@ jobs:
           subject-path: |
             paper/build/libs/mc-doggo-mod-paper-*.jar
             neoforge/build/libs/mc-doggo-mod-neoforge-*.jar
+      - name: Run the core tests against the shipped jars
+        run: bash gradlew :core:testPaperJar :core:testNeoForgeJar
       - name: Upload, verify, and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,7 +63,6 @@ jobs:
           )
           for jar in "${jars[@]}"; do
             test -s "$jar"
-            java -cp "$jar:core/build/classes/java/test" dev.dogbreeds.core.DogInitializerTest
             gh attestation verify "$jar" --repo "$GITHUB_REPOSITORY"
           done
           sha256sum "${jars[@]}" | sed 's|  .*/|  |' > SHA256SUMS

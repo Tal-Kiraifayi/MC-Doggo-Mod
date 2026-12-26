@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Builds the core main classes and jar with plain javac, with no dependency download.
+# It does not run the tests: they are JUnit 5 and run under Gradle (`./gradlew :core:test`).
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
@@ -22,13 +24,10 @@ package_jar() {
 mkdir -p build
 staging=$(mktemp -d build/core.XXXXXXXX)
 trap 'rm -rf -- "$staging"' EXIT
-mkdir -p "$staging/main" "$staging/test"
+mkdir -p "$staging/main"
 
 mapfile -d '' -t main_sources < <(find src/main/java -name '*.java' -print0)
-mapfile -d '' -t test_sources < <(find src/test/java -name '*.java' -print0)
 compile -Xlint:all -Werror -d "$staging/main" "${main_sources[@]}"
 package_jar --create --file "$staging/dog-core.jar" -C "$staging/main" . -C src/main/resources .
-compile -Xlint:all -Werror -cp "$staging/dog-core.jar" -d "$staging/test" "${test_sources[@]}"
-java -cp "$staging/dog-core.jar:$staging/test" dev.dogbreeds.core.DogInitializerTest
 mv -- "$staging/dog-core.jar" build/dog-core.jar
 echo "Built core/build/dog-core.jar"
