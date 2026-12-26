@@ -62,9 +62,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -75,6 +72,9 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Fetch the Linux metadata file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n verification-metadata -D gradle
           test -s gradle/verification-metadata.xml
@@ -89,18 +89,42 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
 
-          def read(path):
-              root = ET.parse(path).getroot()
-              comps = {(e.get("group"), e.get("name"), e.get("version")) for e in root.iter() if e.tag.endswith("component")}
-              arts = {(e.get("name")) for e in root.iter() if e.tag.endswith("artifact")}
-              return len(open(path, encoding="utf-8").read().splitlines()), comps, arts
+          HASHES = {"md5", "sha1", "sha256", "sha512"}
 
-          bl, bc, ba = read(sys.argv[1])
-          al, ac, aa = read(sys.argv[2])
-          print(f"lines {bl} -> {al}; components {len(bc)} -> {len(ac)}; artifacts {len(ba)} -> {len(aa)}")
-          print("Removed artifacts (should be none):", sorted(ba - aa))
-          print("Added artifacts:")
-          print("\n".join(sorted(aa - ba)))
+          def read(path):
+              # (group, module, version, artifact file) -> {(hash kind, value)}
+              root = ET.parse(path).getroot()
+              entries = {}
+              for comp in root.iter():
+                  if not comp.tag.endswith("component"):
+                      continue
+                  for art in comp:
+                      if not art.tag.endswith("artifact"):
+                          continue
+                      key = (comp.get("group"), comp.get("name"), comp.get("version"), art.get("name"))
+                      digests = {(h.tag.rsplit("}", 1)[-1], h.get("value")) for h in art
+                                 if h.tag.rsplit("}", 1)[-1] in HASHES}
+                      entries.setdefault(key, set()).update(digests)
+              with open(path, encoding="utf-8") as f:
+                  return len(f.read().splitlines()), entries
+
+          bl, before = read(sys.argv[1])
+          al, after = read(sys.argv[2])
+          comps = lambda e: len({k[:3] for k in e})
+          print(f"lines {bl} -> {al}; components {comps(before)} -> {comps(after)}; artifacts {len(before)} -> {len(after)}")
+          removed = sorted(k for k in before if k not in after)
+          changed = sorted(k for k in before if k in after and before[k] != after[k])
+          added = sorted(k for k in after if k not in before)
+          print("Added entries (review these):")
+          for k in added:
+              print("  + " + ":".join(str(p) for p in k))
+          if removed or changed:
+              print("FAIL: entries of the Linux file are missing or altered in the combined file.")
+              for k in removed:
+                  print("  removed: " + ":".join(str(p) for p in k))
+              for k in changed:
+                  print("  changed digests: " + ":".join(str(p) for p in k))
+              sys.exit(1)
           PY
       - name: Upload the combined metadata file
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -108,3 +132,53 @@ jobs:
           name: verification-metadata-combined
           path: gradle/verification-metadata.xml
           if-no-files-found: error
+
+  # Strict proof: the committed file, a clean machine, no caches, both systems. Writes no metadata.
+  verify-strict:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GRADLE_USER_HOME: ${{ runner.temp }}/empty-gradle-user-home
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Require the committed metadata file
+        run: |
+          if ! git ls-files --error-unmatch gradle/verification-metadata.xml >/dev/null 2>&1 \
+             || [ ! -s gradle/verification-metadata.xml ]; then
+            echo "gradle/verification-metadata.xml is not committed (or is empty) on this commit."
+            exit 1
+          fi
+          rm -rf "$GRADLE_USER_HOME"
+          mkdir -p "$GRADLE_USER_HOME"
+      - name: Build with strict verification
+        run: |
+          bash gradlew --dependency-verification strict --no-build-cache --rerun-tasks \
+            build :core:testPaperJar :core:testNeoForgeJar 2>&1 | tee "$RUNNER_TEMP/strict-build.log"
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Check both jar test tasks really ran
+        run: |
+          for task in :core:testPaperJar :core:testNeoForgeJar; do
+            line=$(grep -E "^> Task ${task}( |$)" "$RUNNER_TEMP/strict-build.log" | head -n 1 || true)
+            echo "$line"
+            if [ -z "$line" ]; then echo "FAIL: $task not found in the build output"; exit 1; fi
+            if echo "$line" | grep -Eq "UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE"; then
+              echo "FAIL: $task did not execute"; exit 1
+            fi
+          done
+      - name: Check the metadata file is unchanged
+        run: git diff --exit-code -- gradle/verification-metadata.xml
