@@ -44,6 +44,18 @@ Use these steps for a server you or your group rents or operates. The project do
 
 All American Dog has a 3% chance at each tame or birth. A small playtest can easily produce none. If one appears, include its profile so each trait slot’s source can be compared with the breed catalog.
 
+## Announcement on the action bar
+
+Covers DOG-TEST-3. The announcement text is pinned by a core test; this case checks that it reaches the player. A headless log check cannot capture the action bar, so a person has to look.
+
+1. Tame a wild wolf with bones. Watch the action bar above the hotbar. It should read `Dog breed <breed> (<role>)`, for example `Dog breed Husky (Companion)`, or `Dog breed All American Dog (<role>)`.
+2. Breed two tamed adult wolves and stay within sight of the first litter. When the puppy appears, the action bar should show its own announcement. The first litter is the case the earlier playtest missed, so do not skip it. Repeat for a second litter.
+3. Record the platform, the build, what the action bar showed for each tame and each puppy, and whether any announcement was missing.
+
+| Platform and build | Tame announcement | First litter's puppy | Second litter's puppy | Result |
+|---|---|---|---|---|
+| _not run_ | | | | |
+
 ## NeoForge old-save migration playtest
 
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
