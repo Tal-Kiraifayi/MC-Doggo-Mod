@@ -45,6 +45,10 @@ DogProfile profile = new DogInitializer().roll(coat, RandomGenerator.getDefault(
 
 The core types are in `dev.dogbreeds.core`. `DogProfileCodec` shares the saved profile format across adapters. Use `BreedCatalog.standard()` to resolve assigned traits. The bundled [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) comes from the planner. A dash in a perk column represents an inactive slot with no perk defined yet.
 
+### Dependency verification (not yet active)
+
+`gradle/verification-metadata.xml` does not exist yet ([issue #25](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/25)). The workflow `.github/workflows/write-verification-metadata.yml` produces it with `./gradlew --write-verification-metadata sha256 build` on a clean GitHub runner with no dependency cache, and uploads it as the `verification-metadata` artifact. The file records what the repositories serve at that moment, so a person reviews it before it is committed: read the distinct group list the run prints, and compare it with the dependencies the build files declare (plugins, `paper-api`, `neoforge`, JUnit); investigate any group you cannot account for. Once the file is committed, Gradle checks every downloaded artifact and a mismatch fails the build. When a dependency changes, rerun the workflow (or run `--write-verification-metadata sha256 build`), review the diff to the file, and commit it with the change. Dependabot's Gradle pull requests will fail until the file is updated for them.
+
 ## Licence
 
 Code is under the [MIT licence](LICENSE). Documentation and data (the documents in `docs/`, the [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) and the breed planner) are under [CC BY 4.0](LICENSE-docs). [ADR 0009](docs/decisions/0009-licence.md)
