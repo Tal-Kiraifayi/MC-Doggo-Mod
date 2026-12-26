@@ -49,7 +49,7 @@ From the review of v0.2.0, re-checked against main at 60a8e8c.
 | ID | Debt | Severity | Status |
 |---|---|---|---|
 | [R1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/19) | The core tests exercise coat pools and profile round trips, and NeoForge has an attachment migration check. Coverage is still missing for malformed profiles, malformed breed catalogs, and automated Paper lifecycle checks. | Medium | Open |
-| [R6](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/20) | Magic numbers in the roll: the 3% All American Dog chance and the 1 to 100 rolls are inline in `DogInitializer`. Name them, or move them into the breed table. | Low | Open |
+| [R6](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/20) | Magic numbers in the roll: the 3% All American Dog chance and the 1 to 100 rolls are inline in `DogInitializer`. Name them, or move them into the breed table. | Low | Closed: named in `RollThresholds`, read by `DogRole`, `DogInitializer` and the tests, which also state the owner's literal values (ADR 0007). Behaviour unchanged. |
 | R2 | An unknown saved breed ID silently cleared the breed in the old implementation. | — | Closed by the v0.2.0 rewrite at `d2a505c`. Both adapters preserve existing profile data. See DOG-SAVE-1 for runtime diagnostics. |
 | R3 | Quirks split between enum data and branches in the mixin. | — | Closed: breeds, quirks and perks come from one table, `breeds.tsv`. Verified at 60a8e8c |
 | R4 | The domain enum imported Minecraft types. | — | Closed: `core` has no game imports. Verified at 60a8e8c |

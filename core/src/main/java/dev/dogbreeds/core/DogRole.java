@@ -23,10 +23,10 @@ public enum DogRole {
     }
 
     static DogRole fromRoll(int roll) {
-        if (roll <= 59) {
+        if (roll < RollThresholds.SERVICE_MIN_ROLL) {
             return COMPANION;
         }
-        if (roll <= 90) {
+        if (roll < RollThresholds.WORKING_MIN_ROLL) {
             return SERVICE;
         }
         return WORKING;

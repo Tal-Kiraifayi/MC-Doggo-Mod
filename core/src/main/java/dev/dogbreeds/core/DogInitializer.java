@@ -47,8 +47,8 @@ public final class DogInitializer {
         Objects.requireNonNull(coat, "coat");
         Objects.requireNonNull(random, "random");
 
-        boolean allAmericanDog = random.nextInt(1, 101) <= 3;
-        DogRole role = DogRole.fromRoll(random.nextInt(1, 101));
+        boolean allAmericanDog = RollThresholds.isAllAmericanDog(random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound()));
+        DogRole role = DogRole.fromRoll(random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound()));
         List<BreedCatalog.Breed> candidates = allAmericanDog ? catalog.sourceBreeds() : catalog.poolFor(coat);
 
         String quirkSource = pickBreedId(candidates, random);
