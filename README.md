@@ -53,7 +53,7 @@ A person reviews the file before it is committed: read the distinct group list t
 
 The `verify-strict` job runs on Ubuntu and Windows with an empty Gradle user home and no caches: `--dependency-verification strict --no-build-cache --rerun-tasks build :core:testPaperJar :core:testNeoForgeJar`. It fails unless both jar test tasks actually executed and the committed file is unchanged. That proves the committed file is complete and correct for a clean build on those two systems. It does not prove where each artifact came from: the file records what the repositories served on the day it was written. It does not cover Mojang files downloaded outside Gradle's dependency resolution, or macOS (the README names macOS as a build platform, but CI and release do not build on it; it would need a third pass).
 
-The workflow's `push` trigger is temporary and must be removed before merge. Even with a `paths` filter it is not a safe permanent trigger: reportedly, GitHub can skip path filtering on very large pushes or when the diff times out (reported by the reviewer, not verified here).
+The workflow is started by hand only (`workflow_dispatch`). While it was under review it also ran on pushes to its own branch; that trigger is removed, so the strict clean-machine jobs run only when someone starts the workflow. Every ordinary build, CI included, still verifies its downloads against the file.
 
 ## Licence
 

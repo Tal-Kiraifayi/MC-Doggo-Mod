@@ -1,19 +1,14 @@
 # Produces gradle/verification-metadata.xml on GitHub's machines, for review (issue #25).
 # A person reads the artifact before it is committed; nothing here commits or pushes.
 # Trust caveat: the file records what the repositories serve today (bootstrap trust).
-# The push trigger is temporary (it starts one run while this file is not on the default
-# branch) and is removed before merge.
+# Started by hand only (workflow_dispatch). While it was under review it also ran on pushes
+# to its own branch; that trigger is removed.
 # No dependency cache is restored (setup-gradle is not used), so every artifact is downloaded.
 # Pass 1 runs on Linux; pass 2 on Windows adds the Windows-only artifacts to that file.
 name: Write dependency verification metadata
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - build/dependency-verification
-    paths:
-      - .github/workflows/write-verification-metadata.yml
 
 permissions:
   contents: read
