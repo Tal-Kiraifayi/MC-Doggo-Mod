@@ -49,6 +49,8 @@ jobs:
           subject-path: |
             paper/build/libs/mc-doggo-mod-paper-*.jar
             neoforge/build/libs/mc-doggo-mod-neoforge-*.jar
+      - name: Run the core tests against the shipped jars
+        run: bash gradlew :core:testPaperJar :core:testNeoForgeJar
       - name: Upload, verify, and publish
         env:
           GH_TOKEN: ${{ github.token }}

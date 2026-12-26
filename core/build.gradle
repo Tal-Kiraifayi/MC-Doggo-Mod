@@ -4,6 +4,10 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The number of core test methods. It is stated here once. Adding a case means raising it.
+// Every test task below fails when it ran fewer, so a deleted case or deleted test source fails the build.
+def expectedCoreTests = 10
+
 tasks.named('test', Test) {
     useJUnitPlatform()
     // failOnNoDiscoveredTests stays at its default (true): a build with no tests fails.
@@ -11,4 +15,64 @@ tasks.named('test', Test) {
         events 'passed', 'failed', 'skipped'
         exceptionFormat = 'full'
     }
+}
+
+// Sums the executed tests (tests minus skipped) from a test task's JUnit XML results and fails when
+// fewer than expectedCoreTests ran. It reads the XML, so it also fails when the task had no source
+// (no results). It is a finalizer of its test task, so it runs whenever that task is requested.
+def registerTestCountCheck = { String checkName, TaskProvider<Test> testTask ->
+    def resultsDir = testTask.flatMap { it.reports.junitXml.outputLocation }
+    def taskName = testTask.name
+    def expected = expectedCoreTests
+    def check = tasks.register(checkName) {
+        group = 'verification'
+        description = "Fails when ${taskName} ran fewer than ${expected} tests."
+        doLast {
+            int executed = 0
+            File dir = resultsDir.get().asFile
+            if (dir.isDirectory()) {
+                dir.listFiles().findAll { it.name.startsWith('TEST-') && it.name.endsWith('.xml') }.each { file ->
+                    def suite = new groovy.xml.XmlSlurper().parse(file)
+                    executed += suite.@tests.text().toInteger() - suite.@skipped.text().toInteger()
+                }
+            }
+            if (executed < expected) {
+                throw new GradleException("${taskName} ran ${executed} tests, expected ${expected}. " +
+                        "A case is missing; if cases were added or removed on purpose, change expectedCoreTests in core/build.gradle.")
+            }
+        }
+    }
+    testTask.configure { finalizedBy check }
+    check
+}
+
+def coreTestCount = registerTestCountCheck('verifyCoreTestCount', tasks.named('test', Test))
+
+// The same core tests, run against what is inside one shipped platform jar. The classpath is the compiled
+// core test output, the JUnit runtime (the test runtime configuration holds no core main output) and the
+// one platform jar. The loose core main classes are not on it, so a core class or resource missing from
+// the jar fails the test. The platform jars copy the core main output unrelocated (root build.gradle).
+def registerJarTests = { String testName, String checkName, String platform ->
+    def platformJar = project(":${platform}").tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def jarTest = tasks.register(testName, Test) {
+        group = 'verification'
+        description = "Runs the core tests against the ${platform} jar instead of the loose core classes."
+        dependsOn project(":${platform}").tasks.named('jar')
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = files(sourceSets.test.output, configurations.testRuntimeClasspath, platformJar)
+        useJUnitPlatform()
+        testLogging {
+            events 'passed', 'failed', 'skipped'
+            exceptionFormat = 'full'
+        }
+    }
+    registerTestCountCheck(checkName, jarTest)
+    jarTest
+}
+
+def paperJarTest = registerJarTests('testPaperJar', 'verifyPaperJarTestCount', 'paper')
+def neoForgeJarTest = registerJarTests('testNeoForgeJar', 'verifyNeoForgeJarTestCount', 'neoforge')
+
+tasks.named('check') {
+    dependsOn paperJarTest, neoForgeJarTest
 }
