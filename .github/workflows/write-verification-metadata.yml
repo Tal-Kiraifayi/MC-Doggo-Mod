@@ -145,8 +145,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      GRADLE_USER_HOME: ${{ runner.temp }}/empty-gradle-user-home
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -163,8 +161,12 @@ jobs:
             echo "gradle/verification-metadata.xml is not committed (or is empty) on this commit."
             exit 1
           fi
-          rm -rf "$GRADLE_USER_HOME"
-          mkdir -p "$GRADLE_USER_HOME"
+          # An empty Gradle user home, so nothing comes from an earlier download. Set here and not in the job's env:
+          # the runner context is not available there.
+          home="$RUNNER_TEMP/empty-gradle-user-home"
+          rm -rf "$home"
+          mkdir -p "$home"
+          echo "GRADLE_USER_HOME=$home" >> "$GITHUB_ENV"
       - name: Build with strict verification
         run: |
           bash gradlew --dependency-verification strict --no-build-cache --rerun-tasks \
