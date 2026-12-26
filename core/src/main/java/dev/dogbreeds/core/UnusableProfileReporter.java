@@ -15,9 +15,12 @@ import java.util.function.Consumer;
 public final class UnusableProfileReporter {
     private final Set<UUID> reported = new HashSet<>();
 
-    /** Warns through {@code warn} when {@code storedProfile} cannot be decoded and this wolf was not reported yet. */
+    /**
+     * Warns through {@code warn} when {@code storedProfile} cannot be decoded and this wolf was not reported yet.
+     * A null {@code storedProfile} means the wolf has no saved profile: nothing to check, no warning.
+     */
     public void checkSavedProfile(UUID wolfId, String storedProfile, Consumer<String> warn) {
-        if (reported.contains(wolfId)) {
+        if (storedProfile == null || reported.contains(wolfId)) {
             return;
         }
         try {

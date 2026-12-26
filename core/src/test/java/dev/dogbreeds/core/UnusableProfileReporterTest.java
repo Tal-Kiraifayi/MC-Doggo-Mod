@@ -59,6 +59,30 @@ public final class UnusableProfileReporterTest {
                 expected(other, "Unknown dog profile format")), warnings);
     }
 
+    @Test
+    void nullStoredProfileMeansNoSavedProfileAndGivesNoWarning() {
+        reporter.checkSavedProfile(wolf, null, warnings::add);
+        assertEquals(List.of(), warnings);
+    }
+
+    @Test
+    void newReporterForANewRunWarnsAgainForTheSameWolf() {
+        reporter.checkSavedProfile(wolf, "9|a|COMPANION|a|a", warnings::add);
+        new UnusableProfileReporter().checkSavedProfile(wolf, "9|a|COMPANION|a|a", warnings::add);
+        assertEquals(2, warnings.size());
+    }
+
+    @Test
+    void checkOnlyReadsTheStoredStringAndDoesNotRepairIt() {
+        // A String is immutable and the method returns nothing, so the only effects it can have are the
+        // warning and its own set. What can be pinned: the stored text still decodes to the same rejection.
+        String stored = "9|a|COMPANION|a|a";
+        reporter.checkSavedProfile(wolf, stored, warnings::add);
+        assertEquals("9|a|COMPANION|a|a", stored);
+        assertEquals("Unknown dog profile format", rejectionReason(stored));
+        assertEquals(1, warnings.size());
+    }
+
     private static String rejectionReason(String stored) {
         try {
             DogProfileCodec.decode(stored);

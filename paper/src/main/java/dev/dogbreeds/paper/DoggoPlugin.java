@@ -42,6 +42,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
+                reportUnusableProfile(wolf);
                 if (needsImport(wolf)) {
                     var location = wolf.getLocation();
                     var chunk = new ChunkPosition(location.getBlockX() >> 4, location.getBlockZ() >> 4);
@@ -59,8 +60,9 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLoad(EntitiesLoadEvent event) {
-        var candidates = event.getEntities().stream().filter(Wolf.class::isInstance)
-                .map(Wolf.class::cast).filter(this::needsImport).toList();
+        var wolves = event.getEntities().stream().filter(Wolf.class::isInstance).map(Wolf.class::cast).toList();
+        wolves.forEach(this::reportUnusableProfile);
+        var candidates = wolves.stream().filter(this::needsImport).toList();
         if (!candidates.isEmpty()) {
             var chunk = event.getChunk();
             importOnLoad(event.getWorld().getWorldPath(), chunk.getX(), chunk.getZ(), candidates);
@@ -112,6 +114,15 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** Read-only. Covers wolves that needsImport skips because a profile is present; assign covers the rest. */
+    private void reportUnusableProfile(Wolf wolf) {
+        var data = wolf.getPersistentDataContainer();
+        if (wolf.isTamed() && data.has(profileKey, PersistentDataType.STRING)) {
+            unusableProfiles.checkSavedProfile(wolf.getUniqueId(),
+                    data.get(profileKey, PersistentDataType.STRING), getLogger()::warning);
+        }
+    }
+
     private boolean needsImport(Wolf wolf) {
         var data = wolf.getPersistentDataContainer();
         if (data.has(transferErrorKey)) {
@@ -153,10 +164,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
             return;
         }
         var data = wolf.getPersistentDataContainer();
-        if (data.has(profileKey, PersistentDataType.STRING)) {
-            unusableProfiles.checkSavedProfile(wolf.getUniqueId(),
-                    data.get(profileKey, PersistentDataType.STRING), getLogger()::warning);
-        }
+        reportUnusableProfile(wolf);
         initializer.initialize(wolf.getVariant().getKey().toString(), origin, true, data.has(profileKey) || data.has(transferErrorKey),
                         ThreadLocalRandom.current())
                 .ifPresent(profile -> {
