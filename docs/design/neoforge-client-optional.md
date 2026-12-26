@@ -8,7 +8,7 @@
 
 **As far as the source shows, a player without the mod can already join. The issue asks for a change to the manifest; none is needed.**
 
-`side = "BOTH"` in `neoforge.mods.toml` says where a dependency of this mod must be present. It is read by a loader that loads the jar. A client without the jar never sees it, and the server does not send it. Changing it to `SERVER` would only stop the version check on clients that do have the mod.
+`side = "BOTH"` in `neoforge.mods.toml` says where a dependency of this mod must be present. It is read by a loader that loads the jar ([NeoForge's documentation of the file](https://docs.neoforged.net/docs/gettingstarted/modfiles/); the loader's own source was not read, so case B of section 3 is the proof). A client without the jar never sees it, and the server does not send it. Changing it to `SERVER` would only stop the version check on clients that do have the mod.
 
 A NeoForge server turns away a client that is not running NeoForge for these reasons. The mod gives it none of them:
 
@@ -19,13 +19,17 @@ A NeoForge server turns away a client that is not running NeoForge for these rea
 | an extended enum that is sent to clients | `CheckExtensibleEnums.start` | none |
 | a data map that must be synced | `RegistryDataMapNegotiation.run` | none |
 
-The mod registers three attachment types and nothing else. They are saved with the dog and not synced. The comparison of registries runs only for a client that knows NeoForge's own channels (`ConfigurationInitialization.configureEarlyTasks`). The Bring It screen is the game's hopper menu, and the messages above the hotbar are the game's own.
+The mod registers three attachment types and nothing else. They are saved with the dog and not synced.
+
+A client that runs NeoForge without this jar passes too. For it, the server's synced registries are compared with its own (`ConfigurationInitialization.configureEarlyTasks`), and an entry it lacks would shut it out. The registry of attachment types is not one of them (`NeoForgeRegistries.ATTACHMENT_TYPES`), and only a type with a sync handler enters the one that is (`AttachmentSync`). None of the three has one.
+
+The Bring It screen is the game's hopper menu, and the messages above the hotbar are the game's own.
 
 ## 2. What to do
 
 1. **Join first, on `main` as it is** (section 3). This is the whole of the issue if it passes. If a client is refused, the server log names the reason, and that reason is the work.
-2. **Say it in `docs/playtest.md`.** It now tells NeoForge players to use the same jar on the client. After the pass: the jar is needed on the server; a player without it gets breeds, roles, quirks, perks, behavior, the messages and the Bring It screen.
-3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served.
+2. **Say it in `docs/playtest.md`.** It now tells NeoForge players to use the same jar on the client. After the pass: the jar is needed on the server; a player without it gets the server tier of ADR 0012 (breeds, roles, behavior, perks and the tame-time announcement), and the Bring It screen.
+3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served. The check sees registered entries and payloads only. A mixin that adds synced entity data, a translated text (which such a player would see as a raw key) or a data pack in the jar is for the review and the pass to catch.
 
 **Not in this issue: how the server knows who has the mod.** The refusal of name tags (#27) and the dog tag screen (#28) need that answer. The dog tag screen will bring its own payload, registered as optional, and the server can ask the connection whether that payload's channel was agreed (`hasChannel`). A payload made now, only as a sign, would have no user yet.
 
@@ -47,7 +51,8 @@ In case A and in case B, then:
 1. Tame a wolf. The message with its breed and role shows above the hotbar.
 2. With a dog that has the Bring It perk, open its inventory. A hopper screen named "Bring It" opens, and items go into the dog's two slots only.
 3. Leave and join again. The dog has the same profile.
-4. The server log has no error from the mod.
+4. Every text is readable: no raw translation key.
+5. The server log has no error from the mod.
 
 Record versions, the commit, screenshots and the log lines in `docs/playtest-results.md`.
 
