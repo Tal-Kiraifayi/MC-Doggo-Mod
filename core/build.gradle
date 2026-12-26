@@ -6,7 +6,7 @@ dependencies {
 
 // The number of core test methods. It is stated here once. Adding a case means raising it.
 // Every test task below fails when it ran fewer, so a deleted case or deleted test source fails the build.
-def expectedCoreTests = 19
+def expectedCoreTests = 23
 
 tasks.named('test', Test) {
     useJUnitPlatform()
