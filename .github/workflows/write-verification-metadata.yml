@@ -4,6 +4,7 @@
 # The push trigger is temporary (it starts one run while this file is not on the default
 # branch) and is removed before merge.
 # No dependency cache is restored (setup-gradle is not used), so every artifact is downloaded.
+# Pass 1 runs on Linux; pass 2 on Windows adds the Windows-only artifacts to that file.
 name: Write dependency verification metadata
 
 on:
@@ -47,5 +48,63 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+
+  # Second pass: the Windows build resolves Windows-only artifacts that the Linux pass cannot see.
+  # It starts from the Linux file and runs the same command, which adds the missing entries.
+  add-windows-entries:
+    needs: write-metadata
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Fetch the Linux metadata file
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n verification-metadata -D gradle
+          test -s gradle/verification-metadata.xml
+          cp gradle/verification-metadata.xml "$RUNNER_TEMP/linux.xml"
+      - name: Build on Windows and add entries
+        shell: cmd
+        run: gradlew.bat --write-verification-metadata sha256 build
+      - name: Compare with the Linux file
+        run: |
+          test -s gradle/verification-metadata.xml
+          python - "$RUNNER_TEMP/linux.xml" gradle/verification-metadata.xml <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          def read(path):
+              root = ET.parse(path).getroot()
+              comps = {(e.get("group"), e.get("name"), e.get("version")) for e in root.iter() if e.tag.endswith("component")}
+              arts = {(e.get("name")) for e in root.iter() if e.tag.endswith("artifact")}
+              return len(open(path, encoding="utf-8").read().splitlines()), comps, arts
+
+          bl, bc, ba = read(sys.argv[1])
+          al, ac, aa = read(sys.argv[2])
+          print(f"lines {bl} -> {al}; components {len(bc)} -> {len(ac)}; artifacts {len(ba)} -> {len(aa)}")
+          print("Removed artifacts (should be none):", sorted(ba - aa))
+          print("Added artifacts:")
+          print("\n".join(sorted(aa - ba)))
+          PY
+      - name: Upload the combined metadata file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verification-metadata-combined
           path: gradle/verification-metadata.xml
           if-no-files-found: error
