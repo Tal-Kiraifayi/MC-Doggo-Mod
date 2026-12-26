@@ -44,16 +44,23 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
     private static final byte[] PAYLOAD = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
     private final ArrayList<String> failed = new ArrayList<>();
     private World world;
+    private String phase;
+    private UUID wolfId;
 
     @Override
     public void onEnable() {
         getServer().getScheduler().runTask(this, () -> {
             try {
                 world = getServer().getWorlds().getFirst();
-                if (Files.exists(PHASE)) {
+                // The runner decides the phase, so a lost phase file cannot turn a reload boot into a second seed.
+                phase = String.valueOf(System.getenv("IMPORT_FIXTURE_PHASE"));
+                if (phase.equals("reload") && Files.exists(PHASE)) {
                     verifyRestart();
-                } else {
+                } else if (phase.equals("seed") && !Files.exists(PHASE)) {
                     importAndVerify();
+                } else {
+                    fail("fixture", "phase " + phase + " does not match the phase file state");
+                    stop();
                 }
             } catch (Exception failure) {
                 fail("fixture", failure.toString());
@@ -70,7 +77,8 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
                 Path.class, int.class, int.class, List.class);
         importOnLoad.setAccessible(true);
         importOnLoad.invoke(doggo, DIMENSION, SOURCE_CHUNK_X, SOURCE_CHUNK_Z, List.of(wolf));
-        Files.writeString(PHASE, wolf.getUniqueId().toString());
+        wolfId = wolf.getUniqueId();
+        Files.writeString(PHASE, wolfId.toString());
         world.setChunkForceLoaded(CHUNK_X, 0, true);
         later(10, () -> check(marked(wolf), "Paper failed import marks the wolf with the recovery location"));
         // Late, so a re-roll queued for the next tick would already have happened.
@@ -83,6 +91,7 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
 
     private void verifyRestart() throws Exception {
         UUID id = UUID.fromString(Files.readString(PHASE));
+        wolfId = id;
         world.setChunkForceLoaded(CHUNK_X, 0, true);
         later(35, () -> {
             var wolf = (Wolf) Bukkit.getEntity(id);
@@ -166,6 +175,9 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
     }
 
     private void stop() {
+        if (failed.isEmpty() && wolfId != null) {
+            getLogger().info("FIXTURE PASS " + phase + " " + wolfId);
+        }
         getLogger().info("FIXTURE END " + failed.size());
         Bukkit.shutdown();
     }

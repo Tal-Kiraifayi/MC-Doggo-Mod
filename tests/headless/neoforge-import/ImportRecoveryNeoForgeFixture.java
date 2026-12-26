@@ -45,6 +45,8 @@ public final class ImportRecoveryNeoForgeFixture {
     private int ticks;
     private int failures;
     private boolean secondBoot;
+    private String phaseName;
+    private UUID wolfId;
 
     public ImportRecoveryNeoForgeFixture() {
         NeoForge.EVENT_BUS.addListener(this::started);
@@ -65,9 +67,18 @@ public final class ImportRecoveryNeoForgeFixture {
             backupOf.setAccessible(true);
             paper = new CompoundTag();
             paper.putInt(NativeDogTransfer.PAPER_PROFILE, 42);
-            secondBoot = Files.exists(phase);
+            // The runner decides the phase, so a lost phase file cannot turn a reload boot into a second seed.
+            phaseName = String.valueOf(System.getenv("IMPORT_FIXTURE_PHASE"));
+            secondBoot = phaseName.equals("reload");
+            if (!secondBoot && !phaseName.equals("seed") || secondBoot != Files.exists(phase)) {
+                check(false, "phase " + phaseName + " does not match the phase file state");
+                finish();
+                world = null;
+                return;
+            }
             if (secondBoot) {
                 restart = UUID.fromString(Files.readString(phase));
+                wolfId = restart;
                 world.setChunkForced(WOLF_X >> 4, 0, true);
             }
         } catch (Exception failure) {
@@ -113,7 +124,8 @@ public final class ImportRecoveryNeoForgeFixture {
             throw new IllegalStateException("Fixture wolf failed to spawn");
         }
         recover.invoke(null, wolf, paper);
-        Files.writeString(phase, wolf.getUUID().toString());
+        wolfId = wolf.getUUID();
+        Files.writeString(phase, wolfId.toString());
     }
 
     private boolean marked(Wolf target) throws Exception {
@@ -132,6 +144,9 @@ public final class ImportRecoveryNeoForgeFixture {
     private void finish() {
         if (world != null) {
             world.getServer().halt(false);
+        }
+        if (failures == 0 && wolfId != null) {
+            System.out.println("FIXTURE PASS " + phaseName + " " + wolfId);
         }
         System.out.println("FIXTURE END " + failures);
     }

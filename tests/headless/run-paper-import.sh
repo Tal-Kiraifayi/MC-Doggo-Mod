@@ -29,10 +29,17 @@ PROPS
 cd "$lab"
 printf 'Fixture logs: %s\n' "$lab"
 status=0
+seed_id=""
 for boot in 1 2; do
-  timeout 100 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
+  phase=seed
+  [ "$boot" = 2 ] && phase=reload
+  IMPORT_FIXTURE_PHASE=$phase timeout 100 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
   rg -o 'FIXTURE (PASS|FAIL|END)[^\r\x1b]*' "boot-$boot.log" || status=1
   rg -q 'FIXTURE END 0' "boot-$boot.log" || status=1
-  rg -q 'Wolf [0-9a-f-]{36}: Doggo transfer: .*Recovery data' "boot-$boot.log" || status=1
+  if rg -q 'FIXTURE FAIL' "boot-$boot.log"; then status=1; fi
+  id=$(rg -o "FIXTURE PASS $phase [0-9a-f-]{36}" "boot-$boot.log" | rg -o '[0-9a-f-]{36}' | head -n 1 || true)
+  if [ -z "$id" ]; then status=1; fi
+  if [ "$boot" = 1 ]; then seed_id=$id; elif [ "$id" != "$seed_id" ]; then status=1; fi
+  rg -q "Wolf $id: Doggo transfer: .*Recovery data" "boot-$boot.log" || status=1
 done
 exit "$status"
