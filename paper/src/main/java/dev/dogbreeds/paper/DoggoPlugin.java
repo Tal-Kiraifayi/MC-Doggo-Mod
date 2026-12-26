@@ -3,6 +3,7 @@ package dev.dogbreeds.paper;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.core.UnusableProfileReporter;
 import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final DogInitializer initializer = new DogInitializer();
+    private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final NamespacedKey profileKey = new NamespacedKey(this, "profile");
     private final NamespacedKey inventoryKey = new NamespacedKey(this, "bring_it");
     private final NamespacedKey transferErrorKey = new NamespacedKey(this, "neo_transfer_error");
@@ -151,6 +153,10 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
             return;
         }
         var data = wolf.getPersistentDataContainer();
+        if (data.has(profileKey, PersistentDataType.STRING)) {
+            unusableProfiles.checkSavedProfile(wolf.getUniqueId(),
+                    data.get(profileKey, PersistentDataType.STRING), getLogger()::warning);
+        }
         initializer.initialize(wolf.getVariant().getKey().toString(), origin, true, data.has(profileKey) || data.has(transferErrorKey),
                         ThreadLocalRandom.current())
                 .ifPresent(profile -> {
