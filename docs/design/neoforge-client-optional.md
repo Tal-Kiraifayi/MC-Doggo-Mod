@@ -28,7 +28,7 @@ The Bring It screen is the game's hopper menu, and the messages above the hotbar
 ## 2. What to do
 
 1. **Join first, on `main` as it is** (section 3). This is the whole of the issue if it passes. If a client is refused, the server log names the reason, and that reason is the work.
-2. **Say it in `docs/playtest.md`.** It now tells NeoForge players to use the same jar on the client. After the pass: the jar is needed on the server; a player without it gets the server tier of ADR 0012 (breeds, roles, behavior, perks and the tame-time announcement), and the Bring It screen.
+2. **Say it in `docs/playtest.md`, for the build that was tested.** The page is written for the v0.3.0 prerelease and tells NeoForge players to use the same jar on the client. That stays as it is: a pass on `main` says nothing about v0.3.0. A section of its own names the tested commit and what was seen there without the jar: joining, the breed and role message at a new tame, and the Bring It screen. The server tier of ADR 0012 holds more (behavior and perks); most of that is not built yet, so the page does not promise it.
 3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served. The check sees registered entries and payloads only. A mixin that adds synced entity data, a translated text (which such a player would see as a raw key) or a data pack in the jar is for the review and the pass to catch.
 
 **Not in this issue: how the server knows who has the mod.** The refusal of name tags (#27) and the dog tag screen (#28) need that answer. The dog tag screen will bring its own payload, registered as optional, and the server can ask the connection whether that payload's channel was agreed (`hasChannel`). A payload made now, only as a sign, would have no user yet.
@@ -48,9 +48,9 @@ Server: NeoForge 26.3.0.119, with this jar as the only mod. The log says that th
 | C | NeoForge 26.3.0.119 with this jar | Joins, and plays as before |
 
 In case A and in case B, then:
-1. Tame a wolf. The message with its breed and role shows above the hotbar.
-2. With a dog that has the Bring It perk, open its inventory. A hopper screen named "Bring It" opens, and items go into the dog's two slots only.
-3. Leave and join again. The dog has the same profile.
+1. Tame a wild wolf. The message with its breed and role shows above the hotbar.
+2. As the owner of a dog that has the Bring It perk: sneak and use the dog with an empty main hand. A hopper screen named "Bring It" opens. Put an item in one of the dog's two slots by picking it up and placing it, not by shift-click. It goes in there, and into no other slot.
+3. The saved profile, read on the server: `/data get entity` for that wolf, noting its UUID and the raw profile text. Read them again after the player has left and joined, and once more after a restart of the server. The UUID and the text are the same each time. Joining again is not enough by itself, since the wolf may have stayed loaded.
 4. Every text is readable: no raw translation key.
 5. The server log has no error from the mod.
 
