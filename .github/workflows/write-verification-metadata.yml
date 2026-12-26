@@ -92,7 +92,7 @@ jobs:
           HASHES = {"md5", "sha1", "sha256", "sha512"}
 
           def read(path):
-              # (group, module, version, artifact file) -> {(hash kind, value)}
+              # (group, module, version, artifact file) -> {(hash kind, element, value)}
               root = ET.parse(path).getroot()
               entries = {}
               for comp in root.iter():
@@ -102,8 +102,11 @@ jobs:
                       if not art.tag.endswith("artifact"):
                           continue
                       key = (comp.get("group"), comp.get("name"), comp.get("version"), art.get("name"))
-                      digests = {(h.tag.rsplit("}", 1)[-1], h.get("value")) for h in art
-                                 if h.tag.rsplit("}", 1)[-1] in HASHES}
+                      # Each hash and every alternative nested under it (Gradle's also-trust), so an added
+                      # alternative counts as a changed digest set and fails the step.
+                      digests = {(h.tag.rsplit("}", 1)[-1], e.tag.rsplit("}", 1)[-1], e.get("value"))
+                                 for h in art if h.tag.rsplit("}", 1)[-1] in HASHES
+                                 for e in h.iter()}
                       entries.setdefault(key, set()).update(digests)
               with open(path, encoding="utf-8") as f:
                   return len(f.read().splitlines()), entries
