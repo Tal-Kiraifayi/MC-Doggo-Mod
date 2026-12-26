@@ -1,0 +1,5 @@
+name: ImportRecoveryPaperFixture
+version: '1'
+main: doggofixture.ImportRecoveryPaperFixture
+api-version: '26.3'
+depend: [MCDoggoMod]
