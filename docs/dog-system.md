@@ -2,6 +2,12 @@
 
 The [breed planner](design/Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx) is the editable source for coat eligibility, breed quirks, and perk assignments. This document defines how the system applies those entries. **Draft** marks proposed behavior. A shared Java core supplies the rules to Paper and NeoForge.
 
+## Requirements
+
+**DOG-REQ-1. Two capability tiers.** Doggo has a server tier and a client tier. The server tier runs on Paper and NeoForge and includes breeds, roles, behavior, perks, and the tame-time announcement. A modded NeoForge client adds a dog tag with owner, name, breed, role, quirk, traits, hover definitions, and origin. There is no full dog-info feature for unmodded clients. Owner, DT-1, 2026-12-08: “C, that way if they want to get in, they mod and have real support”. Owner, DT-2, 2026-12-08: “A I think it matches the spirit in the similar vein of the NeoForge. We want people to use this and enjoy it if we host it on the server to enjoy an enhanced dog experience. But if they truly want the dog owner experience, that's when they're going to want to just move to NeoForge then and have the full experience.” Traced to: DT-1, DT-2, [ADR 0012](decisions/0012-dog-tag-and-player-tiers.md); recorded as owner decision DOG-D-5 ([issue #29](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/29)). Each plan item names its tier, and the server tier must work with an unmodded client ([proposed tiers](plan-item-tiers.md)).
+
+Reading (orchestrator, not yet confirmed by the owner): requirement numbering starts here with the prefix DOG-REQ; existing rules stay unnumbered until they are next changed; the owner may choose another scheme.
+
 ## Initialize a dog
 
 Run initialization once per entity when a wild wolf is successfully tamed or a tamed puppy is born. Read the entity’s current vanilla coat. For a puppy, use the coat it actually has at birth. The coat stays on the entity. Both events use the same rolls. A puppy gets a fresh breed, role, and trait assignment from those rolls.

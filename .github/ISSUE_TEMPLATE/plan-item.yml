@@ -16,7 +16,7 @@ body:
     id: tier
     attributes:
       label: Tier
-      description: The capability or risk tier this item belongs to, as the project names it.
+      description: The capability tier this item belongs to, as ADR 0012 names them - server tier (Paper and NeoForge, works with an unmodded client) or client tier (the modded NeoForge client and its dog tag). For tooling, build or documents write "neither".
     validations:
       required: true
   - type: textarea
@@ -44,3 +44,4 @@ body:
         - label: It fits one pull request
         - label: A "done when" check exists
         - label: Its dependencies are done or named
+        - label: Tier named; server tier works with an unmodded client
