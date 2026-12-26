@@ -6,7 +6,7 @@ Everything known to be wrong or owed in MC Doggo Mod, in one place, so nothing i
 
 Seeded 2026-12-08 from the owner's review of the repository (written against v0.2.0), re-checked against main at 60a8e8c, and from that day's v0.3.0 Paper playtest ([playtest results](playtest-results.md)). The team keeps it current from here.
 
-The NeoForge legacy load defect F3 is tracked in [issue #8](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/8).
+The NeoForge legacy load defect F3 was tracked in [issue #8](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/8), closed when its fix merged ([pull request #7](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/7)); its row below stays open until the on-screen old-save pass.
 
 ## Bugs and untested behaviour
 
@@ -20,7 +20,8 @@ The NeoForge legacy load defect F3 is tracked in [issue #8](https://github.com/T
 | [DOG-TEST-3](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/12) | Breed and role announcements use the action bar. A headless log check cannot capture them, and the manual playtest did not capture the first litter's announcement. | Low | Open | [Paper playtest](playtest-results.md#v030-paper-playtest) |
 | [DOG-SAVE-1](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/13) | The adapters use profile presence to prevent a reroll. Invalid or unknown saved profiles have no runtime diagnostic yet. | Medium | Open | `DogProfileCodec` validation is exercised by the tests. |
 | DOG-SAVE-2 | Fabric v0.1.0 and v0.2.0 Doggo data does not carry over to Paper or NeoForge. The vanilla wolves stay. | — | Closed by owner decision DOG-D-15 on 2026-12-09. The README tells players. The next-release notice is tracked in DOG-REL-1. | [ADR 0005](decisions/0005-save-format-and-migration.md#retired-fabric-builds) |
-| F3 | The NeoForge v0.2.0 migration Mixin discarded load diagnostics for the rewritten attachment. This could hide an unusable Doggo profile. | High | Fix in review under DOG-D-14. The migration now reports the wolf UUID, attachment path, and reason, and retains the original profile value. The automated regression check covers the warning. Closure awaits the DOG-D-13 on-screen old-save pass. | [Old-save playtest](playtest.md#neoforge-old-save-migration-playtest) · [ADR 0005](decisions/0005-save-format-and-migration.md) |
+| F3 | The NeoForge v0.2.0 migration Mixin discarded load diagnostics for the rewritten attachment. This could hide an unusable Doggo profile. | High | Fix merged under DOG-D-14 ([pull request #7](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/7)); it is in no release yet. The migration now reports the wolf UUID, attachment path, and reason, and retains the original profile value. The automated regression check covers the warning. Closure awaits the DOG-D-13 on-screen old-save pass. | [Old-save playtest](playtest.md#neoforge-old-save-migration-playtest) · [ADR 0005](decisions/0005-save-format-and-migration.md) |
+| [DOG-TEST-4](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/26) | No client without the mod has been seen to join a NeoForge server, which DOG-D-6 allows. By the source of the mod and of NeoForge 26.3.0.119 it can ([design](design/neoforge-client-optional.md)); nobody has tried it. | Medium | Open | The on-screen pass in the design's section 3, under DOG-D-13 |
 
 ## Licensing and IP
 
