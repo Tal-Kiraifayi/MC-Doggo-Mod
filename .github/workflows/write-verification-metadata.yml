@@ -76,9 +76,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh run download "$GITHUB_RUN_ID" -n verification-metadata -D gradle
-          test -s gradle/verification-metadata.xml
-          cp gradle/verification-metadata.xml "$RUNNER_TEMP/linux.xml"
+          # Into its own folder: once the file is committed, gradle/ already holds one and the download refuses to overwrite it.
+          gh run download "$GITHUB_RUN_ID" -n verification-metadata -D "$RUNNER_TEMP/linux-pass"
+          test -s "$RUNNER_TEMP/linux-pass/verification-metadata.xml"
+          cp "$RUNNER_TEMP/linux-pass/verification-metadata.xml" "$RUNNER_TEMP/linux.xml"
+          cp "$RUNNER_TEMP/linux-pass/verification-metadata.xml" gradle/verification-metadata.xml
       - name: Build on Windows and add entries
         shell: cmd
         run: gradlew.bat --write-verification-metadata sha256 build
