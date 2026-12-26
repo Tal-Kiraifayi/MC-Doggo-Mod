@@ -21,7 +21,7 @@ A NeoForge server turns away a client that is not running NeoForge for these rea
 
 The mod registers three attachment types and nothing else. They are saved with the dog and not synced.
 
-A client that runs NeoForge without this jar passes too. For it, the server's synced registries are compared with its own (`ConfigurationInitialization.configureEarlyTasks`), and an entry it lacks would shut it out. The registry of attachment types is not one of them (`NeoForgeRegistries.ATTACHMENT_TYPES`), and only a type with a sync handler enters the one that is (`AttachmentSync`). None of the three has one.
+A client that runs NeoForge without this jar should pass too, by the same reading. The server sends it the synced registries (`ConfigurationInitialization.configureEarlyTasks`), the client compares them with its own (`ClientPayloadHandler`), and an entry it lacks would shut it out. The registry of attachment types is not one of them (`NeoForgeRegistries.ATTACHMENT_TYPES`), and only a type with a sync handler enters the one that is (`AttachmentSync`). None of the three has one.
 
 The Bring It screen is the game's hopper menu, and the messages above the hotbar are the game's own.
 
@@ -49,7 +49,7 @@ Server: NeoForge 26.3.0.119, with this jar as the only mod. The log says that th
 
 In case A and in case B, then:
 1. Tame a wild wolf. The message with its breed and role shows above the hotbar.
-2. As the owner of a dog that has the Bring It perk: sneak and use the dog with an empty main hand. A hopper screen named "Bring It" opens. Put an item in one of the dog's two slots by picking it up and placing it, not by shift-click. It goes in there, and into no other slot.
+2. As the owner of a dog that has the Bring It perk (tame wolves until one has it): sneak and use the dog with an empty main hand. A hopper screen named "Bring It" opens. Put an item in one of the dog's two slots by picking it up and placing it, not by shift-click. It goes in there, and into no other slot.
 3. The saved profile, read on the server: `/data get entity` for that wolf, noting its UUID and the raw profile text. Read them again after the player has left and joined, and once more after a restart of the server. The UUID and the text are the same each time. Joining again is not enough by itself, since the wolf may have stayed loaded.
 4. Every text is readable: no raw translation key.
 5. The server log has no error from the mod.
