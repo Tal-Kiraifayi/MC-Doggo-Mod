@@ -8,8 +8,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Pins the text the adapters show on the action bar when a dog is assigned (DOG-TEST-3).
- * docs/dog-system.md does not state the wording, so every expected string below is today's
- * behaviour, not specified. Delivery to the action bar is a manual playtest case.
+ * docs/dog-system.md (section "Initialize a dog") specifies only the origin line, `Origin: Tamed before Doggo`.
+ * It does not state the base wording ("Dog breed <breed> (<role>)") or the separator, so those
+ * pin today's behaviour, not specified. Delivery to the action bar is a manual playtest case.
  */
 public final class AssignmentMessageTest {
     private static final String ORIGIN_SEPARATOR = " \u00b7 Origin: ";
@@ -42,6 +43,8 @@ public final class AssignmentMessageTest {
     }
 
     @Test
+    // "Origin: Tamed before Doggo" comes from the spec (docs/dog-system.md, section "Initialize a dog");
+    // the base text and the " \u00b7 " separator are today's behaviour.
     void originSuffixFollowsTheBreedAndRoleOnlyForDogsTamedBeforeDoggo() {
         DogProfile dog = profile("border_collie", DogRole.WORKING);
         equal("Dog breed Border Collie (Working)" + ORIGIN_SEPARATOR + "Tamed before Doggo",
