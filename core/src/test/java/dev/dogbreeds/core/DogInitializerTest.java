@@ -7,26 +7,14 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
+import org.junit.jupiter.api.Test;
+
 public final class DogInitializerTest {
     private final BreedCatalog catalog = BreedCatalog.standard();
     private final DogInitializer initializer = new DogInitializer();
 
-    public static void main(String[] args) {
-        var tests = new DogInitializerTest();
-        tests.everyCoatUsesItsOwnPool();
-        tests.allPercentileRollsFollowTheSpecifiedRanges();
-        tests.ownerValuesAreLiteral();
-        tests.boundaryRollsMatchTheOwnerValues();
-        tests.workingAadDrawsEachTraitIndependentlyFromAllBreeds();
-        tests.aadCanDrawTheSameBreedAgain();
-        tests.customCoatsHaveNoPool();
-        tests.keepsSavedProfilesFromVersion020();
-        tests.assignsPreviouslyTamedWolvesOnce();
-        tests.bringItInventoryAllowsOnlyTheOwner();
-        System.out.println("Dog core checks passed.");
-    }
-
-    private void everyCoatUsesItsOwnPool() {
+    @Test
+    void everyCoatUsesItsOwnPool() {
         equal(24, catalog.sourceBreeds().size());
         for (WolfCoat coat : WolfCoat.values()) {
             equal(coat, WolfCoat.fromVanillaId(coat.vanillaId()));
@@ -47,7 +35,8 @@ public final class DogInitializerTest {
         }
     }
 
-    private void allPercentileRollsFollowTheSpecifiedRanges() {
+    @Test
+    void allPercentileRollsFollowTheSpecifiedRanges() {
         List<BreedCatalog.Breed> sources = catalog.sourceBreeds();
         List<BreedCatalog.Breed> palePool = catalog.poolFor(WolfCoat.PALE);
         for (int aadRoll = 1; aadRoll <= 100; aadRoll++) {
@@ -73,7 +62,8 @@ public final class DogInitializerTest {
     }
 
     /** The owner's values (ADR 0007), stated literally so a retune fails here. */
-    private void ownerValuesAreLiteral() {
+    @Test
+    void ownerValuesAreLiteral() {
         equal(1, RollThresholds.MIN_ROLL);
         equal(100, RollThresholds.MAX_ROLL);
         equal(3, RollThresholds.ALL_AMERICAN_DOG_MAX_ROLL);
@@ -82,7 +72,8 @@ public final class DogInitializerTest {
     }
 
     /** Literal edges: AAD at 3 and 4; roles at 59, 60, 61, 90 and 91; and the 1 and 100 ends. */
-    private void boundaryRollsMatchTheOwnerValues() {
+    @Test
+    void boundaryRollsMatchTheOwnerValues() {
         equal(true, RollThresholds.isAllAmericanDog(1));
         equal(true, RollThresholds.isAllAmericanDog(3));
         equal(false, RollThresholds.isAllAmericanDog(4));
@@ -96,7 +87,8 @@ public final class DogInitializerTest {
         equal(DogRole.WORKING, DogRole.fromRoll(100));
     }
 
-    private void workingAadDrawsEachTraitIndependentlyFromAllBreeds() {
+    @Test
+    void workingAadDrawsEachTraitIndependentlyFromAllBreeds() {
         List<BreedCatalog.Breed> sources = catalog.sourceBreeds();
         DogProfile dog = roll(WolfCoat.SNOWY, percent(2), percent(96),
                 draw(sources, indexOf("border_collie")), draw(sources, indexOf("poodle")),
@@ -113,7 +105,8 @@ public final class DogInitializerTest {
         equal(dog, DogProfileCodec.decode(DogProfileCodec.encode(dog)));
     }
 
-    private void aadCanDrawTheSameBreedAgain() {
+    @Test
+    void aadCanDrawTheSameBreedAgain() {
         List<BreedCatalog.Breed> sources = catalog.sourceBreeds();
         Draw last = draw(sources, sources.size());
         DogProfile dog = roll(WolfCoat.SPOTTED, percent(3), percent(3), last, last);
@@ -122,7 +115,8 @@ public final class DogInitializerTest {
         equal("sleeping_guardian", catalog.perkId(dog, PerkTier.COMPANION).orElseThrow());
     }
 
-    private void customCoatsHaveNoPool() {
+    @Test
+    void customCoatsHaveNoPool() {
         var random = new ScriptedRandom(percent(4), percent(59), draw(catalog.poolFor(WolfCoat.PALE), 1));
         equal(true, initializer.rollVanillaCoat("othermod:pale", random).isEmpty());
         DogProfile dog = initializer.rollVanillaCoat("minecraft:pale", random).orElseThrow();
@@ -130,7 +124,8 @@ public final class DogInitializerTest {
         equal(dog, DogProfileCodec.decode(DogProfileCodec.encode(dog)));
     }
 
-    private void keepsSavedProfilesFromVersion020() {
+    @Test
+    void keepsSavedProfilesFromVersion020() {
         String saved = "1|all_american_dog|WORKING|border_collie|poodle|husky|bernese_mountain_dog";
         DogProfile dog = DogProfileCodec.decode(saved);
 
@@ -143,7 +138,8 @@ public final class DogInitializerTest {
         equal(saved, DogProfileCodec.encode(dog));
     }
 
-    private void assignsPreviouslyTamedWolvesOnce() {
+    @Test
+    void assignsPreviouslyTamedWolvesOnce() {
         String coat = WolfCoat.PALE.vanillaId();
         var origin = DogOrigin.TAMED_BEFORE_DOGGO;
         var random = new ScriptedRandom(percent(4), percent(59), draw(catalog.poolFor(WolfCoat.PALE), 1));
@@ -166,7 +162,8 @@ public final class DogInitializerTest {
         }
     }
 
-    private void bringItInventoryAllowsOnlyTheOwner() {
+    @Test
+    void bringItInventoryAllowsOnlyTheOwner() {
         var owner = UUID.fromString("4eef7a22-177f-4d56-a60a-f85809442b7c");
         var other = UUID.fromString("ee480404-d6af-479a-a9bd-7382957e9c34");
         String bringIt = "1|border_collie|COMPANION|border_collie|border_collie";
