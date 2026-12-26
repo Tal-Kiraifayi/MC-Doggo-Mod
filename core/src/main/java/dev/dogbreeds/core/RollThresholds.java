@@ -1,8 +1,8 @@
 package dev.dogbreeds.core;
 
 /**
- * The percentile rolls behind a dog's assignment. The owner set these values (ADR 0007);
- * changing one is a retune and needs the owner.
+ * The percentile rolls behind a dog's assignment. These are the current values recorded in
+ * ADR 0007, unconfirmed until playtesting; changing one needs the owner's decision.
  */
 public final class RollThresholds {
     /** Percentile rolls are drawn from 1 to 100 inclusive. */

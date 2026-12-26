@@ -47,8 +47,8 @@ public final class DogInitializer {
         Objects.requireNonNull(coat, "coat");
         Objects.requireNonNull(random, "random");
 
-        boolean allAmericanDog = RollThresholds.isAllAmericanDog(random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound()));
-        DogRole role = DogRole.fromRoll(random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound()));
+        boolean allAmericanDog = RollThresholds.isAllAmericanDog(drawPercentile(random));
+        DogRole role = DogRole.fromRoll(drawPercentile(random));
         List<BreedCatalog.Breed> candidates = allAmericanDog ? catalog.sourceBreeds() : catalog.poolFor(coat);
 
         String quirkSource = pickBreedId(candidates, random);
@@ -58,6 +58,10 @@ public final class DogInitializer {
             perkSources.put(tier, allAmericanDog ? pickBreedId(candidates, random) : assignedBreed);
         }
         return new DogProfile(assignedBreed, role, quirkSource, perkSources);
+    }
+
+    private static int drawPercentile(RandomGenerator random) {
+        return random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound());
     }
 
     private static String pickBreedId(List<BreedCatalog.Breed> candidates, RandomGenerator random) {
