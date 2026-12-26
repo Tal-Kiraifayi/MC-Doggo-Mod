@@ -61,7 +61,6 @@ jobs:
           )
           for jar in "${jars[@]}"; do
             test -s "$jar"
-            java -cp "$jar:core/build/classes/java/test" dev.dogbreeds.core.DogInitializerTest
             gh attestation verify "$jar" --repo "$GITHUB_REPOSITORY"
           done
           sha256sum "${jars[@]}" | sed 's|  .*/|  |' > SHA256SUMS

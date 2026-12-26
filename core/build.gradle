@@ -1,14 +1,14 @@
-tasks.register('checkRolls', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'dev.dogbreeds.core.DogInitializerTest'
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('check') {
-    dependsOn checkRolls
-}
-
-tasks.named('test') {
-    // checkRolls runs the standalone regression suite.
-    failOnNoDiscoveredTests = false
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    // failOnNoDiscoveredTests stays at its default (true): a build with no tests fails.
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
 }

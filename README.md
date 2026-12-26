@@ -36,7 +36,7 @@ MC Doggo Mod supports both server setups. There is no project-run public server.
 
 Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the shared Lab N version on `main`. [Version policy](docs/decisions/0002-minecraft-version.md)
 
-For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
+For a check of just the Java core, run `./gradlew :core:test`. The core checks are JUnit 5 (Jupiter) tests, one method per case, each reported on its own; the build fails if a case fails or if no test is found. `core/build.sh` builds the core JAR with plain `javac` and does not run them. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 
 ```java
 WolfCoat coat = WolfCoat.fromVanillaId("minecraft:pale");
