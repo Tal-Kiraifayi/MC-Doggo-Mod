@@ -10,7 +10,9 @@ lab=$(mktemp -d); mkdir -p "$lab/mods" "$out/expected"
 cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"; ln -s "$home/libraries" "$lab/libraries"
 printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-animals=false\nspawn-monsters=false\nmax-tick-time=-1\n' > "$lab/server.properties"
 server_start "${JAVA_21:?Set JAVA_21}" "$lab" @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
+trap 'rc=$?; [ "$rc" -eq 0 ] || fail_log' EXIT
 wait_log 'Done (' 240
+keep_loaded
 tame='{Owner:[I;1,2,3,4],PersistenceRequired:1b,InLove:600}'
 for pos in '8 -60 8' '8 -60 8' '20 -60 20' '20 -60 20'; do cmd "summon minecraft:wolf $pos $tame"; done
 for i in $(seq 1 60); do   # until v0.2.0 has written a profile on two puppies
@@ -20,6 +22,8 @@ for i in $(seq 1 60); do   # until v0.2.0 has written a profile on two puppies
 done
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,limit=1] {CustomName:'\"DoggoLegacyGood\"'}"
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,name=!DoggoLegacyGood,limit=1] {CustomName:'\"DoggoLegacyBad\"'}"
+sleep 2
+for who in Good Bad; do cmd "data merge entity $(wolf $who) {NoAI:1b}"; done   # they cannot walk out of the area before the save
 sleep 2
 cmd "data modify entity $(wolf Bad) \"neoforge:attachments\".\"mc_doggo_mod:profile\" set value \"9|husky|COMPANION|husky|husky\""
 sleep 2

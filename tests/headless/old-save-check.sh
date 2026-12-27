@@ -17,8 +17,10 @@ uuid=$(exp Bad.uuid | tr -d '[I; ]' | tr ',' ' ' | { read -r a b c d; printf '%0
 gone=$(exp Good.uuid | tr -d '[I; ]' | tr ',' ' ' | { read -r a b c d; printf '%08x-%04x-%04x-%04x-%04x%08x' $((a&0xffffffff)) $(((b>>16)&0xffff)) $((b&0xffff)) $(((c>>16)&0xffff)) $((c&0xffff)) $((d&0xffffffff)); })
 for start in 1 2; do
   server_start "${JAVA_25:?Set JAVA_25}" "$lab" @libraries/net/neoforged/neoforge/$ver/unix_args.txt
-  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; server_stop; continue; }
-  sleep 5
+  before=$status
+  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; server_stop; continue; }
+  keep_loaded
+  wait_wolves 40 || bad "start $start: the wolves were not found"
   for who in Good Bad; do
     ask "$who-exists" "data get entity $(wolf $who) UUID"
     ask "$who-profile" "data get entity $(wolf $who) \"neoforge:attachments\".\"mc_doggo_mod:profile\".value"
@@ -37,5 +39,6 @@ for start in 1 2; do
   want=0; [ "$start" = 1 ] && want=1
   [ "$m" = "$want" ] && ok "start $start: migration warning count $m" || bad "start $start: migration warning count $m, want $want"
   [ "$(grep -c "$gone.*Unusable Doggo profile" "$lab/start-$start.log")" = 0 ] && ok "start $start: no warning for the good wolf" || bad "start $start: warning for the good wolf"
+  [ "$status" = "$before" ] || { LOG="$lab/start-$start.log"; fail_log; }
 done
 exit "$status"

@@ -20,3 +20,16 @@ server_stop() { cmd stop; wait "$SERVER_PID" || true; exec 9>&-; }
 ask() { cmd "say SECT:$1"; cmd "$2"; sleep 2; }   # a marker, then a command whose answer follows it in the log
 grab() { sed -n "/SECT:$1\$/,\$p" "$LOG" | grep -m1 -o 'entity data: .*' | sed 's/^entity data: //'; }
 wolf() { echo "@e[type=minecraft:wolf,name=DoggoLegacy$1,limit=1]"; }
+fail_log() { echo "--- last 40 lines of $LOG"; tail -n 40 "$LOG" 2>/dev/null || true; }
+# Keep the wolves' area loaded without a player (spawn chunks are not kept loaded on 26.3, and a margin helps 1.21.1).
+keep_loaded() { cmd 'forceload add -48 -48 80 80'; sleep 3; }
+# Wait until both named wolves answer, with a limit, so a missing wolf fails here and not on a later question.
+wait_wolves() { # <tries>
+  local i
+  for i in $(seq 1 "${1:-40}"); do
+    ask "alive$i" "data get entity $(wolf Good) UUID"; ask "alive$i-b" "data get entity $(wolf Bad) UUID"
+    [ -n "$(grab "alive$i")" ] && [ -n "$(grab "alive$i-b")" ] && return 0
+    sleep 2
+  done
+  echo "TIMEOUT: the wolves did not answer"; return 1
+}
