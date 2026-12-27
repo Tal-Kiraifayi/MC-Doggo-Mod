@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
 ver=${NEOFORGE_VERSION:?Set NEOFORGE_VERSION}
 lab=$(mktemp -d); mkdir -p "$lab/mods"; cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"
 ln -s "$home/libraries" "$lab/libraries"; cp -r "$made/world" "$lab/world"
-printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nmax-tick-time=-1\n' > "$lab/server.properties"
+printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nmax-tick-time=-1\npause-when-empty-seconds=-1\n' > "$lab/server.properties"
 status=0
 ok() { echo "CHECK PASS $1"; }
 bad() { echo "CHECK FAIL $1"; status=1; }
@@ -18,7 +18,7 @@ gone=$(exp Good.uuid | tr -d '[I; ]' | tr ',' ' ' | { read -r a b c d; printf '%
 for start in 1 2; do
   server_start "${JAVA_25:?Set JAVA_25}" "$lab" @libraries/net/neoforged/neoforge/$ver/unix_args.txt
   before=$status
-  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; server_stop; continue; }
+  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; keep_log "start-$start" "$PWD/old-save-logs-$label"; server_stop; continue; }
   keep_loaded
   wait_wolves 40 || bad "start $start: the wolves were not found"
   for who in Good Bad; do
@@ -27,7 +27,7 @@ for start in 1 2; do
     ask "$who-owner" "data get entity $(wolf $who) Owner"
     ask "$who-variant" "data get entity $(wolf $who) variant"
   done
-  server_stop; cp "$LOG" "$lab/start-$start.log"; mkdir -p "$PWD/old-save-logs-$label"; cp "$LOG" "$PWD/old-save-logs-$label/start-$start.log"
+  server_stop; cp "$LOG" "$lab/start-$start.log"; keep_log "start-$start" "$PWD/old-save-logs-$label"
   same "start $start: good wolf keeps its exact profile" "$(grab Good-profile)" "$(exp Good.profile)"
   same "start $start: good wolf keeps its owner" "$(grab Good-owner)" "$(exp Good.owner)"
   same "start $start: good wolf keeps its coat" "$(grab Good-variant)" "$(exp Good.variant)"
