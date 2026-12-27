@@ -57,13 +57,18 @@ for i in $(seq 1 60); do
     done
     echo "$line"
   fi
-  [ "$(sed -n "/SECT:poll$i\$/,\$p" "$LOG" | grep -c 'entity data: \[I;' || true)" -ge 2 ] && break
+  [ "$(sect "poll$i" | grep -c 'entity data: \[I;' || true)" -ge 2 ] && break
   [ $((SECONDS - first_puppy)) -lt 120 ] || { echo "MAKE FAIL: no puppy for 120s (wolves=$wolves, poll $i)"; exit 1; }
 done
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,limit=1] {CustomName:'\"DoggoLegacyGood\"'}"
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,name=!DoggoLegacyGood,limit=1] {CustomName:'\"DoggoLegacyBad\"'}"
 sleep 2
 cmd "data merge entity $(wolf Good) {CollarColor:3b}"   # not the default red, so that losing it shows
+# The pools are filled again and the puppies stood on the ground before NoAI, which would stop them swimming (a first run
+# drowned one). Invulnerable, full air and health only keep them alive; nothing that is compared depends on them.
+for who in Good Bad; do cmd "data merge entity $(wolf $who) {Invulnerable:1b,Air:300s,Health:40f}"; done
+cmd 'fill 6 -61 6 10 -61 10 minecraft:grass_block'; cmd 'fill 28 -61 6 32 -61 10 minecraft:grass_block'; sleep 1
+for who in Good Bad; do cmd "execute as $(wolf $who) at @s run tp @s ~ -60 ~"; done; sleep 1
 for who in Good Bad; do cmd "data merge entity $(wolf $who) {NoAI:1b}"; done   # they cannot walk out of the area before the save
 sleep 2
 cmd "data modify entity $(wolf Bad) \"neoforge:attachments\".\"mc_doggo_mod:profile\" set value \"9|husky|COMPANION|husky|husky\""
@@ -82,4 +87,5 @@ for who in Good Bad; do
 done
 cmd 'save-all flush'; sleep 5; server_stop
 rm -rf "$out/world"; cp -r "$lab/world" "$out/world"
+! death_line "$LOG" || { echo "MAKE FAIL: a death in the server log (line above)"; exit 1; }
 echo "MAKE OK"; head -v "$out"/expected/*
