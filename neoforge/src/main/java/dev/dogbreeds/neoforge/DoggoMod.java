@@ -5,6 +5,7 @@ import com.mojang.serialization.Dynamic;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.core.UnusableProfileReporter;
 import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -61,6 +62,7 @@ public final class DoggoMod {
                     .serialize(NativeDogTransfer.PaperBackup.CODEC).build());
 
     private final DogInitializer initializer = new DogInitializer();
+    private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final Queue<Assignment> pending = new ArrayDeque<>();
 
     public DoggoMod(IEventBus modBus) {
@@ -170,6 +172,9 @@ public final class DoggoMod {
 
     private void assign(Wolf wolf, DogOrigin origin) {
         boolean hasSavedProfile = wolf.hasData(PROFILE) || wolf.hasData(UNREADABLE_PAPER_DATA);
+        if (wolf.hasData(PROFILE)) {
+            unusableProfiles.checkSavedProfile(wolf.getUUID(), wolf.getData(PROFILE), LOGGER::warn);
+        }
         Optional.ofNullable(wolf.get(DataComponents.WOLF_VARIANT)).flatMap(Holder::unwrapKey).flatMap(key ->
                 initializer.initialize(key.identifier().toString(), origin, wolf.isTame(), hasSavedProfile,
                         ThreadLocalRandom.current()))
