@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[12,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "unusable_profile_fixture"
+version = "1"
+displayName = "Unusable profile fixture"
