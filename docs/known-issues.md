@@ -6,7 +6,7 @@ Everything known to be wrong or owed in MC Doggo Mod, in one place, so nothing i
 
 Seeded 2026-12-08 from the owner's review of the repository (written against v0.2.0), re-checked against main at 60a8e8c, and from that day's v0.3.0 Paper playtest ([playtest results](playtest-results.md)). The team keeps it current from here.
 
-The NeoForge legacy load defect F3 was tracked in [issue #8](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/8), closed when its fix merged ([pull request #7](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/7)); its row below stays open until #71 merges and the owner settles the DOG-D-13 record.
+The NeoForge legacy load defect F3 was tracked in [issue #8](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/8), closed when its fix merged ([pull request #7](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/7)); its row below stays open until the owner settles the DOG-D-13 record (#71 has merged).
 
 ## Bugs and untested behaviour
 
