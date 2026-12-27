@@ -36,7 +36,7 @@ MC Doggo Mod supports both server setups. There is no project-run public server.
 
 Run `./gradlew build` on macOS/Linux or `.\gradlew.bat build` on Windows with Java 25. The installable JARs are in `paper/build/libs/` and `neoforge/build/libs/`. The project targets the shared Lab N version on `main`. [Version policy](docs/decisions/0002-minecraft-version.md)
 
-For a check of just the Java core, run `./gradlew :core:check`. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
+For a check of just the Java core, run `./gradlew :core:test`. The core checks are JUnit 5 (Jupiter) tests, one method per case, each reported on its own; the build fails if a case fails or if no test is found. The expected number of cases is stated once, as `expectedCoreTests` in `core/build.gradle`; the build fails when fewer ran (a deleted case or deleted test source), so adding a case means raising it. `./gradlew build` also runs the same tests against the Paper JAR and the NeoForge JAR (`:core:testPaperJar`, `:core:testNeoForgeJar`), with only that JAR providing the core classes, so a class or resource missing from a shipped JAR fails; the release workflow runs both before it uploads. `core/build.sh` builds the core JAR with plain `javac` and does not run any tests. Each adapter uses the same entry point after confirming a successful tame or tamed puppy birth and checking for an existing saved profile.
 
 ```java
 WolfCoat coat = WolfCoat.fromVanillaId("minecraft:pale");
@@ -44,6 +44,16 @@ DogProfile profile = new DogInitializer().roll(coat, RandomGenerator.getDefault(
 ```
 
 The core types are in `dev.dogbreeds.core`. `DogProfileCodec` shares the saved profile format across adapters. Use `BreedCatalog.standard()` to resolve assigned traits. The bundled [breed catalog](core/src/main/resources/dev/dogbreeds/core/breeds.tsv) comes from the planner. A dash in a perk column represents an inactive slot with no perk defined yet.
+
+### Dependency verification
+
+Dependency verification is active ([issue #25](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/25)): `gradle/verification-metadata.xml` holds a SHA-256 for every downloaded artifact, and a mismatch fails the build. The workflow `.github/workflows/write-verification-metadata.yml` produces the file with `./gradlew --write-verification-metadata sha256 build` on clean GitHub runners with no dependency cache, and uploads it as an artifact. It runs two passes: a Linux pass, then a Windows pass that starts from the Linux file and adds the Windows-only artifacts (for example LWJGL natives) that a Windows build resolves; a Linux-only file would fail a Windows build. The Windows pass fails if it removes or alters any Linux entry, and lists the entries it adds. Commit the combined file as Gradle writes it, without converting line endings (the repository has no `.gitattributes` entry for `*.xml`).
+
+A person reviews the file before it is committed: read the distinct group list the run prints, and compare it with the dependencies the build files declare (plugins, `paper-api`, `neoforge`, JUnit); investigate any group you cannot account for. When a dependency changes, rerun the workflow, review the diff to the file, and commit it with the change. Dependabot's Gradle pull requests will fail until the file is updated for them.
+
+The `verify-strict` job runs on Ubuntu and Windows with an empty Gradle user home and no caches: `--dependency-verification strict --no-build-cache --rerun-tasks build :core:testPaperJar :core:testNeoForgeJar`. It fails unless both jar test tasks actually executed and the committed file is unchanged. That proves the committed file is complete and correct for a clean build on those two systems. It does not prove where each artifact came from: the file records what the repositories served on the day it was written. It does not cover Mojang files downloaded outside Gradle's dependency resolution, or macOS (the README names macOS as a build platform, but CI and release do not build on it; it would need a third pass).
+
+The workflow is started by hand only (`workflow_dispatch`). While it was under review it also ran on pushes to its own branch; that trigger is removed, so the strict clean-machine jobs run only when someone starts the workflow. Every ordinary build, CI included, still verifies its downloads against the file.
 
 ## Licence
 
