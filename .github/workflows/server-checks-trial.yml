@@ -90,6 +90,23 @@ jobs:
           # It must fail for the stated reason, with the wolf shown tame, not because something else broke.
           grep -q "FIXTURE PASS Paper fixture wolf is tame" "$RUNNER_TEMP/paper-import-mutant.out"
           grep -q "FIXTURE FAIL Paper failed import marks the wolf with the recovery location" "$RUNNER_TEMP/paper-import-mutant.out"
+      - name: "#69 import check, with a marker that names another folder (must fail, for that reason)"
+        run: |
+          set -euo pipefail
+          file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
+          git checkout -- "$file"
+          sed -i 's/data\.set(transferErrorKey, PersistentDataType\.STRING, diagnostic);/data.set(transferErrorKey, PersistentDataType.STRING, diagnostic.replace("chunk-", "other-"));/' "$file"
+          if git diff --quiet -- "$file"; then echo "The line was not found in the adapter."; exit 1; fi
+          bash gradlew :paper:jar
+          jar=$(ls paper/build/libs/mc-doggo-mod-paper-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/paper-import-folder"
+          set +e
+          TMPDIR="$RUNNER_TEMP/paper-import-folder" bash tests/headless/run-paper-import.sh "$RUNNER_TEMP/paper-home/paper.jar" "$RUNNER_TEMP/paper-home" "$jar" | tee "$RUNNER_TEMP/paper-import-folder.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -ne 0
+          grep -q "FIXTURE PASS Paper failed import marks the wolf with the recovery location" "$RUNNER_TEMP/paper-import-folder.out"
+          grep -q "FIXTURE FAIL Paper marker names the backup folder" "$RUNNER_TEMP/paper-import-folder.out"
       - name: Upload logs and results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -104,6 +121,7 @@ jobs:
             ${{ runner.temp }}/paper-import-normal/**/*.log
             ${{ runner.temp }}/paper-import-mutant/**/*.log
             ${{ runner.temp }}/paper-import-mutant.out
+            ${{ runner.temp }}/paper-import-folder.out
           retention-days: 7
           if-no-files-found: warn
 
