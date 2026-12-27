@@ -1,0 +1,19 @@
+# Trial of the old-save migration check (#71): started only by a push to this branch; runs only that check,
+# with the two proof runs that must fail. No right to write.
+name: Old-save migration (trial)
+
+on:
+  push:
+    branches:
+      - trial/github-server-checks
+
+permissions:
+  contents: read
+
+jobs:
+  old-save:
+    uses: ./.github/workflows/old-save-migration.yml
+    with:
+      mutants: true
+    permissions:
+      contents: read
