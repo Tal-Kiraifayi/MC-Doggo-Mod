@@ -6,8 +6,6 @@ set -euo pipefail
 # Usage: old-save-make.sh <neoforge-1.21.1-home> <v0.2.0-jar> <out-dir>   (JAVA_21 = a Java 21 binary)
 # <out-dir> must not exist: the script makes it (mkdir without -p for the last part) and deletes nothing, so a folder
 # that already holds a world is refused before the server starts.
-# <out-dir> must not exist: the script makes it (mkdir without -p for the last part) and deletes nothing, so a folder
-# that already holds a world is refused before the server starts.
 home=$(realpath "$1"); jar=$(realpath "$2"); 
 out_parent=$(realpath "$(dirname "$3")"); out="$out_parent/$(basename "$3")"
 if [ -e "$out" ] || [ -L "$out" ]; then echo "MAKE REFUSED: $out already exists; give a path that does not exist yet (nothing was changed)."; exit 2; fi
