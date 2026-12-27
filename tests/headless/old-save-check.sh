@@ -5,6 +5,9 @@ set -uo pipefail
 home=$(realpath "$1"); jar=$(realpath "$2"); made=$(realpath "$3"); label=$4
 here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
 ver=${NEOFORGE_VERSION:?Set NEOFORGE_VERSION}
+logdir="$PWD/old-save-logs-$label"
+if [ -e "$logdir" ] || [ -L "$logdir" ]; then echo "CHECK REFUSED: $logdir already exists; nothing was changed."; exit 2; fi
+mkdir "$logdir" || exit 2
 lab=$(mktemp -d); mkdir -p "$lab/mods"; cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"
 ln -s "$home/libraries" "$lab/libraries"; cp -r "$made/world" "$lab/world"
 printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nmax-tick-time=-1\npause-when-empty-seconds=-1\n' > "$lab/server.properties"
@@ -18,7 +21,7 @@ gone=$(exp Good.uuid | tr -d '[I; ]' | tr ',' ' ' | { read -r a b c d; printf '%
 for start in 1 2; do
   server_start "${JAVA_25:?Set JAVA_25}" "$lab" @libraries/net/neoforged/neoforge/$ver/unix_args.txt
   before=$status
-  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; keep_log "start-$start" "$PWD/old-save-logs-$label"; server_stop; continue; }
+  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; keep_log "start-$start" "$logdir"; server_stop || true; continue; }   # already failed above
   keep_loaded
   wait_wolves 40 || bad "start $start: the wolves were not found"
   for who in Good Bad; do
@@ -29,7 +32,8 @@ for start in 1 2; do
     ask "$who-collar" "data get entity $(wolf $who) CollarColor"
     ask "$who-name" "data get entity $(wolf $who) CustomName"
   done
-  server_stop; cp "$LOG" "$lab/start-$start.log"; keep_log "start-$start" "$PWD/old-save-logs-$label"
+  server_stop || bad "start $start: the server did not stop cleanly"
+  cp "$LOG" "$lab/start-$start.log"; keep_log "start-$start" "$logdir"
   same "start $start: good wolf keeps its exact profile" "$(grab Good-profile)" "$(exp Good.profile)"
   same "start $start: good wolf keeps its owner" "$(grab Good-owner)" "$(exp Good.owner)"
   same "start $start: good wolf keeps its coat" "$(grab Good-variant)" "$(exp Good.variant)"
