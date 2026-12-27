@@ -60,12 +60,13 @@ public final class BreedCatalogRulesTest {
         assertEquals("sonic_bark", catalog.perkId(husky, PerkTier.COMPANION).orElseThrow());
     }
 
-    // Rule: dog-system.md, acceptance "A Service or Working perk cell is blank": the source is saved, the perk stays inactive.
+    // Rule: dog-system.md, acceptance "A Service or Working perk cell is blank": the source is saved (also through encode and decode), the perk stays inactive. Data: Husky has no Service or Working perk in the shipped breeds.tsv.
     // Catches: a blank cell is stored as a perk, or the saved source is dropped from the profile.
     @Test
     void aBlankHigherTierPerkKeepsItsSourceButHasNoPerk() {
-        var dog = new DogProfile("husky", DogRole.WORKING, "husky",
+        DogProfile dog = new DogProfile("husky", DogRole.WORKING, "husky",
                 Map.of(PerkTier.COMPANION, "husky", PerkTier.SERVICE, "husky", PerkTier.WORKING, "husky"));
+        dog = DogProfileCodec.decode(DogProfileCodec.encode(dog));
         assertEquals("husky", dog.perkSourceBreedIds().get(PerkTier.SERVICE));
         assertEquals("husky", dog.perkSourceBreedIds().get(PerkTier.WORKING));
         assertTrue(catalog.perkId(dog, PerkTier.SERVICE).isEmpty());
@@ -83,12 +84,13 @@ public final class BreedCatalogRulesTest {
         assertEquals(6, quirks.size(), "Quirks: " + quirks);
     }
 
-    // Rule: dog-system.md ("Every role gets its Companion slot"): every breed supplies a Companion perk to the Companion slot.
+    // Data invariant of the shipped breeds.tsv (every row has a Lv 1 perk; dog-system.md grants every role the Companion slot, which is an entitlement, not a defined perk).
     // Catches: a breed with no Lv 1 perk, so a Companion dog of that breed has no perk.
     @Test
     void everyBreedHasACompanionPerk() {
         for (BreedCatalog.Breed breed : catalog.sourceBreeds()) {
-            assertTrue(breed.perkIds().containsKey(PerkTier.COMPANION), "No Lv 1 perk on " + breed.id());
+            String perk = breed.perkIds().get(PerkTier.COMPANION);
+            assertTrue(perk != null && !perk.isBlank() && !perk.equals("-"), "No Lv 1 perk on " + breed.id());
         }
     }
 }

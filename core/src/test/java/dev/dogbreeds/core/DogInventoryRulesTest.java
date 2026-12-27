@@ -47,13 +47,14 @@ public final class DogInventoryRulesTest {
     @Test
     void recoveryKeepsTheRawDataUnderTheBackupFolder(@TempDir Path world) throws IOException {
         byte[] data = {0, 1, 2, (byte) 255, 42};
+        byte[] independentCopy = {0, 1, 2, (byte) 255, 42};
         Path saved = new DogInventoryRecovery(world, WOLF, data, "test").save();
 
         assertEquals(world.resolve("doggo-transfer-backups").resolve("bring-it"), saved.getParent());
-        assertArrayEquals(data, Files.readAllBytes(saved));
+        assertArrayEquals(independentCopy, Files.readAllBytes(saved));
     }
 
-    // Rule: dog-system.md ("nothing hidden or lost", DOG-D-22): a second recovery for the same wolf never overwrites the first.
+    // Rule: ADR 0005 (DOG-D-14: "a dog is never silently lost"): a second recovery for the same wolf must not destroy the first. Separate files are the design choice (DOG-D-22 itself covers transfer).
     // Catches: the file name depends on the wolf only, so the second save replaces the first.
     @Test
     void aSecondRecoveryForTheSameWolfKeepsTheFirst(@TempDir Path world) throws IOException {

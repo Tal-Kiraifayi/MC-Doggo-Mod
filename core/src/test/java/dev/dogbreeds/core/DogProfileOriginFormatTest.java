@@ -33,10 +33,12 @@ public final class DogProfileOriginFormatTest {
     // Catches: a version 2 string without its origin, or with a second one, is accepted.
     @Test
     void aVersionTwoStringNeedsExactlyOneOrigin() {
-        rejects("2|border_collie|COMPANION|border_collie|border_collie");
-        rejects(V2_COMPANION + "|BORN");
-        rejects(V2_COMPANION + "|");
-        rejects("2|border_collie|SERVICE|border_collie|border_collie|BORN");
+        for (String valid : List.of(V2_COMPANION,
+                "2|husky|SERVICE|husky|husky|husky|TAMED",
+                "2|all_american_dog|WORKING|border_collie|poodle|husky|bernese_mountain_dog|BORN")) {
+            rejects(valid.substring(0, valid.lastIndexOf('|')));
+            rejects(valid + "|BORN");
+        }
     }
 
     // Rule: dog-system.md (the role grants Lv 1; Lv 1 and Lv 2; Lv 1, Lv 2 and Lv 3), in tier order.

@@ -45,7 +45,7 @@ public final class BreedCatalogMalformedEntryTest {
         return exception.getCause() instanceof Exception cause ? cause : exception;
     }
 
-    // Rule: README.md (a dash in a perk column represents an inactive slot with no perk defined yet).
+    // Rule: README.md line 46 (a dash in a perk column represents an inactive slot with no perk defined yet).
     // Catches: the parser stores "-" as a perk, or drops the real Lv 1 perk next to it.
     @Test
     void aDashPerkColumnIsAnInactiveSlot() throws Exception {
@@ -71,12 +71,14 @@ public final class BreedCatalogMalformedEntryTest {
         return breeds;
     }
 
-    // Rule: ADR 0007 (one breed pool per coat). One valid breed that lacks only the Snowy coat: no Snowy pool, no load.
+    // Rule: ADR 0007 (one breed pool per coat). One valid breed with the control's perks, omitting one coat at a time.
     // Catches: the pool check is removed, so a wolf of that coat fails later at roll time.
     @Test
-    void aCatalogMissingOnlyOneCoatPoolDoesNotLoad() {
-        Set<WolfCoat> allButSnowy = EnumSet.complementOf(EnumSet.of(WolfCoat.SNOWY));
-        assertThrows(RuntimeException.class, () -> build(catalogOf(breedOn(allButSnowy))));
+    void aCatalogMissingAnyOneCoatPoolDoesNotLoad() {
+        for (WolfCoat omitted : WolfCoat.values()) {
+            Set<WolfCoat> coats = EnumSet.complementOf(EnumSet.of(omitted));
+            assertThrows(RuntimeException.class, () -> build(catalogOf(breedOn(coats))), "Without " + omitted);
+        }
     }
 
     // Rule: ADR 0007 (one breed pool per coat). The same breed on every coat loads and serves every coat.
