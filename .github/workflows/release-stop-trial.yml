@@ -1,0 +1,91 @@
+# Trial of the release stop (#69): started only by a push to this branch. No release, no upload, no right to write.
+#  (a) the server checks as the release calls them, then a stand-in for `publish` that needs them and compares
+#      the SHA-256 of what it builds with `gradlew build` against what the checks tested.
+#  (b) the same checks with mutate: true (the reporter's call taken out), so they must fail; the stand-in that needs
+#      them must be skipped.
+# The run as a whole is red on purpose, because of (b). The last job says SHOWN only when (a) went through and
+# (b)'s stand-in was skipped.
+name: Release stop (trial)
+
+on:
+  push:
+    branches:
+      - trial/github-server-checks
+
+permissions:
+  contents: read
+
+jobs:
+  checks-a:
+    uses: ./.github/workflows/server-checks.yml
+    permissions:
+      contents: read
+
+  standin-a:
+    needs: checks-a
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Build like the release does
+        run: bash gradlew build
+      - name: Compare with the JARs the checks tested (printed, not enforced)
+        env:
+          CHECKED_PAPER: ${{ needs.checks-a.outputs.paper-sha256 }}
+          CHECKED_NEOFORGE: ${{ needs.checks-a.outputs.neoforge-sha256 }}
+        run: |
+          set -euo pipefail
+          for platform in paper neoforge; do
+            jar=$(ls "$platform"/build/libs/mc-doggo-mod-"$platform"-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+            built=$(sha256sum "$jar" | cut -d' ' -f1)
+            if [ "$platform" = paper ]; then checked=$CHECKED_PAPER; else checked=$CHECKED_NEOFORGE; fi
+            [ -n "$checked" ] || { echo "The checks gave no SHA-256 for $platform."; exit 1; }
+            if [ "$built" = "$checked" ]; then verdict=SAME; else verdict=DIFFERENT; fi
+            echo "$platform: checked $checked, built $built: $verdict"
+            echo "$platform: checked $checked, built $built: $verdict" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  checks-b:
+    uses: ./.github/workflows/server-checks.yml
+    with:
+      mutate: true
+    permissions:
+      contents: read
+
+  standin-b:
+    needs: checks-b
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: echo "WOULD PUBLISH. This must never run when the checks are red."
+
+  verdict:
+    if: ${{ always() }}
+    needs: [standin-a, checks-b, standin-b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Say whether the stop was shown
+        env:
+          A: ${{ needs.standin-a.result }}
+          CHECKS_B: ${{ needs.checks-b.result }}
+          B: ${{ needs.standin-b.result }}
+        run: |
+          echo "stand-in (a): $A; checks (b): $CHECKS_B; stand-in (b): $B"
+          if [ "$A" = success ] && [ "$CHECKS_B" = failure ] && [ "$B" = skipped ]; then
+            echo "SHOWN"
+          else
+            echo "NOT SHOWN"
+            exit 1
+          fi
