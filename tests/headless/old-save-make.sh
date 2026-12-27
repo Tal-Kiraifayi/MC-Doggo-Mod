@@ -63,6 +63,7 @@ done
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,limit=1] {CustomName:'\"DoggoLegacyGood\"'}"
 cmd "data merge entity @e[type=minecraft:wolf,tag=profiled,name=!DoggoLegacyGood,limit=1] {CustomName:'\"DoggoLegacyBad\"'}"
 sleep 2
+cmd "data merge entity $(wolf Good) {CollarColor:3b}"   # not the default red, so that losing it shows
 for who in Good Bad; do cmd "data merge entity $(wolf $who) {NoAI:1b}"; done   # they cannot walk out of the area before the save
 sleep 2
 cmd "data modify entity $(wolf Bad) \"neoforge:attachments\".\"mc_doggo_mod:profile\" set value \"9|husky|COMPANION|husky|husky\""
@@ -72,7 +73,9 @@ for who in Good Bad; do
   ask "$who-uuid" "data get entity $(wolf $who) UUID"
   ask "$who-owner" "data get entity $(wolf $who) Owner"
   ask "$who-variant" "data get entity $(wolf $who) variant"
-  for f in profile uuid owner variant; do
+  ask "$who-collar" "data get entity $(wolf $who) CollarColor"
+  ask "$who-name" "data get entity $(wolf $who) CustomName"
+  for f in profile uuid owner variant collar name; do
     grab "$who-$f" > "$out/expected/$who.$f"
     [ -s "$out/expected/$who.$f" ] || { echo "MAKE FAIL: no $who $f"; exit 1; }
   done
