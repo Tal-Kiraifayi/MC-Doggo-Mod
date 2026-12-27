@@ -35,7 +35,7 @@ grep -q 'FIXTURE PASS seeded one unusable and one usable profile' "$boot1" \
   || fail "boot 2: the bad wolf's warning did not appear exactly once"
 [ "$(count "$phrase" "$boot2")" = 1 ] && pass "boot 2: no warning for any other wolf" \
   || fail "boot 2: the number of unusable-profile warnings is not 1"
-for line in 'bad wolf found with its stored value unchanged' 'good wolf found with its stored value unchanged'; do
+for line in 'bad wolf still tame' 'good wolf still tame' 'bad wolf found with its stored value unchanged' 'good wolf found with its stored value unchanged'; do
   grep -q "FIXTURE PASS $line" "$boot2" && pass "boot 2: $line" || fail "boot 2: $line missing"
 done
 exit "$status"

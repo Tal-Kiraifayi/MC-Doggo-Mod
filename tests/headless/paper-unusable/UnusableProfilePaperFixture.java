@@ -22,6 +22,8 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
     private static final String BAD = "9|a|COMPANION|a|a";
     private static final String GOOD = "1|border_collie|COMPANION|border_collie|border_collie";
+    /** A made-up owner. A tame state is saved only through its owner, so a tame wolf needs one to stay tame. */
+    private static final UUID OWNER = UUID.fromString("00000000-0000-4000-8000-00000000d061");
     private static final Path IDS = Path.of("unusable-ids.txt");
     private final List<String> failed = new ArrayList<>();
     private World world;
@@ -56,6 +58,7 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
             wolf.setAI(false);
             wolf.setGravity(false);
             wolf.setTamed(true);
+            wolf.setOwner(Bukkit.getOfflinePlayer(OWNER));
             wolf.setPersistent(true);
             wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, profile);
         });
@@ -67,6 +70,8 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
     }
 
     private void verifySecondStart() {
+        checkTame("bad");
+        checkTame("good");
         check(stored("bad", BAD), "bad wolf found with its stored value unchanged");
         check(stored("good", GOOD), "good wolf found with its stored value unchanged");
         stop();
@@ -74,18 +79,33 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
 
     /** True only when the wolf is found and its stored profile equals the expected text. */
     private boolean stored(String name, String expected) {
+        var wolf = find(name);
+        return wolf != null
+                && expected.equals(wolf.getPersistentDataContainer().get(PROFILE, PersistentDataType.STRING));
+    }
+
+    /** Doggo looks only at tame wolves, so a wolf that loads wild would hide a missing warning. */
+    private void checkTame(String name) {
+        var wolf = find(name);
+        if (wolf != null && wolf.isTamed()) {
+            getLogger().info("FIXTURE PASS " + name + " wolf still tame");
+        } else {
+            fail(name + " wolf still tame", wolf == null ? "wolf not found" : "the wolf loaded wild; no owner was saved");
+        }
+    }
+
+    private Wolf find(String name) {
         try {
             for (String line : Files.readAllLines(IDS)) {
                 if (line.startsWith(name + " ")) {
-                    var wolf = Bukkit.getEntity(UUID.fromString(line.substring(name.length() + 1)));
-                    return wolf instanceof Wolf found && expected.equals(
-                            found.getPersistentDataContainer().get(PROFILE, PersistentDataType.STRING));
+                    return Bukkit.getEntity(UUID.fromString(line.substring(name.length() + 1))) instanceof Wolf found
+                            ? found : null;
                 }
             }
         } catch (Exception failure) {
-            return false;
+            return null;
         }
-        return false;
+        return null;
     }
 
     private void later(int delay, Runnable step) {
