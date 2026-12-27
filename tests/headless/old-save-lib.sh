@@ -18,7 +18,12 @@ wait_log() { # <pattern> <seconds>
 }
 server_stop() { cmd stop; wait "$SERVER_PID" || true; exec 9>&-; }
 ask() { cmd "say SECT:$1"; cmd "$2"; sleep 2; }   # a marker, then a command whose answer follows it in the log
-grab() { sed -n "/SECT:$1\$/,\$p" "$LOG" | grep -m1 -o 'entity data: .*' | sed 's/^entity data: //'; }
+# The log lines after a marker, up to the next marker, so that an answer of "No entity was found" cannot borrow the next answer.
+sect() { awk -v m="SECT:$1" 'on && index($0, "SECT:") { exit } on { print } { l = length($0); if (l >= length(m) && substr($0, l - length(m) + 1) == m) on = 1 }' "$LOG"; }
+grab() { sect "$1" | grep -m1 -o 'entity data: .*' | sed 's/^entity data: //' || true; }
+bare() { tr -d "\"'"; }   # text without its quotes
+# A death line in a server log ("died", "drowned"...), printed; returns 0 when there is one.
+death_line() { grep -i -m1 -E 'died|drowned|suffocated|starved|was (killed|slain)|burned to death' "$1"; }
 wolf() { echo "@e[type=minecraft:wolf,name=DoggoLegacy$1,limit=1]"; }
 fail_log() { echo "--- last 40 lines of $LOG"; tail -n 40 "$LOG" 2>/dev/null || true; }
 # Keep the wolves' area loaded without a player (spawn chunks are not kept loaded on 26.3, and a margin helps 1.21.1).
@@ -34,7 +39,7 @@ wait_wolves() { # <tries>
   echo "TIMEOUT: the wolves did not answer"; return 1
 }
 # Count of a console "execute if entity" answer ("Test passed, count: N"); 0 when it failed or did not answer.
-gcount() { sed -n "/SECT:$1\$/,\$p" "$LOG" | grep -m1 -o 'count: [0-9]*' | cut -d' ' -f2 || true; }
+gcount() { sect "$1" | grep -m1 -o 'count: [0-9]*' | cut -d' ' -f2 || true; }
 count_of() { ask "$1" "execute if entity $2"; local n; n=$(gcount "$1"); echo "${n:-0}"; }
 # Copy a server's whole log into a folder that is uploaded, whatever happened.
 keep_log() { # <label> <dir>

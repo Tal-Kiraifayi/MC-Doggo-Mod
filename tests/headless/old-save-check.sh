@@ -34,12 +34,13 @@ for start in 1 2; do
   same "start $start: good wolf keeps its owner" "$(grab Good-owner)" "$(exp Good.owner)"
   same "start $start: good wolf keeps its coat" "$(grab Good-variant)" "$(exp Good.variant)"
   same "start $start: good wolf keeps its collar colour" "$(grab Good-collar)" "$(exp Good.collar)"
-  same "start $start: good wolf keeps its name" "$(grab Good-name)" "$(exp Good.name)"
+  # CustomName is JSON text ('"X"') on 1.21.1 and plain text ("X") on 26.3: Minecraft's own conversion, so the bare text is compared.
+  same "start $start: good wolf keeps its name" "$(grab Good-name | bare)" "$(exp Good.name | bare)"
   [ "$(grab Good-exists)" = "$(exp Good.uuid)" ] && ok "start $start: good wolf exists" || bad "start $start: good wolf missing"
   same "start $start: bad wolf keeps its owner" "$(grab Bad-owner)" "$(exp Bad.owner)"
   same "start $start: bad wolf keeps its coat" "$(grab Bad-variant)" "$(exp Bad.variant)"
   same "start $start: bad wolf keeps its collar colour" "$(grab Bad-collar)" "$(exp Bad.collar)"
-  same "start $start: bad wolf keeps its name" "$(grab Bad-name)" "$(exp Bad.name)"
+  same "start $start: bad wolf keeps its name" "$(grab Bad-name | bare)" "$(exp Bad.name | bare)"
   [ "$(grab Bad-exists)" = "$(exp Bad.uuid)" ] && ok "start $start: bad wolf exists" || bad "start $start: bad wolf missing"
   same "start $start: bad wolf keeps its original string in the new shape" "$(grab Bad-profile)" "$(exp Bad.profile)"
   n=$(grep -c "Wolf $uuid: Unusable Doggo profile (stored value retained): Unknown dog profile format" "$lab/start-$start.log")
@@ -48,6 +49,7 @@ for start in 1 2; do
   want=0; [ "$start" = 1 ] && want=1
   [ "$m" = "$want" ] && ok "start $start: migration warning count $m" || bad "start $start: migration warning count $m, want $want"
   [ "$(grep -c "$gone.*Unusable Doggo profile" "$lab/start-$start.log")" = 0 ] && ok "start $start: no warning for the good wolf" || bad "start $start: warning for the good wolf"
+  if d=$(death_line "$lab/start-$start.log"); then bad "start $start: a death in the server log: $d"; fi
   [ "$status" = "$before" ] || { LOG="$lab/start-$start.log"; fail_log; }
 done
 exit "$status"
