@@ -10,13 +10,14 @@ home=$(realpath "$1"); jar=$(realpath "$2");
 out_parent=$(realpath "$(dirname "$3")"); out="$out_parent/$(basename "$3")"
 if [ -e "$out" ] || [ -L "$out" ]; then echo "MAKE REFUSED: $out already exists; give a path that does not exist yet (nothing was changed)."; exit 2; fi
 here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
+lab=$(mktemp -d) || { echo "MAKE FAIL: mktemp could not make a work folder."; exit 1; }
 mkdir "$out" || { echo "MAKE REFUSED: could not create $out exclusively."; exit 2; }
-lab=$(mktemp -d); mkdir -p "$lab/mods"; mkdir "$out/expected" "$out/logs"
+mkdir -p "$lab/mods"; mkdir "$out/expected" "$out/logs"
 cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"; ln -s "$home/libraries" "$lab/libraries"
 printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nmax-tick-time=-1\n' > "$lab/server.properties"
 server_start "${JAVA_21:?Set JAVA_21}" "$lab" @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
-trap 'rc=$?; keep_log make-1.21.1 "$out/logs"; [ "$rc" -eq 0 ] || fail_log' EXIT
-wait_log 'Done (' 240
+trap 'rc=$?; server_cleanup; keep_log make-1.21.1 "$out/logs"; [ "$rc" -eq 0 ] || fail_log' EXIT; trap 'exit 143' TERM INT
+wait_log 'Done (' "${DONE_TIMEOUT:-240}"
 # No spawn-animals=false here: on 1.21.1 that makes ServerLevel.shouldDiscardEntity remove every animal each tick, wolves included.
 keep_loaded; cmd 'gamerule doMobSpawning false'; cmd 'kill @e[type=!player]'; sleep 2
 # Why wolves are put in a pool (Hypothesis, from memory of 1.21.1; this run shows only whether breeding happens, not why):
@@ -27,7 +28,7 @@ keep_loaded; cmd 'gamerule doMobSpawning false'; cmd 'kill @e[type=!player]'; sl
 own='Owner:[I;1,2,3,4],PersistenceRequired:1b,Sitting:0b,Age:0,InLove:600'
 pools='W1:8:8 W2:30:8'
 # Wolves within 6 blocks of a pair's centre (positioned, not x=/y=/z= in the selector); $2 = extra selector options.
-near() { local r=${1#*:}; echo "positioned ${r%%:*} -61 ${r#*:} if entity @e[type=minecraft:wolf,distance=..6$2]"; }
+near() { local r=${1#*:}; echo "positioned ${r%%:*} -61 ${r#*:} if entity @e[type=minecraft:wolf,distance=..6${2:-}]"; }
 count_near() { ask "$1" "execute $2"; local n; n=$(gcount "$1"); echo "${n:-0}"; }
 cmd 'fill 6 -61 6 10 -61 10 minecraft:water'; cmd 'fill 28 -61 6 32 -61 10 minecraft:water'; sleep 1
 for pool in $pools; do

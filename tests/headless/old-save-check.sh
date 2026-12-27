@@ -8,10 +8,12 @@ ver=${NEOFORGE_VERSION:?Set NEOFORGE_VERSION}
 logdir="$PWD/old-save-logs-$label"
 if [ -e "$logdir" ] || [ -L "$logdir" ]; then echo "CHECK REFUSED: $logdir already exists; nothing was changed."; exit 2; fi
 mkdir "$logdir" || exit 2
-lab=$(mktemp -d); mkdir -p "$lab/mods"; cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"
+lab=$(mktemp -d) || { echo "CHECK FAIL: mktemp could not make a work folder."; exit 1; }
+mkdir -p "$lab/mods"; cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"
 ln -s "$home/libraries" "$lab/libraries"; cp -r "$made/world" "$lab/world"
 printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nmax-tick-time=-1\npause-when-empty-seconds=-1\n' > "$lab/server.properties"
 status=0
+trap 'rc=$?; server_cleanup; exit "$rc"' EXIT; trap 'exit 143' TERM INT
 ok() { echo "CHECK PASS $1"; }
 bad() { echo "CHECK FAIL $1"; status=1; }
 same() { [ "$2" = "$3" ] && [ -n "$3" ] && ok "$1" || bad "$1 (got '$2', want '$3')"; }
@@ -21,7 +23,7 @@ gone=$(exp Good.uuid | tr -d '[I; ]' | tr ',' ' ' | { read -r a b c d; printf '%
 for start in 1 2; do
   server_start "${JAVA_25:?Set JAVA_25}" "$lab" @libraries/net/neoforged/neoforge/$ver/unix_args.txt
   before=$status
-  wait_log 'Done (' 240 || { bad "start $start: the server did not come up"; fail_log; keep_log "start-$start" "$logdir"; server_stop || true; continue; }   # already failed above
+  wait_log 'Done (' "${DONE_TIMEOUT:-240}" || { bad "start $start: the server did not come up"; fail_log; keep_log "start-$start" "$logdir"; server_stop || true; continue; }   # already failed above
   keep_loaded
   wait_wolves 40 || bad "start $start: the wolves were not found"
   for who in Good Bad; do
