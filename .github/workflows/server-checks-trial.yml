@@ -1,0 +1,145 @@
+# Trial: starts a real Paper server and a real NeoForge server on GitHub's machines, without a player, to prove
+# the unusable-profile warning (DOG-SAVE-1). It runs only on a push to the trial branch below: no manual start,
+# no schedule, no pull_request. Each job runs the check once with the shipped code (must pass) and once with the
+# reporter's call taken out of the adapter (must fail), so the check is shown to be able to fail.
+name: Server checks (trial)
+
+on:
+  push:
+    branches:
+      - trial/github-server-checks
+
+permissions:
+  contents: read
+
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Download Paper 26.3 build 273 (the build in verified-versions.json) and unpack it
+        run: |
+          set -euo pipefail
+          home="$RUNNER_TEMP/paper-home"
+          mkdir -p "$home"
+          meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/273")
+          url=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].url')
+          sha=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].checksums.sha256')
+          curl -fsSL -o "$home/paper.jar" "$url"
+          echo "$sha  $home/paper.jar" | sha256sum -c -
+          # The Minecraft EULA is accepted here for these runs only: the owner allowed Doggo's server tests
+          # on GitHub's machines on a card on 2026-12-26 ("Yes, on GitHub (Recommended)").
+          echo "eula=true" > "$home/eula.txt"
+          cd "$home"
+          java -Dpaperclip.patchonly=true -jar paper.jar
+      - name: Build the Paper JAR
+        run: bash gradlew :paper:jar
+      - name: The check, with the shipped code (must pass)
+        run: |
+          set -euo pipefail
+          jar=$(ls paper/build/libs/mc-doggo-mod-paper-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/paper-normal"
+          TMPDIR="$RUNNER_TEMP/paper-normal" bash tests/headless/run-unusable-paper.sh \
+            "$RUNNER_TEMP/paper-home/paper.jar" "$RUNNER_TEMP/paper-home" "$jar"
+      - name: The check, with the reporter's call taken out of the adapter (must fail)
+        run: |
+          set -euo pipefail
+          file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
+          sed -i '/unusableProfiles\.checkSavedProfile(/,/getLogger()::warning);/d' "$file"
+          if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
+          bash gradlew :paper:jar
+          jar=$(ls paper/build/libs/mc-doggo-mod-paper-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/paper-mutant"
+          set +e
+          TMPDIR="$RUNNER_TEMP/paper-mutant" bash tests/headless/run-unusable-paper.sh \
+            "$RUNNER_TEMP/paper-home/paper.jar" "$RUNNER_TEMP/paper-home" "$jar" | tee "$RUNNER_TEMP/paper-mutant.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -ne 0
+          grep -q "CHECK FAIL boot 2: the bad wolf's warning did not appear exactly once" "$RUNNER_TEMP/paper-mutant.out"
+      - name: Upload logs and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: paper-server-check-logs
+          path: |
+            ${{ runner.temp }}/paper-normal/**/*.log
+            ${{ runner.temp }}/paper-normal/**/unusable-ids.txt
+            ${{ runner.temp }}/paper-mutant/**/*.log
+            ${{ runner.temp }}/paper-mutant/**/unusable-ids.txt
+            ${{ runner.temp }}/paper-mutant.out
+          retention-days: 7
+          if-no-files-found: warn
+
+  neoforge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Install the NeoForge 26.3.0.119 server (the version in verified-versions.json)
+        run: |
+          set -euo pipefail
+          home="$RUNNER_TEMP/neoforge-home"
+          mkdir -p "$home"
+          base="https://maven.neoforged.net/releases/net/neoforged/neoforge/26.3.0.119"
+          curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-26.3.0.119-installer.jar"
+          curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-26.3.0.119-installer.jar.sha256"
+          echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer.jar.sha256")  $RUNNER_TEMP/installer.jar" | sha256sum -c -
+          # The Minecraft EULA is accepted here for these runs only: the owner allowed Doggo's server tests
+          # on GitHub's machines on a card on 2026-12-26 ("Yes, on GitHub (Recommended)").
+          echo "eula=true" > "$home/eula.txt"
+          java -jar "$RUNNER_TEMP/installer.jar" --install-server "$home"
+          test -s "$home/libraries/net/neoforged/neoforge/26.3.0.119/unix_args.txt"
+      - name: Build the NeoForge JAR
+        run: bash gradlew :neoforge:jar
+      - name: The check, with the shipped code (must pass)
+        run: |
+          set -euo pipefail
+          jar=$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/neoforge-normal"
+          TMPDIR="$RUNNER_TEMP/neoforge-normal" bash tests/headless/run-unusable-neoforge.sh \
+            "$RUNNER_TEMP/neoforge-home" "$jar"
+      - name: The check, with the reporter's call taken out of the adapter (must fail)
+        run: |
+          set -euo pipefail
+          file=neoforge/src/main/java/dev/dogbreeds/neoforge/DoggoMod.java
+          sed -i '/unusableProfiles\.checkSavedProfile(/d' "$file"
+          if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
+          bash gradlew :neoforge:jar
+          jar=$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/neoforge-mutant"
+          set +e
+          TMPDIR="$RUNNER_TEMP/neoforge-mutant" bash tests/headless/run-unusable-neoforge.sh \
+            "$RUNNER_TEMP/neoforge-home" "$jar" | tee "$RUNNER_TEMP/neoforge-mutant.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -ne 0
+          grep -q "CHECK FAIL boot 2: the bad wolf's warning did not appear exactly once" "$RUNNER_TEMP/neoforge-mutant.out"
+      - name: Upload logs and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neoforge-server-check-logs
+          path: |
+            ${{ runner.temp }}/neoforge-normal/**/*.log
+            ${{ runner.temp }}/neoforge-normal/**/unusable-ids.txt
+            ${{ runner.temp }}/neoforge-mutant/**/*.log
+            ${{ runner.temp }}/neoforge-mutant/**/unusable-ids.txt
+            ${{ runner.temp }}/neoforge-mutant.out
+          retention-days: 7
+          if-no-files-found: warn
