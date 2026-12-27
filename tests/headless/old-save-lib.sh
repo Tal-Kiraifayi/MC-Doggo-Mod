@@ -16,10 +16,24 @@ wait_log() { # <pattern> <seconds>
     kill -0 "$SERVER_PID" 2>/dev/null || { echo "The server exited early."; return 1; }
   done
 }
-server_stop() { # returns the server's exit code; a stop that is not clean is a failure the caller must see
-  local rc=0; cmd stop; wait "$SERVER_PID" || rc=$?; exec 9>&-
+# Ask the server to stop with /stop, wait up to STOP_WAIT seconds (default 60), then end that one process id and fail.
+# Returns the server's exit code; a stop that is not clean is a failure the caller must see. Disarms server_cleanup.
+server_stop() {
+  local rc=0 n=0; cmd stop
+  while kill -0 "$SERVER_PID" 2>/dev/null; do
+    if [ "$n" -ge "${STOP_WAIT:-60}" ]; then echo "The server ignored /stop for ${n}s; ending process $SERVER_PID."; kill "$SERVER_PID" 2>/dev/null; rc=1; break; fi
+    sleep 1; n=$((n + 1))
+  done
+  if [ "$rc" -eq 0 ]; then wait "$SERVER_PID" || rc=$?; else wait "$SERVER_PID" 2>/dev/null || true; fi
+  exec 9>&-; SERVER_PID=
   [ "$rc" -eq 0 ] || echo "The server did not stop cleanly (exit $rc)."
   return "$rc"
+}
+# For an EXIT trap: a server that is still running (an early exit) is stopped the same way, by its process id only.
+server_cleanup() {
+  [ -n "${SERVER_PID:-}" ] || return 0
+  kill -0 "$SERVER_PID" 2>/dev/null || { SERVER_PID=; return 0; }
+  echo "Early exit: stopping the server (process $SERVER_PID)."; server_stop > /dev/null 2>&1 || true
 }
 ask() { cmd "say SECT:$1"; cmd "$2"; sleep 2; }   # a marker, then a command whose answer follows it in the log
 # The log lines after a marker, up to the next marker, so that an answer of "No entity was found" cannot borrow the next answer.
