@@ -9,7 +9,9 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.common.Mod;
@@ -32,6 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @Mod("import_recovery_fixture")
 public final class ImportRecoveryNeoForgeFixture {
+    /** A made-up owner. A tame state is saved only through its owner, so a tame wolf needs one to stay tame. */
+    private static final UUID OWNER = UUID.fromString("00000000-0000-4000-8000-00000000d058");
     private static final int WOLF_X = 416;
     private static final int CHECK_TICK = 40;
     private ServerLevel world;
@@ -97,6 +101,9 @@ public final class ImportRecoveryNeoForgeFixture {
                 seedAndRecover();
             } else if (ticks == CHECK_TICK) {
                 // Late, so a re-roll queued for the tick after loading would already have happened.
+                // Precondition: a wild wolf would pass the "no new profile" checks without proving anything.
+                var subject = secondBoot ? world.getEntity(restart) : wolf;
+                check(subject instanceof Wolf tame && tame.isTame(), "NeoForge fixture wolf is tame");
                 if (secondBoot) {
                     check(world.getEntity(restart) instanceof Wolf reloaded && marked(reloaded),
                             "NeoForge marker survives save and reload, with no new profile");
@@ -118,6 +125,7 @@ public final class ImportRecoveryNeoForgeFixture {
         wolf.setNoAi(true);
         wolf.setNoGravity(true);
         wolf.setTame(true, false);
+        wolf.setOwnerReference(EntityReference.<LivingEntity>of(OWNER));
         wolf.setPersistenceRequired();
         wolf.setPos(WOLF_X + 0.5, 100, 0.5);
         if (!world.addFreshEntity(wolf)) {

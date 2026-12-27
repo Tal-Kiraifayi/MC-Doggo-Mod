@@ -30,12 +30,14 @@ for boot in 1 2; do
   [ "$boot" = 2 ] && phase=reload
   IMPORT_FIXTURE_PHASE=$phase timeout 120 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/26.3.0.119/unix_args.txt nogui \
     < /dev/null > "boot-$boot.log" 2>&1 || status=1
-  rg -o 'FIXTURE (PASS|FAIL|END)[^\r\x1b]*' "boot-$boot.log" || status=1
-  rg -q 'FIXTURE END 0' "boot-$boot.log" || status=1
-  if rg -q 'FIXTURE FAIL' "boot-$boot.log"; then status=1; fi
-  id=$(rg -o "FIXTURE PASS $phase [0-9a-f-]{36}" "boot-$boot.log" | rg -o '[0-9a-f-]{36}' | head -n 1 || true)
+  grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
+  grep -q 'FIXTURE END 0' "boot-$boot.log" || status=1
+  if grep -q 'FIXTURE FAIL' "boot-$boot.log"; then status=1; fi
+  # The precondition: the wolf is tame in this boot. Without that line a wild wolf could pass every check.
+  grep -q 'FIXTURE PASS NeoForge fixture wolf is tame' "boot-$boot.log" || { echo "NO PRECONDITION LINE in boot $boot"; status=1; }
+  id=$(grep -oE "FIXTURE PASS $phase [0-9a-f-]{36}" "boot-$boot.log" | grep -oE '[0-9a-f-]{36}' | head -n 1 || true)
   if [ -z "$id" ]; then status=1; fi
   if [ "$boot" = 1 ]; then seed_id=$id; elif [ "$id" != "$seed_id" ]; then status=1; fi
-  rg -q "Wolf $id: Doggo transfer: .*Recovery data" "boot-$boot.log" || status=1
+  grep -qE "Wolf $id: Doggo transfer: .*Recovery data" "boot-$boot.log" || status=1
 done
 exit "$status"

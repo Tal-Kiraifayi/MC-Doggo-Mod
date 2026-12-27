@@ -33,6 +33,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ImportRecoveryPaperFixture extends JavaPlugin {
     private static final NamespacedKey ERROR = new NamespacedKey("mcdoggomod", "neo_transfer_error");
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
+    /** A made-up owner. A tame state is saved only through its owner, so a tame wolf needs one to stay tame. */
+    private static final UUID OWNER = UUID.fromString("00000000-0000-4000-8000-00000000d058");
     private static final Path PHASE = Path.of("import-fixture-phase");
     private static final Path DIMENSION = Path.of("import-dimension").toAbsolutePath();
     private static final int WOLF_X = 416;
@@ -80,7 +82,11 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
         wolfId = wolf.getUniqueId();
         Files.writeString(PHASE, wolfId.toString());
         world.setChunkForceLoaded(CHUNK_X, 0, true);
-        later(10, () -> check(marked(wolf), "Paper failed import marks the wolf with the recovery location"));
+        later(10, () -> {
+            // Precondition: a wild wolf would pass the "no new profile" checks without proving anything.
+            check(wolf.isTamed(), "Paper fixture wolf is tame");
+            check(marked(wolf), "Paper failed import marks the wolf with the recovery location");
+        });
         // Late, so a re-roll queued for the next tick would already have happened.
         later(40, () -> {
             check(!wolf.getPersistentDataContainer().has(PROFILE), "Paper failed import leaves no new profile");
@@ -97,6 +103,7 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
             var wolf = (Wolf) Bukkit.getEntity(id);
             check(wolf != null, "Paper wolf reloaded after restart");
             if (wolf != null) {
+                check(wolf.isTamed(), "Paper fixture wolf is tame");
                 check(marked(wolf), "Paper marker survives save and reload");
                 check(!wolf.getPersistentDataContainer().has(PROFILE), "Paper reload gives the dog no new profile");
             }
@@ -147,6 +154,7 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
             wolf.setAI(false);
             wolf.setGravity(false);
             wolf.setTamed(true);
+            wolf.setOwner(Bukkit.getOfflinePlayer(OWNER));
             wolf.setPersistent(true);
         });
     }

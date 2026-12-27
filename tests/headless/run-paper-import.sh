@@ -16,7 +16,12 @@ classpath=$(find "$paper_home/versions" "$paper_home/libraries" -type f -name '*
 cp "$doggo_jar" "$lab/plugins/"
 cp "$paper_home/eula.txt" "$lab/"
 mkdir -p "$lab/config"
-sed 's/delay-chunk-unloads-by: .*/delay-chunk-unloads-by: 0s/'   "$paper_home/config/paper-world-defaults.yml" > "$lab/config/paper-world-defaults.yml"
+if [ -f "$paper_home/config/paper-world-defaults.yml" ]; then
+  sed 's/delay-chunk-unloads-by: .*/delay-chunk-unloads-by: 0s/' "$paper_home/config/paper-world-defaults.yml" > "$lab/config/paper-world-defaults.yml"
+else
+  # A home that was only unpacked (never started) has no default config yet.
+  printf 'chunks:\n  delay-chunk-unloads-by: 0s\n' > "$lab/config/paper-world-defaults.yml"
+fi
 
 for dir in cache libraries versions; do ln -s "$paper_home/$dir" "$lab/$dir"; done
 cat > "$lab/server.properties" <<'PROPS'
@@ -34,12 +39,14 @@ for boot in 1 2; do
   phase=seed
   [ "$boot" = 2 ] && phase=reload
   IMPORT_FIXTURE_PHASE=$phase timeout 100 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
-  rg -o 'FIXTURE (PASS|FAIL|END)[^\r\x1b]*' "boot-$boot.log" || status=1
-  rg -q 'FIXTURE END 0' "boot-$boot.log" || status=1
-  if rg -q 'FIXTURE FAIL' "boot-$boot.log"; then status=1; fi
-  id=$(rg -o "FIXTURE PASS $phase [0-9a-f-]{36}" "boot-$boot.log" | rg -o '[0-9a-f-]{36}' | head -n 1 || true)
+  grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
+  grep -q 'FIXTURE END 0' "boot-$boot.log" || status=1
+  if grep -q 'FIXTURE FAIL' "boot-$boot.log"; then status=1; fi
+  # The precondition: the wolf is tame in this boot. Without that line a wild wolf could pass every check.
+  grep -q 'FIXTURE PASS Paper fixture wolf is tame' "boot-$boot.log" || { echo "NO PRECONDITION LINE in boot $boot"; status=1; }
+  id=$(grep -oE "FIXTURE PASS $phase [0-9a-f-]{36}" "boot-$boot.log" | grep -oE '[0-9a-f-]{36}' | head -n 1 || true)
   if [ -z "$id" ]; then status=1; fi
   if [ "$boot" = 1 ]; then seed_id=$id; elif [ "$id" != "$seed_id" ]; then status=1; fi
-  rg -q "Wolf $id: Doggo transfer: .*Recovery data" "boot-$boot.log" || status=1
+  grep -qE "Wolf $id: Doggo transfer: .*Recovery data" "boot-$boot.log" || status=1
 done
 exit "$status"
