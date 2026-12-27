@@ -25,6 +25,8 @@ A dog keeps its assigned breed, role, and trait sources when a world is saved an
 
 For supported Paper and NeoForge saves, upgrades preserve the dog's breed, role, name, and traits. Each save-format change requires an automated migration test and waits for Claude's on-screen manual pass using an old save under DOG-D-13.
 
+**Amendment 2026-12-27 (proposed; takes effect only with the owner's yes).** The on-screen pass using an old save is replaced by the automatic check in [old-save-migration.yml](../../.github/workflows/old-save-migration.yml), on the owner's button answer of 2026-12-26 ("Yes, it replaces it (Recommended)"). The first whole pass is run 52063202276. The text above is kept as it was decided.
+
 ### Retired Fabric builds
 
 **DOG-D-15, owner, 2026-12-09**

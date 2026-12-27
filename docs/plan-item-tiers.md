@@ -7,7 +7,7 @@ Owner, 2026-12-26 (button card): the sorting is confirmed for the six items that
 | 10 | F1: return v0.3.0 to Latest once NeoForge passes and verifiedOn is set | Open | neither (not a capability item) | Release status after a playtest. | text |
 | 14 | D2: add licence files (MIT code, CC BY 4.0 docs and data) | Closed | neither (not a capability item) | Licence files and README section. | text |
 | 20 | R6: name the roll thresholds or move them into the breed table | Closed | neither (not a capability item) | Refactor of inline roll values; the values stay as the owner set them. | owner 2026-12-26 |
-| 21 | Move the core checks to JUnit 5 | Open | neither (not a capability item) | Test tooling. | text |
+| 21 | Move the core checks to JUnit 5 | Closed | neither (not a capability item) | Test tooling. | text |
 | 22 | Move the design spreadsheet into docs/design | Closed | neither (not a capability item) | Moves a file and fixes a link. | text |
 | 23 | SECURITY.md and .gitignore secret patterns | Open | neither (not a capability item) | Security files; "Record the project tier" in its text does not say which tier. | owner 2026-12-26 |
 | 24 | Dependabot version updates for Actions and Gradle | Open | neither (not a capability item) | Build tooling. | text |
