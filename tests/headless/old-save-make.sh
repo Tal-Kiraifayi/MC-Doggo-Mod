@@ -14,46 +14,48 @@ trap 'rc=$?; keep_log make-1.21.1 "$out/logs"; [ "$rc" -eq 0 ] || fail_log' EXIT
 wait_log 'Done (' 240
 # No spawn-animals=false here: on 1.21.1 that makes ServerLevel.shouldDiscardEntity remove every animal each tick, wolves included.
 keep_loaded; cmd 'gamerule doMobSpawning false'; cmd 'kill @e[type=!player]'; sleep 2
-# One run has to decide why no puppy comes, so four pairs 30+ blocks apart are tried at once (P0 is the first run's way):
-#  P0 same spot, InLove in the summon.  A summoned without InLove, put in love by data merge two seconds later.
-#  B owner/Sitting/Age spelled out, one block apart.  C as B, difficulty normal, inside a 5x5 fence pen.
-# Selectors count wolves within 6 blocks of a pair's centre; each pair has 2 parents, a puppy is any wolf above 2.
-own='Owner:[I;1,2,3,4],PersistenceRequired:1b'; full="$own,Sitting:0b,Age:0"
-pairs='P0:8:8 A:40:8 B:8:40 C:-24:-24'
-near() { local n=${1%%:*} r=${1#*:}; echo "@e[type=minecraft:wolf,x=${r%%:*},y=-60,z=${r#*:},distance=..6$2]"; }
-probe() { ask "$1" "$2"; echo "PROBE $1: $(sed -n "/SECT:$1\$/{n;p}" "$LOG" | head -1)"; }
-snap() { # <seconds after the summons>: the whole entity data of one wolf of each pair
-  local p; for p in P0 A B C; do cmd "say SECT:s$1$p"; cmd "data get entity @e[type=minecraft:wolf,tag=$p,limit=1]"; done; sleep 2
-  for p in P0 A B C; do echo "SNAP +$1s $p: $(grab "s$1$p")"; done
-}
-cmd 'fill -27 -60 -27 -21 -60 -21 minecraft:oak_fence hollow'
-cmd 'summon minecraft:wolf 8 -60 8 {Tags:["P0"],'"$own"',InLove:600}'; cmd 'summon minecraft:wolf 8 -60 8 {Tags:["P0"],'"$own"',InLove:600}'
-cmd 'summon minecraft:wolf 40 -60 8 {Tags:["A"],'"$own"'}'; cmd 'summon minecraft:wolf 40 -60 8 {Tags:["A"],'"$own"'}'
-cmd 'summon minecraft:wolf 8.5 -60 40.5 {Tags:["B"],'"$full"',InLove:600}'; cmd 'summon minecraft:wolf 9.5 -60 40.5 {Tags:["B"],'"$full"',InLove:600}'
-cmd 'difficulty normal'
-cmd 'summon minecraft:wolf -24.5 -60 -24 {Tags:["C"],'"$full"',InLove:600}'; cmd 'summon minecraft:wolf -23.5 -60 -24 {Tags:["C"],'"$full"',InLove:600}'
-t0=$SECONDS; sleep 1; snap 1
-sleep 1; cmd 'execute as @e[type=minecraft:wolf,tag=A] run data merge entity @s {InLove:600}'   # A: love two seconds after the summon
-for g in doMobSpawning randomTickSpeed mobGriefing doEntityDrops; do probe "gr-$g" "gamerule $g"; done
-probe tick-query 'tick query'; probe forceload 'forceload query'; probe difficulty 'difficulty'
-while [ $((SECONDS - t0)) -lt 5 ]; do sleep 1; done; snap 5
-while [ $((SECONDS - t0)) -lt 20 ]; do sleep 1; done; snap 20
-# Until v0.2.0 has written a profile on two puppies (any pair). Every tenth poll prints the counts per pair.
+# Why wolves are put in a pool: SitWhenOrderedToGoal (priority 2, holds MOVE) answers canUse=true while the owner is not
+# online (getOwner() is null), so BreedGoal (MOVE+LOOK) never runs; it answers false first when the wolf is in water or
+# off the ground. Pool = water one deep in the ground, so it cannot flow away. (From memory of 1.21.1, proven by this run.)
+# Second try, after 40 s without a puppy: the same pairs with NoGravity one block above the ground (not onGround).
+own='Owner:[I;1,2,3,4],PersistenceRequired:1b,Sitting:0b,Age:0,InLove:600'
+pools='W1:8:8 W2:30:8'
+# Wolves within 6 blocks of a pair's centre (positioned, not x=/y=/z= in the selector); $2 = extra selector options.
+near() { local r=${1#*:}; echo "positioned ${r%%:*} -61 ${r#*:} if entity @e[type=minecraft:wolf,distance=..6$2]"; }
+count_near() { ask "$1" "execute $2"; local n; n=$(gcount "$1"); echo "${n:-0}"; }
+cmd 'fill 6 -61 6 10 -61 10 minecraft:water'; cmd 'fill 28 -61 6 32 -61 10 minecraft:water'; sleep 1
+for pool in $pools; do
+  r=${pool#*:}; x=${r%%:*}; z=${r#*:}
+  cmd "summon minecraft:wolf $x.0 -61 $z.0 {$own}"; cmd "summon minecraft:wolf $x.5 -61 $z.0 {$own}"
+done
+t0=$SECONDS; sleep 20
+snap_id=snap20; cmd "say SECT:$snap_id"; cmd 'data get entity @e[type=minecraft:wolf,tag=W1,limit=1]'; sleep 2
+echo "SNAP +20s: $(grab $snap_id)"
+# Until v0.2.0 has written a profile on two puppies (any pool). Every tenth poll prints the counts per pool.
 # Gives up after two minutes without a puppy, so a run that cannot breed fails fast with its numbers in the log.
-parents=8; start=$SECONDS; first_puppy=$SECONDS
+parents=4; start=$SECONDS; first_puppy=$SECONDS; refreshed=$SECONDS; fallback=0
 for i in $(seq 1 60); do
   ask "poll$i" 'execute as @e[type=minecraft:wolf] if data entity @s "neoforge:attachments"."mc_doggo_mod:profile" run tag @s add profiled'
   cmd 'execute as @e[type=minecraft:wolf,tag=profiled] run data get entity @s UUID'; sleep 3
   wolves=$(count_of "wc$i" '@e[type=minecraft:wolf]')
   [ "$wolves" -gt "$parents" ] && first_puppy=$SECONDS
+  if [ $((SECONDS - refreshed)) -ge 10 ]; then
+    refreshed=$SECONDS; cmd 'execute as @e[type=minecraft:wolf] run data merge entity @s {InLove:600}'   # love lasts 600 ticks
+  fi
+  if [ "$fallback" = 0 ] && [ "$wolves" -le "$parents" ] && [ $((SECONDS - t0)) -ge 40 ]; then
+    fallback=1; parents=8; echo "FALLBACK at +$((SECONDS - t0))s: no puppy, adding NoGravity pairs one block above the ground"
+    for pool in $pools; do
+      r=${pool#*:}; x=${r%%:*}; z=${r#*:}
+      cmd "summon minecraft:wolf $x.0 -59 $((z + 30)).0 {$own,NoGravity:1b,Tags:[\"G\"]}"; cmd "summon minecraft:wolf $x.5 -59 $((z + 30)).0 {$own,NoGravity:1b,Tags:[\"G\"]}"
+    done
+  fi
   if [ $((i % 10)) -eq 0 ] || [ "$i" -eq 1 ]; then
-    line="POLL $i (+$((SECONDS - start))s): wolves=$wolves"
-    for pr in $pairs; do
-      w=$(count_of "w$i$pr" "$(near "$pr")"); f=$(count_of "f$i$pr" "$(near "$pr" ,tag=profiled)")
-      line="$line | ${pr%%:*}: wolves=$w puppies=$((w > 2 ? w - 2 : 0)) profiled=$f"
+    line="POLL $i (+$((SECONDS - t0))s): wolves=$wolves"
+    for pool in $pools; do
+      w=$(count_near "w$i${pool%%:*}" "$(near "$pool")"); f=$(count_near "f$i${pool%%:*}" "$(near "$pool" ,tag=profiled)")
+      line="$line | ${pool%%:*}: wolves=$w profiled=$f"
     done
     echo "$line"
-    cmd 'execute as @e[type=minecraft:wolf] run data merge entity @s {InLove:600}'   # love lasts 600 ticks; keep it up
   fi
   [ "$(sed -n "/SECT:poll$i\$/,\$p" "$LOG" | grep -c 'entity data: \[I;' || true)" -ge 2 ] && break
   [ $((SECONDS - first_puppy)) -lt 120 ] || { echo "MAKE FAIL: no puppy for 120s (wolves=$wolves, poll $i)"; exit 1; }
