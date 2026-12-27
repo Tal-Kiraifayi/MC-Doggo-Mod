@@ -1,17 +1,55 @@
 # Playtest MC Doggo Mod
 
-Use the **v0.3.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources. The dog keeps its vanilla coat. Quirk behavior and perk effects are still in development. [Playtest results](playtest-results.md)
+Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. The Bring It perk works; other perk effects and quirk behavior are still in development. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
+
+## Owner’s playtest list for v0.4.0
+
+Only what needs eyes in the game, as two sittings, one path through the game each. Times are estimates (Paper about 25 minutes, NeoForge about 30). Record each result in [playtest results](playtest-results.md) with the build, platform and what you saw. `verifiedOn` cannot be set until both sittings pass on the exact build.
+
+**Where the build to test comes from.** The v0.4.0 download links work only after the release is published. Before that, take the JARs from CI, one download for both platforms: open the CI run linked in the pull request for the commit to be released (GitHub, signed in), scroll to **Artifacts**, download `mc-doggo-mod-platform-jars`, and unzip it. It holds `mc-doggo-mod-paper-0.4.0.jar` and `mc-doggo-mod-neoforge-0.4.0.jar`. Write the commit in the results row. After the release is published, use the download links in [Choose your JAR](#choose-your-jar).
+
+**Sitting 1: Paper (about 25 minutes).** You need a Paper 26.3 server and a 26.3 client; cheats on. Command used below: `/data get entity @e[type=minecraft:wolf,limit=1,sort=nearest]` (stand next to the wolf).
+1. Start the server **without** the Doggo JAR. Join. Tame a wild wolf with bones, name it Old with a name tag. A tamed 26.3 wolf sits at once; if it is standing, right-click it. Check that it sits before you leave.
+2. Go at least 300 blocks away from Old and from the world spawn (fly or `/tp`). Press F3 at Old before you leave and write down its X and Z. Check that you are not near spawn or Old.
+3. Leave the game, stop the server, put the Paper JAR in `plugins/`, start the server. Expect: the console shows `Enabling MCDoggoMod v0.4.0` (Paper’s own line for every plugin; Doggo prints no line of its own), and `/plugins` lists MCDoggoMod. Failure: an error from the mod, or it is not listed.
+4. Join. You are still far from Old. Expect: nothing on the action bar.
+5. Fly or walk to Old’s coordinates; do not `/tp` onto it (a teleport can load its chunks before you count as online and the message is lost). Expect: on the action bar above the hotbar, `Dog breed <breed> (<role>)` with `Origin: Tamed before Doggo`. Failure: no message and no profile on Old (the data command shows no `mcdoggomod:profile`). Not a failure: Old already has a profile because it loaded while nobody was on, so the string ends with `|TAMED_BEFORE_DOGGO`. A profile without a message you saw says nothing about the message: write “inconclusive, repeat with a new wolf”, neither pass nor failure. Then repeat steps 1 to 5 with a new wolf, and tame that wolf **without** the Doggo JAR again (stop the server, remove the JAR, start, tame, and so on); with the mod loaded a new tame gets the ordinary origin at once.
+6. Tame a new wild wolf with bones. Expect: the message above the hotbar without the origin, and the coat unchanged.
+7. Tame a second wolf. Make sure both adults are standing, then feed both raw beef. Expect: a puppy with its own message, as soon as it appears. Do a second litter. Failure: a litter with no message.
+8. Get a dog with Bring It (below). Sneak and use it with an empty main hand. Expect: a hopper screen named “Bring It”. Failure: nothing opens, or a different screen.
+9. Pick up two different items and place one in each of the dog’s two slots (the first two). Expect: they stay there. Failure: an item goes into another slot.
+10. Shift-click one item out. Expect: it comes to your inventory. Put it back into the same slot.
+11. Leave the game and join again. Open the screen. Expect: both items in the same slots.
+12. If a second account is at hand, let it sneak and use the same dog. Expect: nothing opens. (The rule is a core test; its use by the adapter has not been seen.)
+
+**Sitting 2: NeoForge (about 30 minutes).** NeoForge 26.3.0.119 server with the Doggo JAR in `mods/` as the only mod, and a NeoForge client with the same JAR.
+1. Start the server. Expect: the server log’s list of loaded mods includes MC Doggo Mod (`mc_doggo_mod`) 0.4.0; `/neoforge mods` should list it too. Doggo prints no line of its own. Failure: an error from the mod, or it is missing. Join. Tame a wild wolf with bones. Expect: the message above the hotbar, coat unchanged.
+2. Do steps 7 to 11 of sitting 1 (both adults standing; two litters, Bring It screen, two items, shift-click out and back, rejoin). The failures are the same.
+3. Leave. Start a client **without** the Doggo JAR (NeoForge 26.3.0.119 with no mods). Join the same server. Expect: it joins with no screen about missing mods or versions. Failure: it is refused; copy the reason from the server log.
+4. Tame a wild wolf. Expect: the message above the hotbar, with readable text, no raw key such as `mc_doggo_mod.…`.
+5. Optional, if time: the game’s own launcher with no loader, steps 3 and 4 again.
+
+Total about 55 minutes. Write each result, the commit and what you saw in [playtest results](playtest-results.md). In all cases, copy the server log lines around any failure.
+
+**Not on this list, because a server already proves it:** profile strings after a restart (the unusable-profile and import checks, runs 52029499895 and 52036400474, and the release workflow before it publishes); stored items kept over a restart, chunk unload and death, including with mob loot off and a cancelled death (the Bring It headless fixtures, `tests/headless/run-paper.sh` and `run-neoforge.sh`, run on both platforms during #45; they fill and read the two slot containers directly, with no player and no screen, and the release workflow does not run them); the log warning for an unusable profile. What those fixtures did **not** cover is what is on the list: the sneak-and-use opening, the screen itself, clicking items in, and who may open it.
+
+**Getting a dog with Bring It quickly.** Its Companion perk comes from a Border Collie, Shetland Sheepdog, Australian Cattle Dog or Australian Shepherd. Border Collie takes the coats woods, rusty, spotted and striped, so tame a wolf of one of those coats and read the message; repeat until it names one of the four. Faster (not tried): after taming a Companion wolf, overwrite its profile by command. On Paper: `/data modify entity @e[type=minecraft:wolf,name=DoggoProbe,limit=1,sort=nearest] BukkitValues."mcdoggomod:profile" set value "2|border_collie|COMPANION|border_collie|border_collie|TAMED"`. On NeoForge use the path in the old-save section, ending `."mc_doggo_mod:profile".value`. If the command is refused, use the coats.
+
+**Separate rows**
+| Case | State |
+| --- | --- |
+| Moving a stopped world between Paper and NeoForge, [steps](#moving-a-world-between-paper-and-neoforge), 30 minutes | Optional. If not run, the release notes already say it has not been seen on screen. |
 
 ## Choose your JAR
 
 | Platform | Server and client versions |
 | --- | --- |
 | **Paper** | Paper 26.3 on the server. The build uses build 273’s API. Players join with a regular Minecraft Java 26.3 client. |
-| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and participating clients. |
+| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and on clients that have the mod. A client without the JAR is expected to join too, but nobody has tried it yet ([sitting 2](#owners-playtest-list-for-v040)). |
 
-[Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-paper-0.3.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.3.0/mc-doggo-mod-neoforge-0.3.0.jar)
+[Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-paper-0.4.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-neoforge-0.4.0.jar)
 
-Start with a fresh test world or a copy of an existing one. If you are testing an upgrade from v0.2.0, record a dog’s profile before upgrading the world and compare it after the upgrade on the same platform. Test new assignment logic on a new tame or puppy.
+Start with a fresh test world or a copy of an existing one. Back up the world first; going back to v0.3.0 has not been tested. If you are testing an upgrade from v0.2.0 or v0.3.0, record a dog’s profile before upgrading the world and compare it after the upgrade on the same platform. A wolf that was tamed before Doggo and has no profile is assigned the next time it loads. Test new assignment logic on a new tame or puppy.
 
 ## Self-host on your computer
 
@@ -36,7 +74,7 @@ Use these steps for a server you or your group rents or operates. The project do
 
 1. **Tame a wild wolf with bones.** Look for a breed and role above the hotbar. Its coat should stay the same.
 2. **Breed two tamed adult wolves.** Feed each a vanilla breeding food, such as raw beef. The puppy should get its own breed and role announcement. It can happen to roll the same breed as a parent.
-3. **Check persistence.** Name one test dog `DoggoProbe` and stand near it. With operator permissions or cheats enabled, run the command below and find the saved profile string beginning with `1|`. Restart the server or reopen the world, then run the command again near the same dog. The string should match.
+3. **Check persistence.** Name one test dog `DoggoProbe` and stand near it. With operator permissions or cheats enabled, run the command below and find the saved profile string beginning with `2|` (`1|` on a dog saved before v0.4.0). Restart the server or reopen the world, then run the command again near the same dog. The string should match.
 
 ```mcfunction
 /data get entity @e[type=minecraft:wolf,name=DoggoProbe,distance=..8,limit=1,sort=nearest]
@@ -58,11 +96,13 @@ Covers DOG-TEST-3. The announcement text is pinned by a core test; this case che
 
 ## NeoForge old-save migration playtest
 
+The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. ADR 0005 itself still requires this manual pass until the owner approves its proposed amendment; if that is not approved, this section is required again.
+
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
 
 1. Start Minecraft 1.21.1 with Java 21, NeoForge 21.1.268, and the [Doggo v0.2.0 NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar). Tame two naturally spawned wolves with bones. Name them `DoggoLegacyGood` and `DoggoLegacyBad` using name tags. Enable cheats or use an operator account.
 2. Run the first command below to record the good wolf's scalar profile string. Run the second to give only the bad wolf an intentionally unsupported profile version. Run the third to record that wolf's UUID. Keep both wolves near the saved player position so their chunk loads after upgrading.
-3. Save and exit 1.21.1. Copy the world into a separate Minecraft 26.3 instance with Java 25, NeoForge 26.3.0.119, and a NeoForge JAR built from `main`: the fix is merged and in no release yet, and each successful CI build on `main` uploads the JARs as the artifact `mc-doggo-mod-platform-jars` (on GitHub, the Actions tab, the latest green CI run on `main`; signed in). Open the copy and run the last two commands below. The good wolf should retain its name, coat, and exact profile string. The bad wolf should still exist with the original unusable string retained in the new attachment shape. Look for a warning giving its UUID, the Doggo attachment key, and `Unknown dog profile format`.
+3. Save and exit 1.21.1. Copy the world into a separate Minecraft 26.3 instance with Java 25, NeoForge 26.3.0.119, and the v0.4.0 NeoForge JAR (or, before the release is published, the JAR that CI builds from the release commit: on GitHub, the Actions tab, the green CI run for that commit, artifact `mc-doggo-mod-platform-jars`; signed in). Open the copy and run the last two commands below. The good wolf should retain its name, coat, and exact profile string. The bad wolf should still exist with the original unusable string retained in the new attachment shape. Look for a warning giving its UUID, the Doggo attachment key, and `Unknown dog profile format`.
 4. Save, restart in 26.3, and recheck both stored strings and the wolves. Record the versions, artifact head, before and after values, and the relevant warning in the review.
 
 ```mcfunction
@@ -72,6 +112,14 @@ Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both 
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyGood,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 ```
+
+## Moving a world between Paper and NeoForge
+
+Optional. Stop both servers and work on a copy. Use the same Minecraft version. Copy the world including `doggo-transfer-backups/`. Moving from Paper to NeoForge also needs six world files moved first: see [Moving a world from Paper 26.3 back to NeoForge](dog-system.md#platform-integration).
+
+1. On the source, have a dog with Bring It and an item in each slot, plus a dog without it. Record both profile strings and the item stacks. Stop the server.
+2. Start the other platform on the copy. Join, find both dogs, and read their profile strings again: they match. Open Bring It: both stacks are in the same slots with the same names.
+3. Restart and check once more. Do the other direction as well if you have time.
 
 ## Report a problem
 
