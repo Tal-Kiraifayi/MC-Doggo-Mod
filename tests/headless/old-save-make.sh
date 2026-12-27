@@ -26,7 +26,7 @@ count_near() { ask "$1" "execute $2"; local n; n=$(gcount "$1"); echo "${n:-0}";
 cmd 'fill 6 -61 6 10 -61 10 minecraft:water'; cmd 'fill 28 -61 6 32 -61 10 minecraft:water'; sleep 1
 for pool in $pools; do
   r=${pool#*:}; x=${r%%:*}; z=${r#*:}
-  cmd "summon minecraft:wolf $x.0 -61 $z.0 {$own}"; cmd "summon minecraft:wolf $x.5 -61 $z.0 {$own}"
+  cmd "summon minecraft:wolf $x.0 -61 $z.0 {Tags:[\"${pool%%:*}\"],$own}"; cmd "summon minecraft:wolf $x.5 -61 $z.0 {Tags:[\"${pool%%:*}\"],$own}"
 done
 t0=$SECONDS; sleep 20
 snap_id=snap20; cmd "say SECT:$snap_id"; cmd 'data get entity @e[type=minecraft:wolf,tag=W1,limit=1]'; sleep 2
