@@ -51,6 +51,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - name: Build and test
         run: bash gradlew build
+      - name: The JARs to publish must be the JARs the server checks tested
+        env:
+          TAG: ${{ github.ref_name }}
+          CHECKED_PAPER_SHA256: ${{ needs.server-checks.outputs.paper-sha256 }}
+          CHECKED_NEOFORGE_SHA256: ${{ needs.server-checks.outputs.neoforge-sha256 }}
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          bash scripts/compare_jar_sha256.sh "paper/build/libs/mc-doggo-mod-paper-$version.jar" "$CHECKED_PAPER_SHA256"
+          bash scripts/compare_jar_sha256.sh "neoforge/build/libs/mc-doggo-mod-neoforge-$version.jar" "$CHECKED_NEOFORGE_SHA256"
       - name: Attest the JARs
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
