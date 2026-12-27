@@ -46,6 +46,7 @@ if [ "$rc" -eq 3 ] && [[ "$out" == *"did not stop cleanly (exit 3)"* ]]; then ec
 # Stand-in servers (given as "java"): never print "Done", write their own process id, and either answer /stop or ignore it.
 printf '#!/usr/bin/env bash\necho $$ > "$STUB_PIDFILE"\nwhile read -r l; do [ "$l" = stop ] && exit 0; done\n' > "$dir/stub-answers"
 printf '#!/usr/bin/env bash\necho $$ > "$STUB_PIDFILE"\nwhile read -r l; do :; done\n' > "$dir/stub-ignores"
+chmod +x "$dir/stub-answers" "$dir/stub-ignores"
 # gone <name>: after a failed script the stub's process id must not be alive.
 gone() { stub_pid=$(cat "$dir/pid.$1" 2>/dev/null); [ -n "$stub_pid" ] || return 1; if kill -0 "$stub_pid" 2>/dev/null; then kill "$stub_pid" 2>/dev/null; return 1; fi; return 0; }   # a leftover is ended by its own id
 verdict() { # <description> <ok: 0 = pass> <detail>
