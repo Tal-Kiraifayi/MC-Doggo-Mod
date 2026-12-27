@@ -19,6 +19,10 @@ jobs:
         env:
           VERSION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/check_versions.py
+      - name: Test the jar hash comparison the release uses
+        run: bash scripts/test_compare_jar_sha256.sh
+      - name: Test that the old-save scripts refuse an existing folder and report a bad server stop
+        run: bash scripts/test_old_save_make_refuses.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

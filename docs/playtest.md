@@ -6,7 +6,7 @@ Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This
 
 Only what needs eyes in the game, as two sittings, one path through the game each. Times are estimates. Record each result in [playtest results](playtest-results.md) with the build, platform and what you saw. `verifiedOn` cannot be set until both sittings pass on the exact build.
 
-**Not on this list, because a server already proves it:** profile strings after a restart (the unusable-profile and import checks, runs 52029499895 and 52036400474, and #69 before a release); stored items kept over a restart, chunk unload and death, including with mob loot off and a cancelled death (the Bring It headless fixtures, `tests/headless/run-paper.sh` and `run-neoforge.sh`, run on both platforms during #45; they fill and read the two slot containers directly, with no player and no screen, and the release workflow does not run them); the log warning for an unusable profile. What those fixtures did **not** cover is what is on the list: the sneak-and-use opening, the screen itself, clicking items in, and who may open it.
+**Not on this list, because a server already proves it:** profile strings after a restart (the unusable-profile and import checks, runs 52029499895 and 52036400474, and the release workflow before it publishes); stored items kept over a restart, chunk unload and death, including with mob loot off and a cancelled death (the Bring It headless fixtures, `tests/headless/run-paper.sh` and `run-neoforge.sh`, run on both platforms during #45; they fill and read the two slot containers directly, with no player and no screen, and the release workflow does not run them); the log warning for an unusable profile. What those fixtures did **not** cover is what is on the list: the sneak-and-use opening, the screen itself, clicking items in, and who may open it.
 
 **Sitting 1: Paper (about 20 minutes).** Start the server **without** the Doggo JAR.
 1. Tame one wolf (call it Old) and stop the server. Add the Paper JAR, start, join. When Old loads, the action bar says `Dog breed <breed> (<role>)` with `Origin: Tamed before Doggo`. If it does not show, leave and rejoin near Old once.
@@ -81,7 +81,7 @@ Covers DOG-TEST-3. The announcement text is pinned by a core test; this case che
 
 ## NeoForge old-save migration playtest
 
-The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it runs a world made with the published v0.2.0 on a real NeoForge server, and takes 0 minutes of a person’s time. Doggo #71.
+The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand.
 
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
 
