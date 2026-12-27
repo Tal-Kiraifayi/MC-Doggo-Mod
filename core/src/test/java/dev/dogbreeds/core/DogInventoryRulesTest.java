@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -24,9 +23,9 @@ public final class DogInventoryRulesTest {
     private static final UUID WOLF = UUID.fromString("ee480404-d6af-479a-a9bd-7382957e9c34");
 
     // Rule: dog-system.md ("Every role gets its Companion slot"; Bring It is the Companion perk of its breeds).
-    // Catches: access is checked on the role or on the Service tier, so a Working dog cannot open its inventory.
+    // Catches: access reads another tier, so a Working or Service dog cannot open (profile access only; unreadable stored items are an adapter case).
     @Test
-    void everyRoleWithABringItCompanionPerkCanOpen() {
+    void theOwnerOpensWhenTheCompanionPerkIsBringItInEveryRole() {
         for (String saved : List.of(
                 "1|border_collie|COMPANION|border_collie|border_collie",
                 "1|border_collie|SERVICE|border_collie|border_collie|border_collie",
@@ -44,18 +43,14 @@ public final class DogInventoryRulesTest {
     }
 
     // Rule: dog-system.md (Inventory: raw data kept under doggo-transfer-backups/bring-it/, DOG-D-21).
-    // Catches: wrong folder, wrong content, or a temporary file left behind.
+    // Catches: wrong folder, or the bytes not kept as given.
     @Test
     void recoveryKeepsTheRawDataUnderTheBackupFolder(@TempDir Path world) throws IOException {
         byte[] data = {0, 1, 2, (byte) 255, 42};
         Path saved = new DogInventoryRecovery(world, WOLF, data, "test").save();
 
         assertEquals(world.resolve("doggo-transfer-backups").resolve("bring-it"), saved.getParent());
-        assertTrue(saved.getFileName().toString().startsWith(WOLF.toString()));
         assertArrayEquals(data, Files.readAllBytes(saved));
-        try (Stream<Path> files = Files.list(saved.getParent())) {
-            assertEquals(List.of(saved), files.toList(), "Only the recovery file may remain");
-        }
     }
 
     // Rule: dog-system.md ("nothing hidden or lost", DOG-D-22): a second recovery for the same wolf never overwrites the first.

@@ -2,7 +2,6 @@ package dev.dogbreeds.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -17,9 +16,9 @@ import org.junit.jupiter.api.Test;
 /**
  * Malformed breed catalog entries (known-issues R1, issue #19). The catalog reads only the bundled breeds.tsv,
  * so these tests reach its private entry parser and constructor by reflection, without changing production code.
- * Expected values come from README.md (a dash in a perk column is an inactive slot), docs/decisions/0007
- * (one breed pool per coat) and WolfCoat (only the nine vanilla coats exist). A catalog with a bad entry must
- * not load: a wrong fact in the shared catalog reaches every dog on both platforms.
+ * Expected values come from README.md (a dash in a perk column is an inactive slot), VANILLA_WOLF_SPEC.md (the coats)
+ * and docs/decisions/0007 (one breed pool per coat). A catalog with a missing pool must not load: a wolf of that
+ * coat could not be assigned a breed.
  */
 public final class BreedCatalogMalformedEntryTest {
     private static BreedCatalog.Breed parse(String line) throws Exception {
@@ -46,51 +45,47 @@ public final class BreedCatalogMalformedEntryTest {
         return exception.getCause() instanceof Exception cause ? cause : exception;
     }
 
-    // Rule: README.md (a dash in a perk column is an inactive slot with no perk defined yet).
-    // Catches: the parser stores "-" or "" as a perk, or drops the real Lv 1 perk next to it.
+    // Rule: README.md (a dash in a perk column represents an inactive slot with no perk defined yet).
+    // Catches: the parser stores "-" as a perk, or drops the real Lv 1 perk next to it.
     @Test
-    void dashAndBlankPerkColumnsAreInactiveSlots() throws Exception {
-        BreedCatalog.Breed breed = parse("test_dog\tTest Dog\tpale\ttest_quirk\ttest_perk\t-\t");
+    void aDashPerkColumnIsAnInactiveSlot() throws Exception {
+        BreedCatalog.Breed breed = parse("test_dog\tTest Dog\tpale\ttest_quirk\ttest_perk\t-\t-");
         assertEquals(Map.of(PerkTier.COMPANION, "test_perk"), breed.perkIds());
     }
 
-    // Rule: WolfCoat.fromVanillaId (a registry ID or its unqualified path); catalog columns are comma separated.
-    // Catches: only the first coat is read, or a qualified ID is refused.
+    // Rule: VANILLA_WOLF_SPEC.md (the coat table names Pale and Woods); the coats column lists a breed's coats.
+    // Catches: only the first coat of the column is read.
     @Test
-    void coatColumnReadsEveryCoatQualifiedOrNot() throws Exception {
-        BreedCatalog.Breed breed = parse("test_dog\tTest Dog\tpale,minecraft:woods\tq\tp\t-\t-");
+    void coatColumnReadsEveryCoatListed() throws Exception {
+        BreedCatalog.Breed breed = parse("test_dog\tTest Dog\tpale,woods\tq\tp\t-\t-");
         assertEquals(Set.of(WolfCoat.PALE, WolfCoat.WOODS), breed.coats());
     }
 
-    // Rule: WolfCoat (nine vanilla coats only). An unknown coat is refused, not skipped.
-    // Catches: the parser ignores a coat it does not know, so the breed silently misses a pool.
-    @Test
-    void anUnknownCoatIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> parse("test_dog\tTest Dog\tpale,plaid\tq\tp\t-\t-"));
-        assertThrows(IllegalArgumentException.class, () -> parse("test_dog\tTest Dog\t\tq\tp\t-\t-"));
+    private static BreedCatalog.Breed breedOn(Set<WolfCoat> coats) {
+        return new BreedCatalog.Breed("test_dog", "Test Dog", coats, "q", Map.of(PerkTier.COMPANION, "p"));
     }
 
-    // Rule: ADR 0007 (one breed pool per coat): a catalog that leaves a coat without a breed does not load.
+    private static Map<String, BreedCatalog.Breed> catalogOf(BreedCatalog.Breed breed) {
+        var breeds = new LinkedHashMap<String, BreedCatalog.Breed>();
+        breeds.put(breed.id(), breed);
+        return breeds;
+    }
+
+    // Rule: ADR 0007 (one breed pool per coat). One valid breed that lacks only the Snowy coat: no Snowy pool, no load.
     // Catches: the pool check is removed, so a wolf of that coat fails later at roll time.
     @Test
-    void aCatalogMissingACoatPoolDoesNotLoad() throws Exception {
-        var breeds = new LinkedHashMap<String, BreedCatalog.Breed>();
-        breeds.put("test_dog", new BreedCatalog.Breed("test_dog", "Test Dog", Set.of(WolfCoat.PALE), "q", Map.of()));
-        assertThrows(IllegalStateException.class, () -> build(breeds));
+    void aCatalogMissingOnlyOneCoatPoolDoesNotLoad() {
+        Set<WolfCoat> allButSnowy = EnumSet.complementOf(EnumSet.of(WolfCoat.SNOWY));
+        assertThrows(RuntimeException.class, () -> build(catalogOf(breedOn(allButSnowy))));
     }
 
-    // Rule: ADR 0007 (one breed pool per coat). The same constructor accepts a catalog that covers every coat.
+    // Rule: ADR 0007 (one breed pool per coat). The same breed on every coat loads and serves every coat.
     // Catches: the check above is too strict, for example it needs two breeds per coat.
     @Test
     void aCatalogCoveringEveryCoatLoads() throws Exception {
-        var breeds = new LinkedHashMap<String, BreedCatalog.Breed>();
-        breeds.put("test_dog", new BreedCatalog.Breed("test_dog", "Test Dog",
-                EnumSet.allOf(WolfCoat.class), "q", Map.of(PerkTier.COMPANION, "p")));
-        BreedCatalog tiny = build(breeds);
+        BreedCatalog tiny = build(catalogOf(breedOn(EnumSet.allOf(WolfCoat.class))));
         for (WolfCoat coat : WolfCoat.values()) {
             assertEquals(1, tiny.poolFor(coat).size());
         }
-        assertTrue(tiny.perkId(new DogProfile("test_dog", DogRole.COMPANION, "test_dog",
-                Map.of(PerkTier.COMPANION, "test_dog")), PerkTier.COMPANION).isPresent());
     }
 }

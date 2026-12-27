@@ -28,6 +28,27 @@ public final class BreedCatalogRulesTest {
         }
     }
 
+    // Rule: dog-system.md step 3 (normal: breeds eligible for the coat, AAD excluded; AAD: all non-AAD breeds, each once, 1-24).
+    // Catches: a pool that lost or gained a breed, a repeated breed, or AAD in any list.
+    @Test
+    void eachPoolIsExactlyTheEligibleSourceBreedsAndEachBreedAppearsOnce() {
+        List<String> sourceIds = catalog.sourceBreeds().stream().map(BreedCatalog.Breed::id).toList();
+        assertEquals(24, sourceIds.size());
+        assertEquals(24, new HashSet<>(sourceIds).size(), "A breed appears twice");
+        assertFalse(sourceIds.contains(DogProfile.ALL_AMERICAN_DOG_ID));
+        for (WolfCoat coat : WolfCoat.values()) {
+            Set<String> eligible = new HashSet<>();
+            for (BreedCatalog.Breed breed : catalog.sourceBreeds()) {
+                if (breed.coats().contains(coat)) {
+                    eligible.add(breed.id());
+                }
+            }
+            List<String> poolIds = catalog.poolFor(coat).stream().map(BreedCatalog.Breed::id).toList();
+            assertEquals(eligible, new HashSet<>(poolIds), "Pool of " + coat);
+            assertEquals(eligible.size(), poolIds.size(), "A breed repeats in the pool of " + coat);
+        }
+    }
+
     // Rule: dog-system.md example (a Pale wolf that rolls Husky gets Snow Floofer, Sonic Bark and the Husky Service slot).
     // Catches: Husky missing from the Pale pool, or the Husky quirk or Lv 1 perk changed.
     @Test
@@ -51,10 +72,10 @@ public final class BreedCatalogRulesTest {
         assertTrue(catalog.perkId(dog, PerkTier.WORKING).isEmpty());
     }
 
-    // Rule: dog-system.md (the planner has six quirks, each assigned to its breeds).
+    // Rule: dog-system.md ("The six quirk names are assigned in the planner"). Proves the count of distinct IDs only, not their spelling.
     // Catches: a quirk column that holds a perk or a typo, which creates a seventh quirk.
     @Test
-    void theCatalogHoldsSixQuirks() {
+    void sourceBreedsSupplyExactlySixDistinctQuirkIds() {
         Set<String> quirks = new HashSet<>();
         for (BreedCatalog.Breed breed : catalog.sourceBreeds()) {
             quirks.add(breed.quirkId());
