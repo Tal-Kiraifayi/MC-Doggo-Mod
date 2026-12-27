@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Starts a disposable NeoForge 26.3.0.119 server twice, with no player, and checks the unusable-profile warning.
+# Starts a disposable NeoForge server (NEOFORGE_VERSION) twice, with no player, and checks the unusable-profile warning.
 # Usage: run-unusable-neoforge.sh <neoforge-home> <doggo-neoforge-jar>
 # The NeoForge home supplies the accepted EULA and the server installation, as for run-neoforge.sh.
 neo_home=$(realpath "$1")
@@ -24,11 +24,13 @@ online-mode=false
 view-distance=3
 simulation-distance=3
 PROPS
+args_file="$neo_home/libraries/net/neoforged/neoforge/${NEOFORGE_VERSION:?Set NEOFORGE_VERSION to the installed version}/unix_args.txt"
+test -s "$args_file" || { echo "No NeoForge $NEOFORGE_VERSION installation in $neo_home"; exit 1; }
 cd "$lab"
 printf 'Fixture logs: %s\n' "$lab"
 status=0
 for boot in 1 2; do
-  timeout 120 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/26.3.0.119/unix_args.txt nogui \
+  timeout 120 "$java_bin/java" -Xms256m -Xmx1g @"$args_file" nogui \
     < /dev/null > "boot-$boot.log" 2>&1 || status=1
   grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
 done
