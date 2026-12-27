@@ -10,20 +10,24 @@ printf 'other bytes' > "$dir/b.jar"
 : > "$dir/empty.jar"
 good=$(sha256sum "$dir/a.jar" | cut -d' ' -f1)
 failures=0
-expect() { # expect <0|1> <description> <jar> <hash>
-  bash "$here/compare_jar_sha256.sh" "$3" "$4" > /dev/null 2>&1
+# expect <0|1> <description> <message that must appear> <script arguments...>
+expect() {
+  want=$1; description=$2; message=$3; shift 3
+  output=$(bash "$here/compare_jar_sha256.sh" "$@" 2>&1)
   rc=$?
-  if { [ "$1" = 0 ] && [ "$rc" -eq 0 ]; } || { [ "$1" = 1 ] && [ "$rc" -ne 0 ]; }; then
-    echo "PASS $2"
+  if [ "$want" = 0 ] && [ "$rc" -eq 0 ] && [[ "$output" == *"$message"* ]]; then
+    echo "PASS $description"
+  elif [ "$want" = 1 ] && [ "$rc" -ne 0 ] && [[ "$output" == *"$message"* ]]; then
+    echo "PASS $description"
   else
-    echo "FAIL $2 (exit $rc)"
+    echo "FAIL $description (exit $rc, output: $output)"
     failures=$((failures + 1))
   fi
 }
-expect 0 "equal hash passes" "$dir/a.jar" "$good"
-expect 1 "unequal hash stops" "$dir/b.jar" "$good"
-expect 1 "empty expected hash stops" "$dir/a.jar" ""
-expect 1 "missing expected argument stops" "$dir/a.jar" ""
-expect 1 "missing jar stops" "$dir/none.jar" "$good"
-expect 1 "empty jar stops" "$dir/empty.jar" "$good"
+expect 0 "equal hash passes" "equals the JAR the server checks tested" "$dir/a.jar" "$good"
+expect 1 "unequal hash stops" "the server checks tested $good" "$dir/b.jar" "$good"
+expect 1 "empty expected hash stops" "the server checks gave no SHA-256" "$dir/a.jar" ""
+expect 1 "no second argument stops" "the server checks gave no SHA-256" "$dir/a.jar"
+expect 1 "missing jar stops" "is missing or empty" "$dir/none.jar" "$good"
+expect 1 "empty jar stops" "is missing or empty" "$dir/empty.jar" "$good"
 exit "$failures"
