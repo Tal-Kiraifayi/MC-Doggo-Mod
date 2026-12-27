@@ -4,9 +4,16 @@ set -euo pipefail
 # tamed wolves in love; v0.2.0's own birth handler writes the profile of each puppy. One puppy is then named Good and
 # kept; the other is named Bad and gets an unusable profile with the command from docs/playtest.md.
 # Usage: old-save-make.sh <neoforge-1.21.1-home> <v0.2.0-jar> <out-dir>   (JAVA_21 = a Java 21 binary)
-home=$(realpath "$1"); jar=$(realpath "$2"); out=$(realpath "$3")
+# <out-dir> must not exist: the script makes it (mkdir without -p for the last part) and deletes nothing, so a folder
+# that already holds a world is refused before the server starts.
+# <out-dir> must not exist: the script makes it (mkdir without -p for the last part) and deletes nothing, so a folder
+# that already holds a world is refused before the server starts.
+home=$(realpath "$1"); jar=$(realpath "$2"); 
+out_parent=$(realpath "$(dirname "$3")"); out="$out_parent/$(basename "$3")"
+if [ -e "$out" ] || [ -L "$out" ]; then echo "MAKE REFUSED: $out already exists; give a path that does not exist yet (nothing was changed)."; exit 2; fi
 here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
-lab=$(mktemp -d); mkdir -p "$lab/mods" "$out/expected" "$out/logs"
+mkdir "$out" || { echo "MAKE REFUSED: could not create $out exclusively."; exit 2; }
+lab=$(mktemp -d); mkdir -p "$lab/mods"; mkdir "$out/expected" "$out/logs"
 cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"; ln -s "$home/libraries" "$lab/libraries"
 printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nmax-tick-time=-1\n' > "$lab/server.properties"
 server_start "${JAVA_21:?Set JAVA_21}" "$lab" @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
@@ -14,9 +21,10 @@ trap 'rc=$?; keep_log make-1.21.1 "$out/logs"; [ "$rc" -eq 0 ] || fail_log' EXIT
 wait_log 'Done (' 240
 # No spawn-animals=false here: on 1.21.1 that makes ServerLevel.shouldDiscardEntity remove every animal each tick, wolves included.
 keep_loaded; cmd 'gamerule doMobSpawning false'; cmd 'kill @e[type=!player]'; sleep 2
-# Why wolves are put in a pool: SitWhenOrderedToGoal (priority 2, holds MOVE) answers canUse=true while the owner is not
-# online (getOwner() is null), so BreedGoal (MOVE+LOOK) never runs; it answers false first when the wolf is in water or
-# off the ground. Pool = water one deep in the ground, so it cannot flow away. (From memory of 1.21.1, proven by this run.)
+# Why wolves are put in a pool (Hypothesis, from memory of 1.21.1; this run shows only whether breeding happens, not why):
+# SitWhenOrderedToGoal (priority 2, holds MOVE) answers canUse=true while the owner is not online (getOwner() is null),
+# so BreedGoal (MOVE+LOOK) never runs; it answers false first when the wolf is in water or off the ground. Pool = water
+# one deep in the ground, so it cannot flow away.
 # Second try, after 40 s without a puppy: the same pairs with NoGravity one block above the ground (not onGround).
 own='Owner:[I;1,2,3,4],PersistenceRequired:1b,Sitting:0b,Age:0,InLove:600'
 pools='W1:8:8 W2:30:8'
@@ -85,7 +93,8 @@ for who in Good Bad; do
     [ -s "$out/expected/$who.$f" ] || { echo "MAKE FAIL: no $who $f"; exit 1; }
   done
 done
-cmd 'save-all flush'; sleep 5; server_stop
-rm -rf "$out/world"; cp -r "$lab/world" "$out/world"
+cmd 'save-all flush'; sleep 5
+server_stop || { echo "MAKE FAIL: the server did not stop cleanly"; exit 1; }
+cp -r "$lab/world" "$out/world"
 ! death_line "$LOG" || { echo "MAKE FAIL: a death in the server log (line above)"; exit 1; }
 echo "MAKE OK"; head -v "$out"/expected/*

@@ -3,7 +3,7 @@
 # Never stops a process by name: the server is stopped with its own /stop command and waited for by PID.
 server_start() { # <java> <dir> <java args...>
   local java=$1 dir=$2; shift 2
-  rm -f "$dir/console"; mkfifo "$dir/console"
+  [ ! -p "$dir/console" ] || rm -f "$dir/console"; mkfifo "$dir/console"
   (cd "$dir" && exec "$java" -Xms256m -Xmx1g "$@" nogui < console > server.log 2>&1) &
   SERVER_PID=$!; LOG="$dir/server.log"; exec 9<>"$dir/console"
 }
@@ -16,7 +16,11 @@ wait_log() { # <pattern> <seconds>
     kill -0 "$SERVER_PID" 2>/dev/null || { echo "The server exited early."; return 1; }
   done
 }
-server_stop() { cmd stop; wait "$SERVER_PID" || true; exec 9>&-; }
+server_stop() { # returns the server's exit code; a stop that is not clean is a failure the caller must see
+  local rc=0; cmd stop; wait "$SERVER_PID" || rc=$?; exec 9>&-
+  [ "$rc" -eq 0 ] || echo "The server did not stop cleanly (exit $rc)."
+  return "$rc"
+}
 ask() { cmd "say SECT:$1"; cmd "$2"; sleep 2; }   # a marker, then a command whose answer follows it in the log
 # The log lines after a marker, up to the next marker, so that an answer of "No entity was found" cannot borrow the next answer.
 sect() { awk -v m="SECT:$1" 'on && index($0, "SECT:") { exit } on { print } { l = length($0); if (l >= length(m) && substr($0, l - length(m) + 1) == m) on = 1 }' "$LOG"; }
