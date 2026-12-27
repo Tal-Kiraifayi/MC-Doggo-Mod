@@ -13,7 +13,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Both platforms are started for real on this exact commit before anything is published. If this job fails, is
+  # cancelled or does not run, `publish` does not run, and the release stays a draft.
+  server-checks:
+    uses: ./.github/workflows/server-checks.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: server-checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
