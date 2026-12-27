@@ -51,6 +51,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - name: Build and test
         run: bash gradlew build
+      - name: Run the core tests against the shipped jars
+        run: bash gradlew :core:testPaperJar :core:testNeoForgeJar
       - name: The JARs to publish must be the JARs the server checks tested
         env:
           TAG: ${{ github.ref_name }}
@@ -67,8 +69,6 @@ jobs:
           subject-path: |
             paper/build/libs/mc-doggo-mod-paper-*.jar
             neoforge/build/libs/mc-doggo-mod-neoforge-*.jar
-      - name: Run the core tests against the shipped jars
-        run: bash gradlew :core:testPaperJar :core:testNeoForgeJar
       - name: Upload, verify, and publish
         env:
           GH_TOKEN: ${{ github.token }}

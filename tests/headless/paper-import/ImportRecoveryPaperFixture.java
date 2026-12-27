@@ -86,6 +86,7 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
             // Precondition: a wild wolf would pass the "no new profile" checks without proving anything.
             check(wolf.isTamed(), "Paper fixture wolf is tame");
             check(marked(wolf), "Paper failed import marks the wolf with the recovery location");
+            check(markerNamesBackup(wolf), "Paper marker names the backup folder that holds the original record");
         });
         // Late, so a re-roll queued for the next tick would already have happened.
         later(40, () -> {
@@ -105,6 +106,7 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
             if (wolf != null) {
                 check(wolf.isTamed(), "Paper fixture wolf is tame");
                 check(marked(wolf), "Paper marker survives save and reload");
+                check(markerNamesBackup(wolf), "Paper marker still names the backup folder that holds the original record");
                 check(!wolf.getPersistentDataContainer().has(PROFILE), "Paper reload gives the dog no new profile");
             }
             check(originalRecordKept(), "Paper original record still kept after restart");
@@ -116,6 +118,18 @@ public final class ImportRecoveryPaperFixture extends JavaPlugin {
         var data = wolf.getPersistentDataContainer();
         String diagnostic = data.get(ERROR, PersistentDataType.STRING);
         return diagnostic != null && diagnostic.contains("Recovery data");
+    }
+
+    /** The marker's recovery location must be the folder that holds the backup, not just any text containing the words. */
+    private static boolean markerNamesBackup(Wolf wolf) {
+        String diagnostic = wolf.getPersistentDataContainer().get(ERROR, PersistentDataType.STRING);
+        try (var files = Files.walk(DIMENSION.resolve("doggo-transfer-backups"))) {
+            var backup = files.filter(path -> path.getFileName().toString().equals("entity-record.bin")).findFirst();
+            return diagnostic != null && backup.isPresent()
+                    && diagnostic.contains("Recovery data: " + DIMENSION.relativize(backup.orElseThrow().getParent()));
+        } catch (IOException failure) {
+            return false;
+        }
     }
 
     private static boolean originalRecordKept() {
