@@ -109,7 +109,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: paper-server-check-logs
+          name: paper-server-check-logs-${{ inputs.mutate && 'proof' || 'shipped' }}
           path: |
             ${{ runner.temp }}/paper-unusable/**/*.log
             ${{ runner.temp }}/paper-unusable/**/unusable-ids.txt
@@ -188,7 +188,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: neoforge-server-check-logs
+          name: neoforge-server-check-logs-${{ inputs.mutate && 'proof' || 'shipped' }}
           path: |
             ${{ runner.temp }}/neoforge-unusable/**/*.log
             ${{ runner.temp }}/neoforge-unusable/**/unusable-ids.txt
