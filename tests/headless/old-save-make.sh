@@ -8,11 +8,12 @@ home=$(realpath "$1"); jar=$(realpath "$2"); out=$(realpath "$3")
 here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
 lab=$(mktemp -d); mkdir -p "$lab/mods" "$out/expected" "$out/logs"
 cp "$jar" "$lab/mods/"; cp "$home/eula.txt" "$lab/"; ln -s "$home/libraries" "$lab/libraries"
-printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-animals=false\nspawn-monsters=false\nmax-tick-time=-1\n' > "$lab/server.properties"
+printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nmax-tick-time=-1\n' > "$lab/server.properties"
 server_start "${JAVA_21:?Set JAVA_21}" "$lab" @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
 trap 'rc=$?; keep_log make-1.21.1 "$out/logs"; [ "$rc" -eq 0 ] || fail_log' EXIT
 wait_log 'Done (' 240
-keep_loaded
+# No spawn-animals=false here: on 1.21.1 that makes ServerLevel.shouldDiscardEntity remove every animal each tick, wolves included.
+keep_loaded; cmd 'gamerule doMobSpawning false'; cmd 'kill @e[type=!player]'; sleep 2
 tame='{Owner:[I;1,2,3,4],PersistenceRequired:1b,InLove:600}'
 for pos in '8 -60 8' '8 -60 8' '20 -60 20' '20 -60 20'; do cmd "summon minecraft:wolf $pos $tame"; done
 # Until v0.2.0 has written a profile on two puppies. Every tenth poll prints the counts (4 parents, so puppies = wolves - 4).
