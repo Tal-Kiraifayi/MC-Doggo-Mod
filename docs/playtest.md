@@ -4,26 +4,34 @@ Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This
 
 ## Owner’s playtest list for v0.4.0
 
-Only what needs eyes in the game. Each case is described in the section named. Times are estimates (about 2 hours in all, plus 30 minutes optional). Record each result in [playtest results](playtest-results.md) with the build, platform and what you saw. `verifiedOn` cannot be set until the first two pass on the exact build.
+Only what needs eyes in the game, as two sittings, one path through the game each. Times are estimates. Record each result in [playtest results](playtest-results.md) with the build, platform and what you saw. `verifiedOn` cannot be set until both sittings pass on the exact build.
 
-| # | Case | Steps in | Expect | About |
-| --- | --- | --- | --- | --- |
-| 1 | Paper: tame, breed, restart | [What to try](#what-to-try) | Breed and role on the action bar at the tame and at the puppy; the profile string matches after a restart | 20 min |
-| 2 | NeoForge: the same (DOG-TEST-1) | [What to try](#what-to-try) | Same as case 1 | 20 min |
-| 3 | Action bar, first litter and a wolf tamed before Doggo | [Announcement on the action bar](#announcement-on-the-action-bar) | Each tame and each puppy shows its own message; an already-tamed wolf shows `Origin: Tamed before Doggo` when its owner is online as it loads | 15 min (the tames and litters can be done during cases 1 and 2) |
-| 4 | NeoForge old-save pass (F3) | [NeoForge old-save migration playtest](#neoforge-old-save-migration-playtest) | The good wolf keeps its name, coat and exact profile; the bad wolf keeps its unusable string and the log warns with its UUID | 40 min |
-| 5 | NeoForge server, client without the mod | [Joining a NeoForge server without the mod](#joining-a-neoforge-server-without-the-mod) | Joins with no mod or version screen; the breed message shows; no raw translation keys | 15 min |
-| 6 | Bring It screen | [Bring It](#bring-it) | Owner opens a hopper screen with two usable slots; a second player cannot; items survive leaving, rejoining and a restart | 15 min |
-| 7 (optional) | Move a stopped world between Paper and NeoForge | [Moving a world](#moving-a-world-between-paper-and-neoforge) | Profile and Bring It items are the same on the other platform | 30 min |
+**Not on this list, because a server already proves it:** profile strings after a restart (the unusable-profile and import checks, runs 52029499895 and 52036400474, and #69 before a release); stored items kept over a restart, chunk unload and death, including with mob loot off and a cancelled death (the Bring It headless fixtures, `tests/headless/run-paper.sh` and `run-neoforge.sh`, run on both platforms during #45; they fill and read the two slot containers directly, with no player and no screen, and the release workflow does not run them); the log warning for an unusable profile. What those fixtures did **not** cover is what is on the list: the sneak-and-use opening, the screen itself, clicking items in, and who may open it.
 
-If case 7 is not run, the release notes already say it has not been seen on screen.
+**Sitting 1: Paper (about 20 minutes).** Start the server **without** the Doggo JAR.
+1. Tame one wolf (call it Old) and stop the server. Add the Paper JAR, start, join. When Old loads, the action bar says `Dog breed <breed> (<role>)` with `Origin: Tamed before Doggo`. If it does not show, leave and rejoin near Old once.
+2. Tame a new wolf with bones: the same message, without the origin, above the hotbar. The coat does not change.
+3. Breed two tamed adults (raw beef). The first litter’s puppy shows its own message. Do a second litter.
+4. Get a dog with Bring It (below). Sneak and use it with an empty main hand: a hopper screen named “Bring It” opens. Place an item in each of two slots by picking up and placing (also try shift-click out). Leave and rejoin: the items are there. If a second account is at hand, it should not be able to open the screen (the rule is a core test; the adapter’s use of it has not been seen).
+
+**Sitting 2: NeoForge (about 30 minutes).** Server: NeoForge 26.3.0.119 with the Doggo JAR as the only mod.
+1. Join with the Doggo JAR. Do steps 2 to 4 of sitting 1 (tame, first litter and a second, Bring It screen).
+2. Join with a client that has no Doggo JAR: NeoForge 26.3.0.119 without it, then, if time allows, the game’s own launcher with no loader. It joins with no mod or version screen. Tame a wolf: the message shows with no raw translation key. If a client is refused, copy the reason from the server log.
+
+**Getting a dog with Bring It quickly.** Its Companion perk comes from a Border Collie, Shetland Sheepdog, Australian Cattle Dog or Australian Shepherd. Border Collie takes the coats woods, rusty, spotted and striped, so tame a wolf of one of those coats and read the message; repeat until it names one of the four. Faster (not tried): after taming a Companion wolf, overwrite its profile by command. On Paper: `/data modify entity @e[type=minecraft:wolf,name=DoggoProbe,limit=1,sort=nearest] BukkitValues."mcdoggomod:profile" set value "2|border_collie|COMPANION|border_collie|border_collie|TAMED"`. On NeoForge use the path in the old-save section, ending `."mc_doggo_mod:profile".value`. If the command is refused, use the coats.
+
+**Separate rows**
+| Case | State |
+| --- | --- |
+| NeoForge old-save pass (F3), [steps](#neoforge-old-save-migration-playtest), 40 minutes | Being automated by another session. On screen only if that fails. Per ADR 0011, DOG-D-13 gives in-game sign-off to a person; an automatic test closing F3 needs the owner’s word first. |
+| Moving a stopped world between Paper and NeoForge, [steps](#moving-a-world-between-paper-and-neoforge), 30 minutes | Optional. If not run, the release notes already say it has not been seen on screen. |
 
 ## Choose your JAR
 
 | Platform | Server and client versions |
 | --- | --- |
 | **Paper** | Paper 26.3 on the server. The build uses build 273’s API. Players join with a regular Minecraft Java 26.3 client. |
-| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and on clients that have the mod. A client without the JAR is expected to join too, but nobody has tried it yet ([case 5](#joining-a-neoforge-server-without-the-mod)). |
+| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and on clients that have the mod. A client without the JAR is expected to join too, but nobody has tried it yet ([sitting 2](#owners-playtest-list-for-v040)). |
 
 [Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-paper-0.4.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-neoforge-0.4.0.jar)
 
@@ -88,25 +96,6 @@ Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both 
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyGood,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 ```
-
-## Joining a NeoForge server without the mod
-
-Covers DOG-TEST-4 and the [design](design/neoforge-client-optional.md#3-the-on-screen-pass). Server: NeoForge 26.3.0.119 with the Doggo JAR as the only mod; the log says the mod loaded.
-
-1. Join with the game's own launcher, 26.3, no loader (case A). Then join with NeoForge 26.3.0.119 without the Doggo JAR (case B). Both should join with no screen about missing mods or an incompatible server. If one is refused, copy the reason from the server log.
-2. In each, tame a wild wolf with bones. The breed and role message shows above the hotbar and every text is readable (no raw key such as `mc_doggo_mod.something`).
-3. Read the saved profile on the server with the command in [What to try](#what-to-try), once now, once after the player leaves and rejoins, once after a server restart. The string is the same each time.
-4. The server log has no error from the mod.
-
-## Bring It
-
-Covers the on-screen pass for DOG-D-21. Tame wolves until one has Bring It (its Companion perk comes from a Border Collie, Shetland Sheepdog, Australian Cattle Dog or Australian Shepherd; an All American Dog can get it from any of them). Use two accounts and two differently named items.
-
-1. As the owner, sneak and use the dog with an empty main hand. A hopper screen named “Bring It” opens. Put an item in a slot by picking it up and placing it (not shift-click); it goes only into the dog’s two slots.
-2. A second player does the same on that dog: nothing opens, and nothing can be taken.
-3. Leave the screen, leave the world and rejoin, then restart the server. The items are still there, in the same slots.
-4. With the screen closed, kill the dog (`/kill`) with mob loot off (`/gamerule` for mob loot): the stored items still drop.
-5. Record platform, build, what you saw and the log lines.
 
 ## Moving a world between Paper and NeoForge
 
