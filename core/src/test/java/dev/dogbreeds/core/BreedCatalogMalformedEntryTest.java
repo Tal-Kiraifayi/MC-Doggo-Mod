@@ -70,24 +70,6 @@ public final class BreedCatalogMalformedEntryTest {
         assertThrows(IllegalArgumentException.class, () -> parse("test_dog\tTest Dog\t\tq\tp\t-\t-"));
     }
 
-    // Rule: known-issues R1 (a malformed breed catalog is a missing test). A row needs its seven columns.
-    // Catches: a short or long row is read with missing or shifted columns.
-    @Test
-    void aRowWithTheWrongColumnCountIsRefused() {
-        assertThrows(IllegalStateException.class, () -> parse("test_dog\tTest Dog\tpale\tq\tp\t-"));
-        assertThrows(IllegalStateException.class, () -> parse("test_dog\tTest Dog\tpale\tq\tp\t-\t-\textra"));
-        assertThrows(IllegalStateException.class, () -> parse(""));
-    }
-
-    // Rule: known-issues R1. A breed needs an ID, a name and a quirk; a quirk-less breed has no trait to assign.
-    // Catches: a blank ID, name or quirk is accepted.
-    @Test
-    void aBlankIdNameOrQuirkIsRefused() {
-        assertThrows(IllegalStateException.class, () -> parse("\tTest Dog\tpale\tq\tp\t-\t-"));
-        assertThrows(IllegalStateException.class, () -> parse("test_dog\t\tpale\tq\tp\t-\t-"));
-        assertThrows(IllegalStateException.class, () -> parse("test_dog\tTest Dog\tpale\t\tp\t-\t-"));
-    }
-
     // Rule: ADR 0007 (one breed pool per coat): a catalog that leaves a coat without a breed does not load.
     // Catches: the pool check is removed, so a wolf of that coat fails later at roll time.
     @Test

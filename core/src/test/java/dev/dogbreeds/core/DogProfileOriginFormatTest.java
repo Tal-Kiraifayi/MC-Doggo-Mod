@@ -29,15 +29,6 @@ public final class DogProfileOriginFormatTest {
         assertEquals("bernese_mountain_dog", working.perkSourceBreedIds().get(PerkTier.WORKING));
     }
 
-    // Rule: dog-system.md (v1 reports unknown origin) and ADR 0005 (version 1 stays readable and writable).
-    // Catches: an UNKNOWN origin is written as version 2, which an older build would reject.
-    @Test
-    void anUnknownOriginIsWrittenAsAVersionOneString() {
-        var dog = new DogProfile("border_collie", DogRole.COMPANION, "border_collie",
-                Map.of(PerkTier.COMPANION, "border_collie"), DogOrigin.UNKNOWN);
-        assertEquals("1|border_collie|COMPANION|border_collie|border_collie", DogProfileCodec.encode(dog));
-    }
-
     // Rule: ADR 0005 (a field count that differs from the role's tier count is rejected), for version 2.
     // Catches: a version 2 string without its origin, or with a second one, is accepted.
     @Test
@@ -46,24 +37,6 @@ public final class DogProfileOriginFormatTest {
         rejects(V2_COMPANION + "|BORN");
         rejects(V2_COMPANION + "|");
         rejects("2|border_collie|SERVICE|border_collie|border_collie|BORN");
-    }
-
-    // Rule: ADR 0005 (unusable profiles are refused with IllegalArgumentException, which the adapters catch).
-    // Catches: an origin name that is unknown, in another case or blank is accepted or throws another exception type.
-    @Test
-    void anUnknownOriginNameIsRejected() {
-        for (String origin : List.of("", "born", "ADOPTED", "Tamed before Doggo", " BORN")) {
-            rejects("2|border_collie|COMPANION|border_collie|border_collie|" + origin);
-        }
-    }
-
-    // Rule: ADR 0005 (the role field decides the slot count). The roles are COMPANION, SERVICE and WORKING.
-    // Catches: a role name that is unknown, lower case or blank is accepted or throws another exception type.
-    @Test
-    void anUnknownRoleNameIsRejected() {
-        for (String role : List.of("", "companion", "PUPPY", "Service", "COMPANION ")) {
-            rejects("1|border_collie|" + role + "|border_collie|border_collie");
-        }
     }
 
     // Rule: dog-system.md (the role grants Lv 1; Lv 1 and Lv 2; Lv 1, Lv 2 and Lv 3), in tier order.

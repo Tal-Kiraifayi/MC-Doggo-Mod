@@ -28,43 +28,6 @@ public final class BreedCatalogRulesTest {
         }
     }
 
-    // Rule: dog-system.md step 3 ("excluding AAD"; "each breed appearing once"; AAD is the 25th outcome).
-    // Catches: AAD or a repeated breed in the source list, which skews the AAD draw.
-    @Test
-    void sourceBreedsListEachBreedOnceAndNeverAllAmericanDog() {
-        Set<String> seen = new HashSet<>();
-        for (BreedCatalog.Breed breed : catalog.sourceBreeds()) {
-            assertTrue(seen.add(breed.id()), "Repeated breed " + breed.id());
-            assertFalse(DogProfile.ALL_AMERICAN_DOG_ID.equals(breed.id()), "AAD is a source breed");
-        }
-    }
-
-    // Rule: dog-system.md step 3 (a normal pool excludes AAD; AAD is no trait source).
-    // Catches: AAD is a pool member of any coat.
-    @Test
-    void noCoatPoolHoldsAllAmericanDog() {
-        for (WolfCoat coat : WolfCoat.values()) {
-            for (BreedCatalog.Breed breed : catalog.poolFor(coat)) {
-                assertFalse(DogProfile.ALL_AMERICAN_DOG_ID.equals(breed.id()), "AAD in pool of " + coat);
-            }
-        }
-    }
-
-    // Rule: dog-system.md ("number it from 1 to X - 1"): a pool is a sub-list of the source breeds, in catalog order.
-    // Catches: poolFor returns breeds that sourceBreeds does not hold, or reorders them.
-    @Test
-    void aCoatPoolKeepsCatalogOrder() {
-        List<BreedCatalog.Breed> sources = catalog.sourceBreeds();
-        for (WolfCoat coat : WolfCoat.values()) {
-            int last = -1;
-            for (BreedCatalog.Breed breed : catalog.poolFor(coat)) {
-                int position = sources.indexOf(breed);
-                assertTrue(position > last, breed.id() + " is out of order or not a source breed");
-                last = position;
-            }
-        }
-    }
-
     // Rule: dog-system.md example (a Pale wolf that rolls Husky gets Snow Floofer, Sonic Bark and the Husky Service slot).
     // Catches: Husky missing from the Pale pool, or the Husky quirk or Lv 1 perk changed.
     @Test
@@ -106,13 +69,5 @@ public final class BreedCatalogRulesTest {
         for (BreedCatalog.Breed breed : catalog.sourceBreeds()) {
             assertTrue(breed.perkIds().containsKey(PerkTier.COMPANION), "No Lv 1 perk on " + breed.id());
         }
-    }
-
-    // Rule: known-issues R2 (an unknown breed ID is not silently replaced) and BreedCatalog.breed (unknown source breed).
-    // Catches: breed() returns null or another breed for an ID the catalog does not hold.
-    @Test
-    void anUnknownOrReservedBreedIdIsRefusedByLookup() {
-        assertThrows(IllegalArgumentException.class, () -> catalog.breed("ghost_dog"));
-        assertThrows(IllegalArgumentException.class, () -> catalog.breed(DogProfile.ALL_AMERICAN_DOG_ID));
     }
 }

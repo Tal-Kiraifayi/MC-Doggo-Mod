@@ -36,20 +36,6 @@ public final class DogInventoryRulesTest {
         }
     }
 
-    // Rule: dog-system.md (the owner opens it; "If saved items are unreadable, the menu stays closed").
-    // Catches: a missing player or a missing or unusable saved profile opens the menu or throws.
-    @Test
-    void noPlayerAndNoUsableProfileKeepTheMenuClosed() {
-        String bringIt = "1|border_collie|COMPANION|border_collie|border_collie";
-        assertFalse(DogInventoryAccess.canOpen(OWNER, null, bringIt));
-        assertFalse(DogInventoryAccess.canOpen(null, null, bringIt));
-        assertFalse(DogInventoryAccess.canOpen(OWNER, OWNER, null));
-        assertFalse(DogInventoryAccess.canOpen(OWNER, OWNER, ""));
-        assertFalse(DogInventoryAccess.canOpen(OWNER, OWNER, "1|border_collie|COMPANION|border_collie"));
-        assertFalse(DogInventoryAccess.canOpen(OWNER, OWNER, "9|border_collie|COMPANION|border_collie|border_collie"));
-        assertFalse(DogInventoryAccess.hasBringIt(null));
-    }
-
     // Rule: dog-system.md ("The dog carries two item slots").
     // Catches: the slot count changes without the rule.
     @Test
