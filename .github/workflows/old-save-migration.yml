@@ -122,6 +122,7 @@ jobs:
           path: |
             ${{ runner.temp }}/work/old-save-logs-*/*.log
             ${{ runner.temp }}/made/expected/*
+            ${{ runner.temp }}/made/logs/*.log
             ${{ runner.temp }}/*.out
           retention-days: 7
           if-no-files-found: warn

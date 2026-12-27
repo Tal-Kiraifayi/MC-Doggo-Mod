@@ -33,3 +33,10 @@ wait_wolves() { # <tries>
   done
   echo "TIMEOUT: the wolves did not answer"; return 1
 }
+# Count of a console "execute if entity" answer ("Test passed, count: N"); 0 when it failed or did not answer.
+gcount() { sed -n "/SECT:$1\$/,\$p" "$LOG" | grep -m1 -o 'count: [0-9]*' | cut -d' ' -f2 || true; }
+count_of() { ask "$1" "execute if entity $2"; local n; n=$(gcount "$1"); echo "${n:-0}"; }
+# Copy a server's whole log into a folder that is uploaded, whatever happened.
+keep_log() { # <label> <dir>
+  mkdir -p "$2"; cp "$LOG" "$2/$1.log" 2>/dev/null || true
+}
