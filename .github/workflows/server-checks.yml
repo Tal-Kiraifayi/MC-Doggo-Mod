@@ -16,6 +16,13 @@ on:
         description: "Proof run: take the reporter's call out of the adapter, so the check must fail"
         type: boolean
         default: false
+    outputs:
+      paper-sha256:
+        description: SHA-256 of the Paper JAR the checks ran against
+        value: ${{ jobs.paper.outputs.sha256 }}
+      neoforge-sha256:
+        description: SHA-256 of the NeoForge JAR the checks ran against
+        value: ${{ jobs.neoforge.outputs.sha256 }}
   workflow_dispatch:
     inputs:
       mutate:
@@ -30,6 +37,8 @@ jobs:
   paper:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,12 +48,23 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-      - name: Download Paper 26.3 build 273 (the build in verified-versions.json) and unpack it
+      - name: Read the versions to test from verified-versions.json
+        run: |
+          set -euo pipefail
+          file=verified-versions.json
+          mc=$(jq -er '.targets[.activeTarget].minecraft' "$file")
+          build=$(jq -er '.targets[.activeTarget].paper.serverBuild' "$file")
+          [[ "$mc" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Minecraft version '$mc' in $file is empty or malformed."; exit 1; }
+          [[ "$build" =~ ^[0-9]+$ ]] || { echo "Paper build '$build' in $file is empty or malformed."; exit 1; }
+          echo "Testing Minecraft $mc on Paper build $build (active target: $(jq -r .activeTarget "$file"))"
+          echo "MC_VERSION=$mc" >> "$GITHUB_ENV"
+          echo "PAPER_BUILD=$build" >> "$GITHUB_ENV"
+      - name: Download that Paper build and unpack it
         run: |
           set -euo pipefail
           home="$RUNNER_TEMP/paper-home"
           mkdir -p "$home"
-          meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/273")
+          meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$MC_VERSION/builds/$PAPER_BUILD")
           url=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].url')
           sha=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].checksums.sha256')
           curl -fsSL -o "$home/paper.jar" "$url"
@@ -63,6 +83,14 @@ jobs:
           if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Build the Paper JAR
         run: bash gradlew :paper:jar
+      - name: Record the SHA-256 of the JAR that is checked
+        id: hash
+        run: |
+          set -euo pipefail
+          jar=$(ls paper/build/libs/mc-doggo-mod-paper-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          sha=$(sha256sum "$jar" | cut -d' ' -f1)
+          echo "Checked JAR $jar SHA-256 $sha"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
       - name: Unusable saved profile (two starts)
         run: |
           set -euo pipefail
@@ -92,6 +120,8 @@ jobs:
   neoforge:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,20 +131,28 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-      - name: Install the NeoForge 26.3.0.119 server (the version in verified-versions.json)
+      - name: Read the versions to test from verified-versions.json
+        run: |
+          set -euo pipefail
+          file=verified-versions.json
+          nf=$(jq -er '.targets[.activeTarget].neoforge.version' "$file")
+          [[ "$nf" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$ ]] || { echo "NeoForge version '$nf' in $file is empty or malformed."; exit 1; }
+          echo "Testing NeoForge $nf (active target: $(jq -r .activeTarget "$file"))"
+          echo "NEOFORGE_VERSION=$nf" >> "$GITHUB_ENV"
+      - name: Install that NeoForge server
         run: |
           set -euo pipefail
           home="$RUNNER_TEMP/neoforge-home"
           mkdir -p "$home"
-          base="https://maven.neoforged.net/releases/net/neoforged/neoforge/26.3.0.119"
-          curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-26.3.0.119-installer.jar"
-          curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-26.3.0.119-installer.jar.sha256"
+          base="https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE_VERSION"
+          curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-$NEOFORGE_VERSION-installer.jar"
+          curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-$NEOFORGE_VERSION-installer.jar.sha256"
           echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer.jar.sha256")  $RUNNER_TEMP/installer.jar" | sha256sum -c -
           # The Minecraft EULA is accepted here for Doggo's server tests on GitHub's machines: the owner allowed
           # them on a card on 2026-12-26 ("Yes, on GitHub (Recommended)") and chose to run them before each release.
           echo "eula=true" > "$home/eula.txt"
           java -jar "$RUNNER_TEMP/installer.jar" --install-server "$home"
-          test -s "$home/libraries/net/neoforged/neoforge/26.3.0.119/unix_args.txt"
+          test -s "$home/libraries/net/neoforged/neoforge/$NEOFORGE_VERSION/unix_args.txt"
       - name: Proof run only, take the reporter's call out of the adapter
         if: ${{ inputs.mutate }}
         run: |
@@ -124,12 +162,20 @@ jobs:
           if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Build the NeoForge JAR
         run: bash gradlew :neoforge:jar
+      - name: Record the SHA-256 of the JAR that is checked
+        id: hash
+        run: |
+          set -euo pipefail
+          jar=$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          sha=$(sha256sum "$jar" | cut -d' ' -f1)
+          echo "Checked JAR $jar SHA-256 $sha"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
       - name: Unusable saved profile (two starts)
         run: |
           set -euo pipefail
           jar=$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
           mkdir -p "$RUNNER_TEMP/neoforge-unusable"
-          TMPDIR="$RUNNER_TEMP/neoforge-unusable" bash tests/headless/run-unusable-neoforge.sh \
+          TMPDIR="$RUNNER_TEMP/neoforge-unusable" NEOFORGE_VERSION="$NEOFORGE_VERSION" bash tests/headless/run-unusable-neoforge.sh \
             "$RUNNER_TEMP/neoforge-home" "$jar"
       - name: Unreadable old entity record (two starts)
         run: |
