@@ -23,7 +23,6 @@ Only what needs eyes in the game, as two sittings, one path through the game eac
 **Separate rows**
 | Case | State |
 | --- | --- |
-| NeoForge old-save pass (F3), [steps](#neoforge-old-save-migration-playtest), 40 minutes | Being automated by another session. On screen only if that fails. Per ADR 0011, DOG-D-13 gives in-game sign-off to a person; an automatic test closing F3 needs the owner’s word first. |
 | Moving a stopped world between Paper and NeoForge, [steps](#moving-a-world-between-paper-and-neoforge), 30 minutes | Optional. If not run, the release notes already say it has not been seen on screen. |
 
 ## Choose your JAR
@@ -81,6 +80,8 @@ Covers DOG-TEST-3. The announcement text is pinned by a core test; this case che
 | _not run_ | | | | |
 
 ## NeoForge old-save migration playtest
+
+The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it runs a world made with the published v0.2.0 on a real NeoForge server, and takes 0 minutes of a person’s time. Doggo #71.
 
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
 
