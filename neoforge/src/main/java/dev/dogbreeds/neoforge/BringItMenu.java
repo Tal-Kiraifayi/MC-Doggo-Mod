@@ -68,11 +68,17 @@ final class BringItMenu extends AbstractContainerMenu {
         clearContainer(player, spares);
     }
 
-    /** The game would put these items into the dead player's inventory, and respawning throws that away. */
+    /**
+     * The game would put these items into the dead player's inventory, and respawning throws that away. Each item is out
+     * of the menu before the drop runs other mods' code, as in clearContainer, so that no second close can give it twice.
+     */
     private void dropAtFeet(Player player) {
-        player.drop(getCarried(), false, Prediction.SERVER_ONLY);
+        ItemStack carried = getCarried();
         setCarried(ItemStack.EMPTY);
-        spares.removeAllItems().forEach(item -> player.drop(item, false, Prediction.SERVER_ONLY));
+        player.drop(carried, false, Prediction.SERVER_ONLY);
+        for (int slot = 0; slot < spares.getContainerSize(); slot++) {
+            player.drop(spares.removeItemNoUpdate(slot), false, Prediction.SERVER_ONLY);
+        }
     }
 
     /** Every click, drag and key in AbstractContainerMenu asks mayPlace before it puts an item into a slot. */

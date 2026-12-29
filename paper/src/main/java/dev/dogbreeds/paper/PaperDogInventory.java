@@ -358,6 +358,7 @@ final class PaperDogInventory implements Listener {
                 if (item == null || item.isEmpty()) {
                     continue;
                 }
+                // Out of the slot before other plugins hear of it, so that no second close can give it back twice.
                 ItemStack returned = item.clone();
                 inventory.clear(slot);
                 giveBack(player, returned);
