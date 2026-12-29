@@ -58,26 +58,28 @@ final class BringItMenu extends AbstractContainerMenu {
         return clicked;
     }
 
-    /** Nothing should be in the spare slots. If something is, it goes back the way the game empties a crafting table. */
+    /**
+     * Gives back the cursor's item, and whatever is in the spare slots, where nothing should be. A drop runs other mods'
+     * code, which can close the screen again: each item leaves the menu first, so that it can't be given twice. The game
+     * itself empties the cursor only after the drop.
+     */
     @Override
     public void removed(Player player) {
-        if (player.isDeadOrDying()) {
-            dropAtFeet(player);
-        }
+        var cursor = new SimpleContainer(getCarried());
+        setCarried(ItemStack.EMPTY);
+        giveBack(player, cursor);
+        giveBack(player, spares);
         super.removed(player);
-        clearContainer(player, spares);
     }
 
-    /**
-     * The game would put these items into the dead player's inventory, and respawning throws that away. Each item is out
-     * of the menu before the drop runs other mods' code, as in clearContainer, so that no second close can give it twice.
-     */
-    private void dropAtFeet(Player player) {
-        ItemStack carried = getCarried();
-        setCarried(ItemStack.EMPTY);
-        player.drop(carried, false, Prediction.SERVER_ONLY);
-        for (int slot = 0; slot < spares.getContainerSize(); slot++) {
-            player.drop(spares.removeItemNoUpdate(slot), false, Prediction.SERVER_ONLY);
+    private void giveBack(Player player, Container items) {
+        if (!player.isDeadOrDying()) {
+            clearContainer(player, items);
+            return;
+        }
+        // The game would put them into the dead player's inventory, and respawning throws that away.
+        for (int slot = 0; slot < items.getContainerSize(); slot++) {
+            player.drop(items.removeItemNoUpdate(slot), false, Prediction.SERVER_ONLY);
         }
     }
 
