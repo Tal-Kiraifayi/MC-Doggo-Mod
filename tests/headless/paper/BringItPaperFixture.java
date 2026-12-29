@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -28,6 +29,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
@@ -44,6 +46,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private final ArrayList<String> failed = new ArrayList<>();
     private final WaitingSteps steps = new WaitingSteps();
+    private BringItScreenChecks screen;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -97,6 +100,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         read.setAccessible(true);
         world = getServer().getWorlds().getFirst();
         world.setGameRule(GameRules.MOB_DROPS, false);
+        screen = new ScreenChecks(((CraftWorld) world).getHandle());
     }
 
     private void testCases() throws Exception {
@@ -169,7 +173,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             check(diskBackup(broken, STORAGE), "Paper unreadable native bytes survive death");
             check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
         });
-        screenChecks().addTo(steps);
+        screen.addTo(steps);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -194,7 +198,15 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             Wolf wolf = (Wolf) Bukkit.getEntity(id);
             check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
         });
-        screenChecks().addAfterRestartTo(steps);
+        screen.addAfterRestartTo(steps);
+    }
+
+    @EventHandler
+    public void closeAgain(ItemSpawnEvent event) {
+        if (screen != null) {
+            var at = event.getLocation();
+            screen.itemDropped(new BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -286,10 +298,6 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
 
     private static boolean exact(ItemStack actual, ItemStack expected) {
         return actual.getAmount() == expected.getAmount() && actual.isSimilar(expected);
-    }
-
-    private ScreenChecks screenChecks() {
-        return new ScreenChecks(((CraftWorld) world).getHandle());
     }
 
     private final class ScreenChecks extends BringItScreenChecks {
