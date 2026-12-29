@@ -43,7 +43,9 @@ The local server ran in offline mode. The wolves were summoned, then tamed with 
 
 ## v0.4.0 playtest
 
-**An AI agent (Claude) played this build through screenshots and synthetic keyboard and mouse input, on the owner's word. No person looked at the screen.** Paper and NeoForge both passed the owner's list ([playtest.md](playtest.md)), after two defects were found, fixed and replayed, and a fourth run on the final commit covered a server restart and naturally spawned wolves. The agent played four runs on 2026-12-29, all on one machine with one account, in local test worlds (wolves by `/summon` in runs 1 to 3, spawned by the game in run 4).
+**An AI agent (Claude) played this build through screenshots and synthetic keyboard and mouse input, on the owner's word. No person looked at the screen.** Every row that was played passed in the end on Paper and NeoForge, after two defects were found, fixed and replayed; a fourth run on the final commit covered a server restart and naturally spawned wolves. One row of [the list](playtest.md) was not played: a second account opening someone else's dog (step 1.12). The agent played four runs on 2026-12-29, all on one machine with one account, in local test worlds. In run 4 the wolves were spawned by the game.
+
+**What `verifiedOn` rests on.** [playtest.md](playtest.md) asks for both sittings on the exact build. Here the sittings were played on `7112e50`, and run 4 repeated taming, puppy birth, messages and the restart on the final commit `bf648ab`; [the table below](#rows-played-on-an-earlier-commit-than-the-final-one) says what later commits could affect. Step 1.12 is covered by a core test only.
 
 | Run | Commit | CI run | Paper JAR SHA-256 | NeoForge JAR SHA-256 |
 | --- | --- | --- | --- | --- |
@@ -80,7 +82,7 @@ All runs: Paper 26.3 build 273, NeoForge 26.3.0.119, Java 25. Full commit IDs (`
 
 ### Defects found and fixed
 
-1. **Items destroyed in slots 3 to 5 (NeoForge, High).** Run 1: an item clicked into a spare slot of the Bring It screen was destroyed when the screen closed (tried in slots 3 and 5; slot 4 assumed). Fixed in [pull request 74](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/74) (issue 73, [DOG-INV-1](known-issues.md)). Replayed in run 2: the slots took nothing by click, right-click, shift-click, number key, drag, double-click or drop key, and no item was lost or gained in any count, on both platforms.
+1. **Items destroyed in slots 3 to 5 (NeoForge, High).** Run 1: an item clicked into a spare slot of the Bring It screen was destroyed when the screen closed (tried in slots 3 and 5; slot 4 assumed). Fixed in [pull request 74](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/74) (issue 73, [DOG-INV-1](known-issues.md)). Replayed in run 2 on NeoForge: the slots took nothing by click, right-click, shift-click, number key, drag, double-click or drop key. On Paper: click, shift-click, number key, drag and double-click; right-click and the drop key were not tried there. No item was lost or gained in any count on either platform.
 2. **Off hand not drawn after F (NeoForge, display only).** Run 2: with an item in the off hand, F over slot 3 or 4 left it drawn empty, also in the own inventory, until a rejoin. The server kept the item. Fixed in [pull request 75](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/pull/75) ([DOG-INV-5](known-issues.md)). Replayed in run 3: after F over slots 3, 4 and 5 the off hand stayed drawn, with the screen open, after closing and in the own inventory; F over slots 1 and 2 still swaps. Paper was right in runs 2 and 3.
 
 ### Rows played on an earlier commit than the final one
@@ -99,7 +101,9 @@ The final commit is `bf648ab`. By `git diff`, the commits after `7112e50` change
 
 - One account only: the check that a second account cannot open the dog's screen was not run. The rule is a core test.
 - Moving a world between Paper and NeoForge: not played.
-- Runs 1 to 3 used wolves made by `/summon`; run 4 used naturally spawned ones. A wolf that appears later in terrain that already exists was not tried. In run 4, survival mode, bones, beef, weather and difficulty were set by command; taming and feeding were real clicks; no breeding cooldown was touched.
+- Only run 4 used naturally spawned wolves. A wolf that appears later in terrain that already exists was not tried. In run 4, survival mode, bones, beef, weather and difficulty were set by command; taming and feeding were real clicks; no breeding cooldown was touched.
+- A difference between the platforms, not a loss: a double-click collects equal items on NeoForge, also out of the dog's slots; on Paper it doesn't.
+- Run 4's logs held no error and no warning from the mod. Warnings from elsewhere: NeoForge once "Can't keep up" while many chunks were made at once, and twice "Skipping Entity" for a drowned on peaceful; Paper two time-outs of its own profiler and a notice about administrator rights; both a notice about a Windows registry value.
 - Restart: one clean stop (exit code 0) per platform with the player connected. A crash or a kill was not tried.
 - A dog that rolled Bring It by itself: not tried. The dogs were made with a data command on a tamed Companion wolf.
 - Flicker of the off hand between the key and the server's answer: not looked at (pictures are single moments, about 0.6 s after the key).
