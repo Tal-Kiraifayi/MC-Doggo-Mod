@@ -11,7 +11,7 @@ fixture=$(cd "$(dirname "$0")/neoforge" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
 # How many checks the fixture reports in each boot. A new check raises the number.
-checks=(52 2)
+checks=(54 2)
 mkdir -p "$lab/classes" "$lab/mods"
 classpath=$(find "$neo_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$doggo_jar:$classpath" -d "$lab/classes" "$fixture/BringItNeoForgeFixture.java" \

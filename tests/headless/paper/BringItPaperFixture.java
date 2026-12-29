@@ -321,6 +321,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         void configure(Connection connection, CommonListenerCookie cookie) {}
 
         @Override
+        boolean checksOffHandResend() {
+            return false;
+        }
+
+        @Override
         void check(boolean passed, String property) {
             BringItPaperFixture.this.check(passed, property);
         }
