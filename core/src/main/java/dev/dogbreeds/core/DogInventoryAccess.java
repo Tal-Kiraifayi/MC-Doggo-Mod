@@ -4,6 +4,8 @@ import java.util.UUID;
 
 public final class DogInventoryAccess {
     public static final int SLOTS = 2;
+    /** The vanilla hopper screen that shows the dog's slots has five. */
+    public static final int SCREEN_SLOTS = 5;
 
     private DogInventoryAccess() {}
 
@@ -25,5 +27,10 @@ public final class DogInventoryAccess {
 
     public static boolean isDogSlot(int index) {
         return index >= 0 && index < SLOTS;
+    }
+
+    /** A slot that the screen shows and the dog does not have. It takes nothing. */
+    public static boolean isSpareSlot(int index) {
+        return index >= SLOTS && index < SCREEN_SLOTS;
     }
 }

@@ -42,6 +42,30 @@ public final class DogInventoryRulesTest {
         assertEquals(2, DogInventoryAccess.SLOTS);
     }
 
+    // Rule: dog-system.md (Inventory: "The dog's slots are the first two of the screen's five").
+    // Catches: the wrong two slots, or a number that is no slot of the dog taken for one.
+    @Test
+    void theDogsSlotsAreTheFirstTwoOfTheScreen() {
+        assertTrue(DogInventoryAccess.isDogSlot(0));
+        assertTrue(DogInventoryAccess.isDogSlot(1));
+        for (int other : List.of(-999, -1, 2, 3, 4, 5, 40)) {
+            assertFalse(DogInventoryAccess.isDogSlot(other), "slot " + other);
+        }
+    }
+
+    // Rule: dog-system.md (Inventory: "The other three are spare: they take nothing").
+    // Catches: a slot of the screen that is neither the dog's nor spare (issue #73), or the player's own slots
+    // (5 and up) or a click beside the slots (-999, -1) treated as spare.
+    @Test
+    void theOtherThreeSlotsOfTheScreenAreSpare() {
+        for (int spare : List.of(2, 3, 4)) {
+            assertTrue(DogInventoryAccess.isSpareSlot(spare), "slot " + spare);
+        }
+        for (int other : List.of(-999, -1, 0, 1, 5, 40)) {
+            assertFalse(DogInventoryAccess.isSpareSlot(other), "slot " + other);
+        }
+    }
+
     // Rule: dog-system.md (Inventory: raw data kept under doggo-transfer-backups/bring-it/, DOG-D-21).
     // Catches: wrong folder, or the bytes not kept as given.
     @Test

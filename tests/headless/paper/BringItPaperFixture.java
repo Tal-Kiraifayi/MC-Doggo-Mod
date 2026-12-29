@@ -6,21 +6,30 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.CommonListenerCookie;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
@@ -34,7 +43,10 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private static final NamespacedKey RECORD = new NamespacedKey("mcdoggomod", "neo_transfer_record");
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
     private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
+    private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private final ArrayList<String> failed = new ArrayList<>();
+    private final WaitingSteps steps = new WaitingSteps();
+    private BringItScreenChecks screen;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -54,11 +66,21 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
                 } else {
                     testCases();
                 }
+                steps.then(() -> true, this::stop);
             } catch (Exception failure) {
                 fail("fixture", failure.toString());
                 stop();
             }
         });
+        getServer().getScheduler().runTaskTimer(this, task -> {
+            try {
+                steps.tick();
+            } catch (Exception failure) {
+                task.cancel();
+                fail("fixture", failure.toString());
+                stop();
+            }
+        }, 2, 1);
     }
 
     @SuppressWarnings("unchecked")
@@ -78,6 +100,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         read.setAccessible(true);
         world = getServer().getWorlds().getFirst();
         world.setGameRule(GameRules.MOB_DROPS, false);
+        screen = new ScreenChecks(((CraftWorld) world).getHandle());
     }
 
     private void testCases() throws Exception {
@@ -125,11 +148,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         int cz = unload.getLocation().getBlockZ() >> 4;
         // Trigger a real chunk unload. Later read the entity from its reloaded chunk.
         world.unloadChunkRequest(cx, cz);
-        later(50, () -> {
+        steps.then(() -> Bukkit.getEntity(unloadedId) == null, () -> {
             check(Bukkit.getEntity(unloadedId) == null, "Paper chunk unloaded");
             world.setChunkForceLoaded(cx, cz, true);
         });
-        later(75, () -> {
+        steps.then(() -> Bukkit.getEntity(unloadedId) != null, () -> {
             var reloaded = (Wolf) Bukkit.getEntity(unloadedId);
             check(reloaded != null && stored(reloaded, item("unload after", 10)), "Paper chunk unload with menu open");
         });
@@ -138,7 +161,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         active(restart).setItem(0, item("restart after", 11));
         world.setChunkForceLoaded(18, 0, true);
         Files.writeString(Path.of("fixture-phase"), restart.getUniqueId().toString());
-        later(95, () -> {
+        var dead = List.of(openDeath, closeDeath, removed, intercepted, broken, transferred);
+        steps.then(() -> dead.stream().allMatch(wolf -> Bukkit.getEntity(wolf.getUniqueId()) == null), () -> {
             drops(openDeath, item("last click open death", 5), "Paper death with menu open and mob drops off");
             drops(closeDeath, item("same tick close", 6), "Paper close and death in one tick");
             drops(removed, item("last tick remove", 7), "Paper removal with final menu mutation");
@@ -148,8 +172,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
                     "Paper cancelled death keeps items");
             check(diskBackup(broken, STORAGE), "Paper unreadable native bytes survive death");
             check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
-            stop();
         });
+        screen.addTo(steps);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -170,11 +194,19 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private void verifyRestart() throws Exception {
         UUID id = UUID.fromString(Files.readString(Path.of("fixture-phase")));
         world.setChunkForceLoaded(18, 0, true);
-        later(35, () -> {
+        steps.then(() -> Bukkit.getEntity(id) != null, () -> {
             Wolf wolf = (Wolf) Bukkit.getEntity(id);
             check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
-            stop();
         });
+        screen.addAfterRestartTo(steps);
+    }
+
+    @EventHandler
+    public void closeAgain(ItemSpawnEvent event) {
+        if (screen != null) {
+            var at = event.getLocation();
+            screen.itemDropped(new BlockPos(at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -201,14 +233,19 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         world.getChunkAt(location).load();
         if (x != 1024) {
             world.setChunkForceLoaded(x >> 4, 0, true);
+            // The drops stay where the checks look for them.
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    world.getBlockAt(x + dx, 99, dz).setType(Material.STONE);
+                }
+            }
         }
         return world.spawn(location, Wolf.class, wolf -> {
             wolf.setAI(false);
             wolf.setGravity(false);
             wolf.setTamed(true);
             wolf.setPersistent(true);
-            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING,
-                    "1|border_collie|COMPANION|border_collie|border_collie");
+            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
             if (stack != null) {
                 wolf.getPersistentDataContainer().set(STORAGE, PersistentDataType.BYTE_ARRAY,
                         ItemStack.serializeItemsAsBytes(new ItemStack[]{stack, secondSlot()}));
@@ -263,8 +300,30 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         return actual.getAmount() == expected.getAmount() && actual.isSimilar(expected);
     }
 
-    private void later(int delay, Runnable test) {
-        getServer().getScheduler().runTaskLater(this, test, delay);
+    private final class ScreenChecks extends BringItScreenChecks {
+        private ScreenChecks(ServerLevel world) {
+            super(world, "Paper");
+        }
+
+        @Override
+        void giveBringIt(net.minecraft.world.entity.animal.wolf.Wolf dog) {
+            dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
+        }
+
+        @Override
+        int stored(net.minecraft.world.entity.animal.wolf.Wolf dog, net.minecraft.world.item.Item item) {
+            byte[] bytes = dog.getBukkitEntity().getPersistentDataContainer().get(STORAGE, PersistentDataType.BYTE_ARRAY);
+            return bytes == null ? 0 : Arrays.stream(ItemStack.deserializeItemsFromBytes(bytes)).map(CraftItemStack::asNMSCopy)
+                    .filter(stack -> stack.is(item)).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        }
+
+        @Override
+        void configure(Connection connection, CommonListenerCookie cookie) {}
+
+        @Override
+        void check(boolean passed, String property) {
+            BringItPaperFixture.this.check(passed, property);
+        }
     }
 
     private void check(boolean passed, String property) {
