@@ -40,14 +40,14 @@ Total about 55 minutes. Write each result, the commit and what you saw in [playt
 **Separate rows**
 | Case | State |
 | --- | --- |
-| Moving a stopped world between Paper and NeoForge, [steps](#moving-a-world-between-paper-and-neoforge), 30 minutes | Optional. If not run, the release notes already say it has not been seen on screen. |
+| Moving a stopped world between Paper and NeoForge, [steps](#moving-a-world-between-paper-and-neoforge), 30 minutes | Optional. Not played in the v0.4.0 playtest; the release notes say so. |
 
 ## Choose your JAR
 
 | Platform | Server and client versions |
 | --- | --- |
 | **Paper** | Paper 26.3 on the server. The build uses build 273’s API. Players join with a regular Minecraft Java 26.3 client. |
-| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and on clients that have the mod. A client without the JAR is expected to join too, but nobody has tried it yet ([sitting 2](#owners-playtest-list-for-v040)). |
+| **NeoForge** | NeoForge 26.3.0.119 or later in the 26.3.x series. Use the same NeoForge version and Doggo JAR on the server and on clients that have the mod. A client without the JAR joined in the AI agent's playtest ([results](playtest-results.md#v040-playtest)); no person has tried it ([sitting 2](#owners-playtest-list-for-v040)). |
 
 [Download the Paper JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-paper-0.4.0.jar) · [Download the NeoForge JAR](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.4.0/mc-doggo-mod-neoforge-0.4.0.jar)
 
@@ -94,7 +94,7 @@ Covers DOG-TEST-3. The announcement text is pinned by a core test; this case che
 
 | Platform and build | Tame announcement | First litter's puppy | Second litter's puppy | Result |
 |---|---|---|---|---|
-| _not run_ | | | | |
+| Paper 26.3 and NeoForge 26.3.0.119, v0.4.0, played by an AI agent, not a person ([results](playtest-results.md#v040-playtest)) | Shown on both | Shown on both (Paper: All American Dog, Service; NeoForge: Dachshund, Service) | Shown on both (Paper: Border Collie, Service; NeoForge: Labrador Retriever, Service) | Passed |
 
 ## NeoForge old-save migration playtest
 
