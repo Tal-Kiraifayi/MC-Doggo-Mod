@@ -59,6 +59,8 @@ abstract class BringItScreenChecks {
     private static final int FAR_AWAY = 1000;
     private static final int MIDDLE_OF_CHUNK = 8;
     private static final int FLOOR_RADIUS = 7;
+    /** Enough to double an item that is still in the menu, and an end for a menu that never empties. */
+    private static final int CLOSES_DURING_DROPS = 3;
     private static final int FIRST_SPARE = 2;
     private static final int LAST_SPARE = 4;
     private static final int SCREEN_SLOTS = 5;
@@ -84,10 +86,12 @@ abstract class BringItScreenChecks {
     private Visit ways;
     private Visit closed;
     private Visit fullInventory;
+    private Visit closedAgain;
     private Visit quit;
     private Visit kicked;
     private Visit ownerDies;
     private Visit ownerAndDogDie;
+    private Visit deadAndClosedAgain;
     private Visit ownerChangesWorld;
     private Visit dogDies;
     private Visit dogChangesHands;
@@ -110,6 +114,16 @@ abstract class BringItScreenChecks {
 
     abstract void check(boolean passed, String property);
 
+    /** The platform calls this from its own event for a dropped item, where other mods' code runs as well. */
+    final void itemDropped(BlockPos at) {
+        for (Visit visit : visits) {
+            if (visit.closesLeft > 0 && visit.screenIsOpen() && at.closerThan(visit.place, FLOOR_RADIUS)) {
+                visit.closesLeft--;
+                visit.playerNow().closeContainer();
+            }
+        }
+    }
+
     final void addTo(WaitingSteps steps) {
         steps.then(() -> true, this::prepare)
                 .then(() -> visits.stream().allMatch(visit -> world.isPositionEntityTicking(visit.place)), this::run)
@@ -122,10 +136,12 @@ abstract class BringItScreenChecks {
         ways = visit();
         closed = visit();
         fullInventory = visit();
+        closedAgain = visit();
         quit = visit();
         kicked = visit();
         ownerDies = visit();
         ownerAndDogDie = visit();
+        deadAndClosedAgain = visit();
         ownerChangesWorld = visit();
         dogDies = visit();
         dogChangesHands = visit();
@@ -257,8 +273,10 @@ abstract class BringItScreenChecks {
         ways.clear();
         ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
         ways.drag(button, 0, 1);
-        check(ways.inSlot(0) == expected && ways.inSlot(1) == expected,
-                platform + " a " + name + " drag fills both of the dog's own slots");
+        int left = Math.max(0, SPARE_COUNT - 2 * expected);
+        check(ways.inSlot(0) == expected && ways.inSlot(1) == expected
+                        && ways.player.containerMenu.getCarried().getCount() == left,
+                platform + " a " + name + " drag fills both of the dog's own slots from the cursor");
     }
 
     private static ItemStack filledBundle() {
@@ -325,10 +343,11 @@ abstract class BringItScreenChecks {
         visits.stream().filter(visit -> visit != ways).forEach(Visit::fillScreen);
 
         closed.closeScreen();
-        for (int slot = 0; slot < fullInventory.player.getInventory().getNonEquipmentItems().size(); slot++) {
-            fullInventory.player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
-        }
+        fullInventory.fillInventory();
         fullInventory.closeScreen();
+        closedAgain.fillInventory();
+        closedAgain.closesLeft = CLOSES_DURING_DROPS;
+        closedAgain.closeScreen();
 
         quit.connection.disconnect(Component.literal("quit"));
         quit.leave();
@@ -342,9 +361,13 @@ abstract class BringItScreenChecks {
         // One explosion can do this: the owner's screen then closes on a dead player, whose inventory respawning discards.
         ownerAndDogDie.killOwner();
         ownerAndDogDie.dog.kill(world);
+        deadAndClosedAgain.closesLeft = CLOSES_DURING_DROPS;
+        deadAndClosedAgain.killOwner();
+        deadAndClosedAgain.dog.kill(world);
         dogDies.dog.kill(world);
 
         ownerChangesWorld.goToTheNether();
+        check(ownerChangesWorld.playerNow().level().dimension() == Level.NETHER, platform + " the owner reached the Nether");
         dogUnloads.goFarAwayAndLetTheChunkUnload();
 
         dogChangesHands.dog.setOwnerReference(EntityReference.of(UUID.randomUUID()));
@@ -360,7 +383,7 @@ abstract class BringItScreenChecks {
 
     private boolean everyoneIsDone() {
         return visits.stream().noneMatch(visit -> visit != serverStops && visit.screenIsOpen())
-                && dogDies.dog.isRemoved() && ownerAndDogDie.dog.isRemoved();
+                && dogDies.dog.isRemoved() && ownerAndDogDie.dog.isRemoved() && deadAndClosedAgain.dog.isRemoved();
     }
 
     private void settled() {
@@ -368,10 +391,12 @@ abstract class BringItScreenChecks {
                 platform + " every screen that should close is closed");
         returned(closed, "closing the screen gives the items back", true);
         returned(fullInventory, "closing with a full inventory drops the items at the player's feet", false);
+        returnedOnce(closedAgain, "a second close during the drop");
         neitherLostNorDoubled(quit, "quitting with the screen open");
         neitherLostNorDoubled(kicked, "a kick with the screen open");
         returned(ownerDies, "the owner dying with the screen open drops the items", false);
         returned(ownerAndDogDie, "owner and dog dying with the screen open drops the items", false);
+        returnedOnce(deadAndClosedAgain, "a second close during a dead owner's drop");
         neitherLostNorDoubled(ownerChangesWorld, "changing world with the screen open");
         returned(dogDies, "the dog dying gives the items back", true);
         returned(dogChangesHands, "the dog changing hands gives the items back", true);
@@ -417,6 +442,12 @@ abstract class BringItScreenChecks {
         check(spares == SPARE_COUNT && cursor == CURSOR_COUNT && visit.countsAreRight(), platform + " " + property);
     }
 
+    private void returnedOnce(Visit visit, String property) {
+        check(visit.closesLeft < CLOSES_DURING_DROPS && visit.onTheGround(SPARE_ITEM) == SPARE_COUNT
+                        && visit.onTheGround(CURSOR_ITEM) == CURSOR_COUNT && visit.countsAreRight(),
+                platform + " " + property + " gives each item once");
+    }
+
     private void neitherLostNorDoubled(Visit visit, String property) {
         check(visit.countsAreRight(), platform + " " + property + " neither loses nor doubles an item");
     }
@@ -425,9 +456,15 @@ abstract class BringItScreenChecks {
         return new BlockPos(chunk * 16 + MIDDLE_OF_CHUNK, 100, MIDDLE_OF_CHUNK);
     }
 
+    /** In every world: an owner who changes world arrives at the same coordinates. */
     private int onTheGround(BlockPos place, Item item) {
-        return world.getEntitiesOfClass(ItemEntity.class, new AABB(place).inflate(FLOOR_RADIUS, 50, FLOOR_RADIUS)).stream()
-                .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+        var around = new AABB(place).inflate(FLOOR_RADIUS, 50, FLOOR_RADIUS);
+        int count = 0;
+        for (ServerLevel level : world.getServer().getAllLevels()) {
+            count += level.getEntitiesOfClass(ItemEntity.class, around).stream()
+                    .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+        }
+        return count;
     }
 
     /** In the file of a player who has left. */
@@ -450,6 +487,7 @@ abstract class BringItScreenChecks {
         private final ServerPlayer player;
         private final Wolf dog;
         private boolean left;
+        private int closesLeft;
 
         private Visit(int chunk) {
             this.chunk = chunk;
@@ -580,6 +618,12 @@ abstract class BringItScreenChecks {
             put(0, new ItemStack(DOG_ITEM, DOG_COUNT));
             put(FIRST_SPARE + 1, new ItemStack(SPARE_ITEM, SPARE_COUNT));
             carry(new ItemStack(CURSOR_ITEM, CURSOR_COUNT));
+        }
+
+        private void fillInventory() {
+            for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
+                player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
         }
 
         private int inSlot(int slot) {

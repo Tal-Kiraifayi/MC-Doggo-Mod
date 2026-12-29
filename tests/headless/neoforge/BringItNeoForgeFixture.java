@@ -37,6 +37,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -51,6 +52,7 @@ public final class BringItNeoForgeFixture {
     private Supplier<AttachmentType<List<ItemStack>>> storage;
     private Supplier<AttachmentType<String>> savedProfile;
     private final WaitingSteps steps = new WaitingSteps();
+    private BringItScreenChecks screen;
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -68,6 +70,7 @@ public final class BringItNeoForgeFixture {
     public BringItNeoForgeFixture() {
         NeoForge.EVENT_BUS.addListener(this::started);
         NeoForge.EVENT_BUS.addListener(this::tick);
+        NeoForge.EVENT_BUS.addListener(this::closeAgain);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::eraseDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::cancelDeath);
     }
@@ -99,16 +102,17 @@ public final class BringItNeoForgeFixture {
             } catch (NoSuchMethodException ignored) {
                 // The original implementation constructs a container without checking the backup.
             }
+            screen = new ScreenChecks(world);
             if (Files.exists(phase)) {
                 restart = UUID.fromString(Files.readString(phase));
                 force(18, true);
                 steps.then(() -> world.getEntity(restart) != null, this::restarted);
-                new ScreenChecks(world).addAfterRestartTo(steps);
+                screen.addAfterRestartTo(steps);
             } else {
                 steps.then(() -> true, this::seed)
                         .then(() -> world.getEntity(unloaded) == null, this::unloaded)
                         .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
-                new ScreenChecks(world).addTo(steps);
+                screen.addTo(steps);
             }
             steps.then(() -> true, this::finish);
         } catch (Exception failure) {
@@ -235,6 +239,10 @@ public final class BringItNeoForgeFixture {
     private SimpleContainer active(Wolf wolf) throws Exception {
         return (SimpleContainer) (guardedOpen == null ? container.newInstance(listener, wolf)
                 : guardedOpen.invoke(listener, wolf));
+    }
+
+    private void closeAgain(ItemTossEvent event) {
+        screen.itemDropped(event.getEntity().blockPosition());
     }
 
     private void eraseDrops(LivingDropsEvent event) {
