@@ -1,12 +1,14 @@
 package dev.dogbreeds.neoforge;
 
 import dev.dogbreeds.core.DogInventoryAccess;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +38,20 @@ final class BringItMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return dog.stillValid(player);
+    }
+
+    /**
+     * The client has already swapped its off hand into a spare slot when the server refuses. The menu's resync covers
+     * its own slots only, and the off hand is none of them, so the client would keep drawing it empty. The game's
+     * own way to send one player slot is Inventory.createInventoryUpdatePacket, as placeItemBackInInventory does.
+     */
+    @Override
+    public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
+        super.clicked(slotIndex, button, input, player);
+        if (input == ContainerInput.SWAP && button == Inventory.SLOT_OFFHAND && DogInventoryAccess.isSpareSlot(slotIndex)
+                && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.connection.send(player.getInventory().createInventoryUpdatePacket(Inventory.SLOT_OFFHAND));
+        }
     }
 
     /** A shift click takes an item out of the screen. It never puts one in. */

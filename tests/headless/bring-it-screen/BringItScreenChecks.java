@@ -16,6 +16,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.HashedStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
@@ -114,6 +116,14 @@ abstract class BringItScreenChecks {
 
     abstract void check(boolean passed, String property);
 
+    /**
+     * Whether the off-hand checks apply here. Paper's click goes through the game's menu and a cancelled click event,
+     * which the playtest found right; this fixture has not read what Paper sends, so it does not assert it.
+     */
+    boolean checksOffHandResend() {
+        return true;
+    }
+
     /** The platform calls this from its own event for a dropped item, where other mods' code runs as well. */
     final void itemDropped(BlockPos at) {
         for (Visit visit : visits) {
@@ -206,6 +216,10 @@ abstract class BringItScreenChecks {
             player.getInventory().setItem(OFF_HAND, new ItemStack(SPARE_ITEM, SPARE_COUNT));
             ways.click(slot, OFF_HAND, ContainerInput.SWAP);
         });
+        if (checksOffHandResend()) {
+            offHandIsSentAgainAfterARefusedSwap();
+            offHandIsLeftAloneAfterAnAllowedSwap();
+        }
         spareSlotsRefuse("a double click that collects", slot -> {
             player.getInventory().setItem(0, new ItemStack(SPARE_ITEM, SPARE_COUNT - 1));
             ways.carry(new ItemStack(SPARE_ITEM));
@@ -221,6 +235,36 @@ abstract class BringItScreenChecks {
 
         dogSlots();
         ways.clear();
+    }
+
+    /**
+     * The client swaps in advance and the server refuses, and the off hand is no slot of this menu, so the menu's own
+     * resync leaves the client's off hand drawn empty. The server has to send the off hand again.
+     */
+    private void offHandIsSentAgainAfterARefusedSwap() {
+        boolean sent = true;
+        for (int slot = FIRST_SPARE; slot <= LAST_SPARE; slot++) {
+            ways.clear();
+            ways.player.getInventory().setItem(OFF_HAND, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.offHandPackets();
+            ways.click(slot, OFF_HAND, ContainerInput.SWAP);
+            var packets = ways.offHandPackets();
+            sent &= !packets.isEmpty() && ItemStack.matches(packets.getLast(), new ItemStack(SPARE_ITEM, SPARE_COUNT));
+        }
+        check(sent, platform + " a refused off-hand key sends the player's off hand to the client again");
+    }
+
+    /** The client's own swap was right, so nothing is resent. */
+    private void offHandIsLeftAloneAfterAnAllowedSwap() {
+        boolean quiet = true;
+        for (int slot = 0; slot < FIRST_SPARE; slot++) {
+            ways.clear();
+            ways.player.getInventory().setItem(OFF_HAND, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.offHandPackets();
+            ways.click(slot, OFF_HAND, ContainerInput.SWAP);
+            quiet &= ways.inSlot(slot) == SPARE_COUNT && ways.offHandPackets().isEmpty();
+        }
+        check(quiet, platform + " an allowed off-hand key sends no off hand to the client");
     }
 
     /** The same ways again on the dog's two slots: a click or drag that does nothing at all must not pass as a refusal. */
@@ -484,6 +528,7 @@ abstract class BringItScreenChecks {
         private final int chunk;
         private final BlockPos place;
         private final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        private EmbeddedChannel channel;
         private final ServerPlayer player;
         private final Wolf dog;
         private boolean left;
@@ -506,7 +551,7 @@ abstract class BringItScreenChecks {
             var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
             var joining = new ServerPlayer(world.getServer(), world, cookie.gameProfile(), cookie.clientInformation());
             joining.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, 0, 0);
-            new EmbeddedChannel(connection);
+            channel = new EmbeddedChannel(connection);
             configure(connection, cookie);
             world.getServer().getPlayerList().placeNewPlayer(connection, joining, cookie);
             joining.setGameMode(GameType.SURVIVAL);
@@ -538,6 +583,25 @@ abstract class BringItScreenChecks {
         private boolean screenIsOpen() {
             var now = playerNow();
             return now.containerMenu != now.inventoryMenu && now.containerMenu.getType() == MenuType.HOPPER;
+        }
+
+        /** What the server sent for the off hand since the last call, in order, bundles opened. */
+        private List<ItemStack> offHandPackets() {
+            var contents = new ArrayList<ItemStack>();
+            for (Object sent; (sent = channel.readOutbound()) != null; ) {
+                if (sent instanceof ClientboundBundlePacket bundle) {
+                    bundle.subPackets().forEach(packet -> addOffHand(packet, contents));
+                } else {
+                    addOffHand(sent, contents);
+                }
+            }
+            return contents;
+        }
+
+        private static void addOffHand(Object packet, List<ItemStack> contents) {
+            if (packet instanceof ClientboundSetPlayerInventoryPacket update && update.slot() == OFF_HAND) {
+                contents.add(update.contents());
+            }
         }
 
         private void click(int slot, int button, ContainerInput input) {
