@@ -112,7 +112,7 @@ final class PaperDogInventory implements Listener {
         }
         int raw = event.getRawSlot();
         if (!canUse(menu, event.getWhoClicked())
-                || DogInventoryAccess.isSpareSlot(raw)
+                || (raw >= 0 && raw < menu.getInventory().getSize() && !DogInventoryAccess.isDogSlot(raw))
                 || (event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY && !DogInventoryAccess.isDogSlot(raw))
                 || event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
             event.setCancelled(true);
@@ -126,8 +126,8 @@ final class PaperDogInventory implements Listener {
         if (!(event.getInventory().getHolder() instanceof DogMenu menu)) {
             return;
         }
-        if (!canUse(menu, event.getWhoClicked())
-                || event.getRawSlots().stream().anyMatch(DogInventoryAccess::isSpareSlot)) {
+        if (!canUse(menu, event.getWhoClicked()) || event.getRawSlots().stream()
+                .anyMatch(slot -> slot < menu.getInventory().getSize() && !DogInventoryAccess.isDogSlot(slot))) {
             event.setCancelled(true);
             return;
         }
@@ -136,11 +136,8 @@ final class PaperDogInventory implements Listener {
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (!(event.getInventory().getHolder() instanceof DogMenu menu)) {
-            return;
-        }
-        menu.returnSpares(event.getPlayer());
-        if (openMenus.get(menu.wolf.getUniqueId()) == menu) {
+        if (event.getInventory().getHolder() instanceof DogMenu menu
+                && openMenus.get(menu.wolf.getUniqueId()) == menu) {
             menu.closing = true;
         }
     }
@@ -351,31 +348,8 @@ final class PaperDogInventory implements Listener {
             return items;
         }
 
-        /** Nothing should be in the spare slots. If something is, it goes back to the player who closes the screen. */
-        private void returnSpares(HumanEntity player) {
-            for (int slot = DogInventoryAccess.SLOTS; slot < inventory.getSize(); slot++) {
-                ItemStack item = inventory.getItem(slot);
-                if (item == null || item.isEmpty()) {
-                    continue;
-                }
-                ItemStack returned = item.clone();
-                inventory.clear(slot);
-                giveBack(player, returned);
-            }
-        }
-
-        private static void giveBack(HumanEntity player, ItemStack item) {
-            // A dying player's drops are already counted, and the server empties the inventory next.
-            var leftOver = player.isDead() ? List.of(item) : player.getInventory().addItem(item).values();
-            leftOver.forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
-        }
-
         private void closeViewers() {
-            for (HumanEntity viewer : List.copyOf(inventory.getViewers())) {
-                // While the plugin is being disabled, its listener no longer hears the close event.
-                returnSpares(viewer);
-                viewer.closeInventory();
-            }
+            List.copyOf(inventory.getViewers()).forEach(HumanEntity::closeInventory);
         }
     }
 }
