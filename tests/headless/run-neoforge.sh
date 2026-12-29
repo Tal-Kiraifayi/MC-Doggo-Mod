@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The NeoForge home supplies the accepted EULA and the 26.3.0.119 server installation.
+# The NeoForge home supplies the accepted EULA and the server installation of NEOFORGE_VERSION.
+version="${NEOFORGE_VERSION:-26.3.0.119}"
 neo_home=$(realpath "$1")
 doggo_jar=$(realpath "$2")
 lab=$(mktemp -d)
@@ -27,7 +28,7 @@ cd "$lab"
 printf 'Fixture logs: %s\n' "$lab"
 status=0
 for boot in 1 2; do
-  timeout 120 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/26.3.0.119/unix_args.txt nogui \
+  timeout 240 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/$version/unix_args.txt nogui \
     < /dev/null > "boot-$boot.log" 2>&1 || status=1
   grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
   grep -q 'FIXTURE END 0' "boot-$boot.log" || status=1

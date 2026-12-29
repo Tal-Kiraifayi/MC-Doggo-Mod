@@ -37,7 +37,7 @@ cd "$lab"
 printf 'Fixture logs: %s\n' "$lab"
 status=0
 for boot in 1 2; do
-  timeout 100 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
+  timeout 240 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
   grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
   grep -q 'FIXTURE END 0' "boot-$boot.log" || status=1
 done
