@@ -7,11 +7,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.CommonListenerCookie;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
@@ -41,6 +43,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
     private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private final ArrayList<String> failed = new ArrayList<>();
+    private final WaitingSteps steps = new WaitingSteps();
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -60,11 +63,21 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
                 } else {
                     testCases();
                 }
+                steps.then(() -> true, this::stop);
             } catch (Exception failure) {
                 fail("fixture", failure.toString());
                 stop();
             }
         });
+        getServer().getScheduler().runTaskTimer(this, task -> {
+            try {
+                steps.tick();
+            } catch (Exception failure) {
+                task.cancel();
+                fail("fixture", failure.toString());
+                stop();
+            }
+        }, 2, 1);
     }
 
     @SuppressWarnings("unchecked")
@@ -87,11 +100,6 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     }
 
     private void testCases() throws Exception {
-        var screen = new ScreenChecks(((CraftWorld) world).getHandle());
-        screen.prepare();
-        later(40, screen::run);
-        later(90, screen::settled);
-
         Wolf openDeath = spawn(160, item("open death", 3));
         active(openDeath).setItem(0, item("last click open death", 5));
         openDeath.setHealth(0);
@@ -136,11 +144,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         int cz = unload.getLocation().getBlockZ() >> 4;
         // Trigger a real chunk unload. Later read the entity from its reloaded chunk.
         world.unloadChunkRequest(cx, cz);
-        later(50, () -> {
+        steps.then(() -> Bukkit.getEntity(unloadedId) == null, () -> {
             check(Bukkit.getEntity(unloadedId) == null, "Paper chunk unloaded");
             world.setChunkForceLoaded(cx, cz, true);
         });
-        later(75, () -> {
+        steps.then(() -> Bukkit.getEntity(unloadedId) != null, () -> {
             var reloaded = (Wolf) Bukkit.getEntity(unloadedId);
             check(reloaded != null && stored(reloaded, item("unload after", 10)), "Paper chunk unload with menu open");
         });
@@ -149,7 +157,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         active(restart).setItem(0, item("restart after", 11));
         world.setChunkForceLoaded(18, 0, true);
         Files.writeString(Path.of("fixture-phase"), restart.getUniqueId().toString());
-        later(95, () -> {
+        var dead = List.of(openDeath, closeDeath, removed, intercepted, broken, transferred);
+        steps.then(() -> dead.stream().allMatch(wolf -> Bukkit.getEntity(wolf.getUniqueId()) == null), () -> {
             drops(openDeath, item("last click open death", 5), "Paper death with menu open and mob drops off");
             drops(closeDeath, item("same tick close", 6), "Paper close and death in one tick");
             drops(removed, item("last tick remove", 7), "Paper removal with final menu mutation");
@@ -159,8 +168,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
                     "Paper cancelled death keeps items");
             check(diskBackup(broken, STORAGE), "Paper unreadable native bytes survive death");
             check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
-            stop();
         });
+        screenChecks().addTo(steps);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -181,11 +190,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private void verifyRestart() throws Exception {
         UUID id = UUID.fromString(Files.readString(Path.of("fixture-phase")));
         world.setChunkForceLoaded(18, 0, true);
-        later(35, () -> {
+        steps.then(() -> Bukkit.getEntity(id) != null, () -> {
             Wolf wolf = (Wolf) Bukkit.getEntity(id);
             check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
-            stop();
         });
+        screenChecks().addAfterRestartTo(steps);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -212,6 +221,12 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         world.getChunkAt(location).load();
         if (x != 1024) {
             world.setChunkForceLoaded(x >> 4, 0, true);
+            // The drops stay where the checks look for them.
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    world.getBlockAt(x + dx, 99, dz).setType(Material.STONE);
+                }
+            }
         }
         return world.spawn(location, Wolf.class, wolf -> {
             wolf.setAI(false);
@@ -273,6 +288,10 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         return actual.getAmount() == expected.getAmount() && actual.isSimilar(expected);
     }
 
+    private ScreenChecks screenChecks() {
+        return new ScreenChecks(((CraftWorld) world).getHandle());
+    }
+
     private final class ScreenChecks extends BringItScreenChecks {
         private ScreenChecks(ServerLevel world) {
             super(world, "Paper");
@@ -291,23 +310,12 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         }
 
         @Override
-        void configure(Connection connection) {}
+        void configure(Connection connection, CommonListenerCookie cookie) {}
 
         @Override
         void check(boolean passed, String property) {
             BringItPaperFixture.this.check(passed, property);
         }
-    }
-
-    private void later(int delay, Runnable test) {
-        getServer().getScheduler().runTaskLater(this, () -> {
-            try {
-                test.run();
-            } catch (Throwable failure) {
-                // The scheduler only logs it, and the checks that never ran would count as no failure.
-                fail("fixture", failure.toString());
-            }
-        }, delay);
     }
 
     private void check(boolean passed, String property) {

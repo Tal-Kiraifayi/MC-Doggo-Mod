@@ -9,10 +9,13 @@ lab=$(mktemp -d)
 java_bin="${JAVA_HOME:?Set JAVA_HOME to Java 25}/bin"
 fixture=$(cd "$(dirname "$0")/neoforge" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
+check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
+# How many checks the fixture reports in each boot. A new check raises the number.
+checks=(49 2)
 mkdir -p "$lab/classes" "$lab/mods"
 classpath=$(find "$neo_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$doggo_jar:$classpath" -d "$lab/classes" "$fixture/BringItNeoForgeFixture.java" \
-  "$screen/BringItScreenChecks.java"
+  "$screen"/*.java
 "$java_bin/jar" cf "$lab/mods/fixture.jar" -C "$lab/classes" . -C "$fixture" META-INF
 cp "$doggo_jar" "$lab/mods/"
 cp "$neo_home/eula.txt" "$lab/"
@@ -30,7 +33,6 @@ status=0
 for boot in 1 2; do
   timeout 240 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/$version/unix_args.txt nogui \
     < /dev/null > "boot-$boot.log" 2>&1 || status=1
-  grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "boot-$boot.log" || status=1
-  grep -q 'FIXTURE END 0' "boot-$boot.log" || status=1
+  bash "$check_log" "boot-$boot.log" "${checks[boot - 1]}" || status=1
 done
 exit "$status"

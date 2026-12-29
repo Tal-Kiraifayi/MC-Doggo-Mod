@@ -1,6 +1,7 @@
 package doggofixture;
 
 import dev.dogbreeds.transfer.NativeDogTransfer;
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +19,8 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityTypes;
@@ -46,7 +50,7 @@ public final class BringItNeoForgeFixture {
     private ServerLevel world;
     private Supplier<AttachmentType<List<ItemStack>>> storage;
     private Supplier<AttachmentType<String>> savedProfile;
-    private BringItScreenChecks screen;
+    private final WaitingSteps steps = new WaitingSteps();
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -58,9 +62,7 @@ public final class BringItNeoForgeFixture {
     private Wolf broken;
     private UUID unloaded;
     private UUID restart;
-    private int ticks;
     private int failures;
-    private boolean secondBoot;
     private Path phase;
 
     public BringItNeoForgeFixture() {
@@ -97,11 +99,18 @@ public final class BringItNeoForgeFixture {
             } catch (NoSuchMethodException ignored) {
                 // The original implementation constructs a container without checking the backup.
             }
-            secondBoot = Files.exists(phase);
-            if (secondBoot) {
+            if (Files.exists(phase)) {
                 restart = UUID.fromString(Files.readString(phase));
                 force(18, true);
+                steps.then(() -> world.getEntity(restart) != null, this::restarted);
+                new ScreenChecks(world).addAfterRestartTo(steps);
+            } else {
+                steps.then(() -> true, this::seed)
+                        .then(() -> world.getEntity(unloaded) == null, this::unloaded)
+                        .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
+                new ScreenChecks(world).addTo(steps);
             }
+            steps.then(() -> true, this::finish);
         } catch (Exception failure) {
             check(false, "fixture initialization " + failure);
             finish();
@@ -109,53 +118,44 @@ public final class BringItNeoForgeFixture {
     }
 
     private void tick(ServerTickEvent.Post event) {
-        if (world == null) {
-            return;
-        }
-        ticks++;
         try {
-            if (secondBoot) {
-                if (ticks == 40) {
-                    check(world.getEntity(restart) instanceof Wolf wolf && stored(wolf, item("restart", 11)),
-                            "NeoForge restart with menu open at stop");
-                    finish();
-                }
-                return;
-            }
-            if (ticks == 1) {
-                seed();
-                screen = new ScreenChecks(world);
-                screen.prepare();
-            } else if (ticks == 60) {
-                screen.run();
-            } else if (ticks == 110) {
-                screen.settled();
-            } else if (ticks == 160) {
-                check(world.getEntity(unloaded) == null, "NeoForge chunk unloaded");
-                force(64, true);
-            } else if (ticks == 280) {
-                check(world.getEntity(unloaded) instanceof Wolf wolf && stored(wolf, item("unload after", 10)),
-                        "NeoForge chunk unload with menu open");
-                drops(openDeath, item("open death", 5), "NeoForge death with menu open and mob drops off");
-                drops(closeDeath, item("same tick close", 6), "NeoForge close and death in one tick");
-                drops(intercepted, item("cleared list", 8), "NeoForge later listener clears drop list");
-                check(cancelled.isAlive() && stored(cancelled, item("cancelled", 9)) && dropsNear(cancelled).isEmpty(),
-                        "NeoForge cancelled death keeps items");
-                Path folder = event.getServer().getWorldPath(LevelResource.ROOT);
-                try (var files = Files.walk(folder)) {
-                    var archive = files.filter(Files::isRegularFile)
-                            .filter(path -> path.getFileName().toString().contains(broken.getUUID().toString()))
-                            .findFirst();
-                    byte[] bytes = archive.isEmpty() ? null : NbtIo.readCompressed(archive.orElseThrow(),
-                            NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("BukkitValues")
-                            .getByteArray("mcdoggomod:bring_it").orElse(null);
-                    check(java.util.Arrays.equals(bytes, BAD), "NeoForge unreadable Paper bytes survive death");
-                }
-                finish();
-            }
+            steps.tick();
         } catch (Exception failure) {
             check(false, "fixture " + failure);
             finish();
+        }
+    }
+
+    private void restarted() {
+        check(world.getEntity(restart) instanceof Wolf wolf && stored(wolf, item("restart", 11)),
+                "NeoForge restart with menu open at stop");
+    }
+
+    private void unloaded() {
+        check(world.getEntity(unloaded) == null, "NeoForge chunk unloaded");
+        force(64, true);
+    }
+
+    private boolean theDeadAreGone() {
+        return Stream.of(openDeath, closeDeath, intercepted, broken).allMatch(Wolf::isRemoved);
+    }
+
+    private void settled() throws IOException {
+        check(world.getEntity(unloaded) instanceof Wolf wolf && stored(wolf, item("unload after", 10)),
+                "NeoForge chunk unload with menu open");
+        drops(openDeath, item("open death", 5), "NeoForge death with menu open and mob drops off");
+        drops(closeDeath, item("same tick close", 6), "NeoForge close and death in one tick");
+        drops(intercepted, item("cleared list", 8), "NeoForge later listener clears drop list");
+        check(cancelled.isAlive() && stored(cancelled, item("cancelled", 9)) && dropsNear(cancelled).isEmpty(),
+                "NeoForge cancelled death keeps items");
+        try (var files = Files.walk(world.getServer().getWorldPath(LevelResource.ROOT))) {
+            var archive = files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().contains(broken.getUUID().toString()))
+                    .findFirst();
+            byte[] bytes = archive.isEmpty() ? null : NbtIo.readCompressed(archive.orElseThrow(),
+                    NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("BukkitValues")
+                    .getByteArray("mcdoggomod:bring_it").orElse(null);
+            check(java.util.Arrays.equals(bytes, BAD), "NeoForge unreadable Paper bytes survive death");
         }
     }
 
@@ -306,9 +306,13 @@ public final class BringItNeoForgeFixture {
                     .mapToInt(ItemStack::getCount).sum() : 0;
         }
 
+        /** A client without NeoForge, which the server allows: this is what its login calls for one (DOG-D-6). */
         @Override
-        void configure(Connection connection) {
-            NetworkRegistry.configureMockConnection(connection);
+        void configure(Connection connection, CommonListenerCookie cookie) {
+            var login = new ServerConfigurationPacketListenerImpl(world.getServer(), connection, cookie);
+            if (!NetworkRegistry.initializeOtherConnection(login)) {
+                throw new IllegalStateException("The server refuses a client without NeoForge");
+            }
         }
 
         @Override
