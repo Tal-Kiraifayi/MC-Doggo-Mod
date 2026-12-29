@@ -5,7 +5,7 @@ MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
 <!-- verified-versions -->
-**Verified on** · pending for Minecraft 26.3, Paper build 273, NeoForge 26.3.0.119, Java 25 (Paper playtest passed, NeoForge playtest passed)
+**Verified on** · Minecraft 26.3, Paper build 273, NeoForge 26.3.0.119, Java 25 (2026-12-29)
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.

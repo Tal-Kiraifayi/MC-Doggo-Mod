@@ -13,7 +13,7 @@
         "moddev": "2.0.148"
       },
       "java": 25,
-      "verifiedOn": null,
+      "verifiedOn": "2026-12-29",
       "proof": {
         "ci": {
           "result": "passed",

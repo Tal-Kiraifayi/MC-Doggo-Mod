@@ -43,13 +43,15 @@ The local server ran in offline mode. The wolves were summoned, then tamed with 
 
 ## v0.4.0 playtest
 
-**An AI agent (Claude) played this build through screenshots and synthetic keyboard and mouse input, on the owner's word. No person looked at the screen.** Paper and NeoForge both passed the owner's list ([playtest.md](playtest.md)), after two defects were found, fixed and replayed. The agent played three runs on 2026-12-29, all on one machine with one account, in a local test world with wolves made by `/summon`.
+**An AI agent (Claude) played this build through screenshots and synthetic keyboard and mouse input, on the owner's word. No person looked at the screen.** Paper and NeoForge both passed the owner's list ([playtest.md](playtest.md)), after two defects were found, fixed and replayed, and a fourth run on the final commit covered a server restart and naturally spawned wolves. The agent played four runs on 2026-12-29, all on one machine with one account, in local test worlds (wolves by `/summon` in runs 1 to 3, spawned by the game in run 4).
 
 | Run | Commit | CI run | Paper JAR SHA-256 | NeoForge JAR SHA-256 |
 | --- | --- | --- | --- | --- |
 | 1: both owner sittings | `7112e50` | [52081407020](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/52081407020) | `138a76d5a7373fb17b6cb2deb5436369ac269fb5ebeaa56b5d08ee3740ddd3c1` | `806be65136c12216241b156426cee8672a90efaa4e75882fd01cd9ff81ce3ac4` |
 | 2: Bring It screen after PR 74 | `193571f` | [52589209245](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/52589209245) | `265f361098074b712f9cdf880c5476c2f1f962507809ad6259833323eb86298b` | `6dc0de22d3c3bc349c69f0abb6276f6459f88a68cd0000e0dc86d51d9d299820` |
 | 3: off hand after PR 75 (final commit) | `bf648ab` | [52595341078](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/52595341078) | `265f361098074b712f9cdf880c5476c2f1f962507809ad6259833323eb86298b` (same file as run 2: PR 75 changed no Paper code) | `bfd11e0b800fa2c718383fb2a48c42fe220d903bf05f8036454f8342f6ba0ab2` |
+
+| 4: restart, and wolves that spawned by themselves | `bf648ab` | [52595341078](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/52595341078) | `265f361098074b712f9cdf880c5476c2f1f962507809ad6259833323eb86298b` | `bfd11e0b800fa2c718383fb2a48c42fe220d903bf05f8036454f8342f6ba0ab2` |
 
 All runs: Paper 26.3 build 273, NeoForge 26.3.0.119, Java 25. Full commit IDs (`7112e50eaa2ab7c88693c5c9308b39087c67147f`, `193571fae3e72ef515bd0ba327faec0ae355a36a`, `bf648abf9cbeecee1cb7184ec7704ab8f07c2af9`).
 
@@ -59,7 +61,8 @@ All runs: Paper 26.3 build 273, NeoForge 26.3.0.119, Java 25. Full commit IDs (`
 | --- | --- | --- |
 | Taming | passed | A wolf tamed without the mod and then loaded with it got `Dog breed Husky (Companion) · Origin: Tamed before Doggo` on the action bar, about 160 blocks before reaching it; nothing showed while far away. A new tame showed `Dog breed Shetland Sheepdog (Working)` without an origin, and its coat stayed the same. |
 | Puppy birth | passed | Two adults fed raw beef, two litters, each puppy with its own action bar message (`All American Dog (Service)`, `Border Collie (Service)`), each matching the saved profile. The breeding cooldown was reset by command before litter 2. |
-| Restart | not played as such | The server was restarted once with the JAR added (the console showed `Enabling MCDoggoMod v0.4.0`). The client left and joined again, and the Bring It items were in the same slots. A server restart with a profile string compared before and after was not played. |
+| Restart | passed (run 4) | Three dogs (two tamed adults and their puppy) were read, the server was stopped (exit code 0) and started again on the same world, and all data was read again: every field the same, including profile string, coat, owner and age (adults 5529 and 5529, puppy -23530 both times). After joining: same profile, coat and owner; the puppy still a baby. No error or mod warning in the log. Earlier: the server was also restarted once with the JAR added (`Enabling MCDoggoMod v0.4.0`), and Bring It items were in the same slots after a client rejoin. |
+| Naturally spawned wolves | passed (run 4) | Pack of three, ashen coat, in a snowy taiga in a new world; Paper's own mark `NATURAL` on both used; no summon in the log. Tamed with bones: `Dog breed Husky (Service)` and `Dog breed Dachshund (Companion)`, saved profiles match, coat unchanged. Natural breeding: puppy `Dog breed Malamute (Service)`, profile ends BORN, ashen. |
 | Bring It screen | passed | Sneak and use with an empty hand opened a five-slot hopper screen named Bring It; two items stayed in slots 1 and 2; shift-click took one out; both were there after a rejoin. Run 2 (commit 193571f) replayed slots 3 to 5, number keys, drag, double-click, close with an item on the cursor and rejoin: 5 of 5 passed, nothing lost. Run 3 (commit bf648ab) replayed the swap key, 2 of 2 passed. |
 | Message on the action bar | passed | Seen for every tame and every puppy above. |
 
@@ -69,7 +72,8 @@ All runs: Paper 26.3 build 273, NeoForge 26.3.0.119, Java 25. Full commit IDs (`
 | --- | --- | --- |
 | Taming | passed | The server listed mc_doggo_mod 0.4.0 as the only added mod. A tame showed `Dog breed Mastiff (Companion)`, coat unchanged. |
 | Puppy birth | passed | Two litters, `Dachshund (Service)` and `Labrador Retriever (Service)`, each matching the saved profile. |
-| Restart | not played as such | Left and joined again; items in slots 1 and 2. No server restart with a profile string compared. |
+| Restart | passed (run 4) | The same three-dog restart as on Paper: all fields the same, including profile string, coat, owner and age (adults 4980 and 4980, puppy -22981 both times). Only the order of entries in the game's own attribute list changed, not the values. After joining: same profile, coat and owner; puppy still a baby. No error or mod warning. Earlier: left and joined again, items in slots 1 and 2. |
+| Naturally spawned wolves | passed (run 4) | Pack of four, pale coat, in a taiga in a new world; the game's own mark `CHUNK_GENERATION` on both used; no summon in the log. Tamed with bones: `Dog breed American Eskimo Dog (Service)` and `Dog breed Great Pyrenees (Companion)`, saved profiles match, coat unchanged. Natural breeding: puppy `Dog breed Dachshund (Companion)`, profile ends BORN, pale. |
 | Bring It screen | passed after two fixes | Opening, two items, shift-click out and back and rejoin passed in run 1. Run 1 also failed (defect 1). Run 2 passed 11 of 12 rows and failed one (defect 2). Run 3 passed 6 of 6. |
 | Message on the action bar | passed | Seen for every tame and puppy above. |
 | Client without the mod | passed | A NeoForge 26.3.0.119 client with no mods joined with no missing-mods screen. A tame showed `Dog breed Bernese Mountain Dog (Companion)` in readable text; the Bring It title was readable. Optional: the launcher's own client with no loader joined and a tame showed `Dog breed Samoyed (Companion)`. |
@@ -85,7 +89,7 @@ The final commit is `bf648ab`. By `git diff`, the commits after `7112e50` change
 
 | Rows | Played on | Could later commits affect them |
 | --- | --- | --- |
-| Taming, puppy birth, action bar messages, Paper start, NeoForge start, clients without the mod (both platforms) | `7112e50` | Not by the diff. Not replayed on `bf648ab`. |
+| Taming, puppy birth, action bar messages, Paper start, NeoForge start, clients without the mod (both platforms) | `7112e50` | Not by the diff. Taming, birth, messages and restart were replayed on `bf648ab` in run 4 (natural wolves). The clients without the mod were not. |
 | Paper Bring It: opening, two items, shift-click, rejoin | `7112e50` | Paper Bring It code changed in PR 74. Run 2 (`193571f`) replayed the spare slots, shift-click, close and rejoin. Opening and the two real slots by hand were not replayed on `193571f` beyond rejoin. |
 | Paper Bring It after the last commit | `193571f` | PR 75 changed no Paper code (same JAR). |
 | NeoForge Bring It: spare slots, shift-click, number keys, drag, close, rejoin | `193571f` | PR 75 only adds a `clicked` override for the swap key over a spare slot. By the diff it cannot touch the other rows; they were not replayed on `bf648ab`. |
@@ -95,8 +99,8 @@ The final commit is `bf648ab`. By `git diff`, the commits after `7112e50` change
 
 - One account only: the check that a second account cannot open the dog's screen was not run. The rule is a core test.
 - Moving a world between Paper and NeoForge: not played.
-- A server restart with a profile string compared before and after, on either platform: not played. The owner's list leaves this to the server runs (see [playtest.md](playtest.md)).
-- Naturally spawned wolves: all wolves came from `/summon`. (Breeding was natural: raw beef.) F1 asks for natural wolves on NeoForge.
+- Runs 1 to 3 used wolves made by `/summon`; run 4 used naturally spawned ones. A wolf that appears later in terrain that already exists was not tried. In run 4, survival mode, bones, beef, weather and difficulty were set by command; taming and feeding were real clicks; no breeding cooldown was touched.
+- Restart: one clean stop (exit code 0) per platform with the player connected. A crash or a kill was not tried.
 - A dog that rolled Bring It by itself: not tried. The dogs were made with a data command on a tamed Companion wolf.
 - Flicker of the off hand between the key and the server's answer: not looked at (pictures are single moments, about 0.6 s after the key).
 - A slow connection: not tried; server and client ran on one machine.
