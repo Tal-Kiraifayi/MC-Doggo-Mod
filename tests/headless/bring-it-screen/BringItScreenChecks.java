@@ -1,0 +1,446 @@
+package doggofixture;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.IntConsumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
+import net.minecraft.network.HashedStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The Bring It screen with a player on a real server, the same on both platforms (issue #73). The player is the game's
+ * own mock from GameTestHelper: a real ServerPlayer without a network. Every step goes in as the packet a client sends.
+ *
+ * <p>Call {@link #prepare()}, then {@link #run()} once the chunks are loaded, then {@link #settled()} some ticks later.
+ */
+abstract class BringItScreenChecks {
+    private static final int FIRST_X = 400;
+    private static final int FIRST_SPARE = 2;
+    private static final int LAST_SPARE = 4;
+    private static final int SCREEN_SLOTS = 5;
+    private static final int FIRST_HOTBAR_SLOT = 32;
+    private static final int OFF_HAND = 40;
+    private static final int BESIDE_THE_SLOTS = -999;
+
+    private static final int LEFT = 0;
+    private static final int RIGHT = 1;
+    private static final int CREATIVE_DRAG = 2;
+
+    /** What the clicks try to put into a spare slot, and what lies in one when the screen closes. */
+    private static final Item SPARE_ITEM = Items.DIAMOND;
+    private static final int SPARE_COUNT = 5;
+    private static final Item CURSOR_ITEM = Items.GOLD_INGOT;
+    private static final int CURSOR_COUNT = 2;
+    private static final Item DOG_ITEM = Items.EMERALD;
+    private static final int DOG_COUNT = 3;
+
+    private final ServerLevel world;
+    private final String platform;
+    private final List<Visit> visits = new ArrayList<>();
+    private Visit ways;
+    private Visit closed;
+    private Visit fullInventory;
+    private Visit quit;
+    private Visit kicked;
+    private Visit ownerAndDogDie;
+    private Visit dogDies;
+    private Visit dogChangesHands;
+
+    BringItScreenChecks(ServerLevel world, String platform) {
+        this.world = world;
+        this.platform = platform;
+    }
+
+    /** Gives a tamed wolf a saved profile with the Bring It perk. */
+    abstract void giveBringIt(Wolf dog);
+
+    /** How many of an item the dog's saved slots hold. */
+    abstract int stored(Wolf dog, Item item);
+
+    /** Readies the mock connection where the platform needs that. */
+    abstract void configure(Connection connection);
+
+    abstract void check(boolean passed, String property);
+
+    final void prepare() {
+        ways = visit();
+        closed = visit();
+        fullInventory = visit();
+        quit = visit();
+        kicked = visit();
+        ownerAndDogDie = visit();
+        dogDies = visit();
+        dogChangesHands = visit();
+    }
+
+    private Visit visit() {
+        var visit = new Visit(FIRST_X + 16 * visits.size());
+        visits.add(visit);
+        return visit;
+    }
+
+    final void run() {
+        boolean allOpen = true;
+        for (Visit visit : visits) {
+            visit.sneakAndUseDog();
+            allOpen &= visit.screenIsOpen();
+        }
+        check(allOpen, platform + " sneak and use opens the hopper screen for the owner");
+        if (!allOpen) {
+            return;
+        }
+        waysIn();
+        waysToClose();
+    }
+
+    private void waysIn() {
+        var player = ways.player;
+        spareSlotsRefuse("a left click", slot -> {
+            ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(slot, LEFT, ContainerInput.PICKUP);
+        });
+        spareSlotsRefuse("a right click", slot -> {
+            ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(slot, RIGHT, ContainerInput.PICKUP);
+        });
+        for (int button : new int[] {LEFT, RIGHT}) {
+            String name = button == LEFT ? "left" : "right";
+            spareSlotsRefuse("a " + name + " drag that stays on one slot", slot -> {
+                ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+                ways.drag(button, slot);
+            });
+            spareSlotsRefuseTogether("a " + name + " drag over the three", () -> {
+                ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+                ways.drag(button, 2, 3, 4);
+            });
+            spareSlotsRefuseTogether("a " + name + " drag over all five", () -> {
+                ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+                ways.drag(button, 0, 1, 2, 3, 4);
+            });
+        }
+        spareSlotsRefuse("a number key", slot -> {
+            player.getInventory().setItem(0, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(slot, 0, ContainerInput.SWAP);
+        });
+        spareSlotsRefuse("the off-hand key", slot -> {
+            player.getInventory().setItem(OFF_HAND, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(slot, OFF_HAND, ContainerInput.SWAP);
+        });
+        spareSlotsRefuse("a double click that collects", slot -> {
+            player.getInventory().setItem(0, new ItemStack(SPARE_ITEM, SPARE_COUNT - 1));
+            ways.carry(new ItemStack(SPARE_ITEM));
+            ways.click(slot, LEFT, ContainerInput.PICKUP);
+            ways.click(slot, LEFT, ContainerInput.PICKUP_ALL);
+        });
+        spareSlotsRefuseTogether("a shift click in the inventory", () -> {
+            player.getInventory().setItem(0, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(FIRST_HOTBAR_SLOT, LEFT, ContainerInput.QUICK_MOVE);
+        });
+        bundle();
+        creative();
+
+        ways.clear();
+        ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+        ways.click(0, RIGHT, ContainerInput.PICKUP);
+        ways.click(1, LEFT, ContainerInput.PICKUP);
+        check(ways.inSlot(0) == 1 && ways.inSlot(1) == SPARE_COUNT - 1 && ways.player.containerMenu.getCarried().isEmpty(),
+                platform + " the dog's own two slots still take an item");
+        ways.clear();
+    }
+
+    private void bundle() {
+        boolean refused = true;
+        for (int slot = FIRST_SPARE; slot <= LAST_SPARE; slot++) {
+            ways.clear();
+            var contents = BundleContents.EMPTY.asMutable();
+            contents.tryInsert(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            var bundle = new ItemStack(Items.BUNDLE);
+            bundle.set(DataComponents.BUNDLE_CONTENTS, contents.toImmutable());
+            ways.carry(bundle);
+            ways.click(slot, RIGHT, ContainerInput.PICKUP);
+            int kept = ways.player.containerMenu.getCarried().getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
+                    .itemCopies().mapToInt(ItemStack::getCount).sum();
+            refused &= ways.sparesAreEmpty() && kept == SPARE_COUNT;
+        }
+        check(refused, platform + " spare slots refuse a right click with a filled bundle");
+    }
+
+    private void creative() {
+        ways.player.setGameMode(GameType.CREATIVE);
+        boolean refused = true;
+        for (int slot = FIRST_SPARE; slot <= LAST_SPARE; slot++) {
+            ways.clear();
+            ways.put(0, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.click(0, 2, ContainerInput.CLONE);
+            int cloned = ways.player.containerMenu.getCarried().getCount();
+            ways.click(slot, LEFT, ContainerInput.PICKUP);
+            refused &= cloned == SPARE_ITEM.getDefaultMaxStackSize() && ways.sparesAreEmpty()
+                    && ways.player.containerMenu.getCarried().getCount() == cloned && ways.inSlot(0) == SPARE_COUNT;
+        }
+        check(refused, platform + " spare slots refuse a creative clone");
+        spareSlotsRefuseTogether("a creative middle-button drag", () -> {
+            ways.carry(new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            ways.drag(CREATIVE_DRAG, 2, 3, 4);
+        });
+        ways.player.setGameMode(GameType.SURVIVAL);
+    }
+
+    private void spareSlotsRefuse(String way, IntConsumer act) {
+        boolean refused = true;
+        for (int slot = FIRST_SPARE; slot <= LAST_SPARE; slot++) {
+            refused &= refuses(act, slot);
+        }
+        check(refused, platform + " spare slots refuse " + way);
+    }
+
+    private void spareSlotsRefuseTogether(String way, Runnable act) {
+        check(refuses(ignored -> act.run(), FIRST_SPARE), platform + " spare slots refuse " + way);
+    }
+
+    private boolean refuses(IntConsumer act, int slot) {
+        ways.clear();
+        act.accept(slot);
+        return ways.sparesAreEmpty() && ways.held(SPARE_ITEM) + ways.inSlot(0) + ways.inSlot(1) == SPARE_COUNT;
+    }
+
+    private void waysToClose() {
+        var server = world.getServer();
+        visits.stream().filter(visit -> visit != ways).forEach(Visit::fillScreen);
+
+        closed.closeScreen();
+        for (int slot = 0; slot < fullInventory.player.getInventory().getNonEquipmentItems().size(); slot++) {
+            fullInventory.player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        fullInventory.closeScreen();
+
+        quit.connection.disconnect(Component.literal("quit"));
+        quit.leave();
+        kicked.player.connection.disconnect(Component.literal("kicked"));
+        kicked.leave();
+        check(server.getPlayerList().getPlayer(quit.player.getUUID()) == null
+                && server.getPlayerList().getPlayer(kicked.player.getUUID()) == null, platform + " quit and kicked players left");
+
+        // One explosion can do this: the owner's screen then closes on a dead player, whose inventory respawning discards.
+        ownerAndDogDie.player.setHealth(0);
+        ownerAndDogDie.player.die(world.damageSources().genericKill());
+        ownerAndDogDie.dog.kill(world);
+        dogDies.dog.kill(world);
+
+        dogChangesHands.dog.setOwnerReference(EntityReference.of(UUID.randomUUID()));
+        dogChangesHands.click(0, LEFT, ContainerInput.QUICK_MOVE);
+        ways.closeScreen();
+    }
+
+    final void settled() {
+        if (visits.stream().anyMatch(Visit::screenIsOpen)) {
+            check(false, platform + " every screen is closed");
+            return;
+        }
+        returned(closed, "closing the screen gives the items back", true);
+        returned(fullInventory, "closing with a full inventory drops the items at the player's feet", false);
+        neitherLostNorDoubled(quit, "quitting with the screen open");
+        neitherLostNorDoubled(kicked, "a kick with the screen open");
+        returned(ownerAndDogDie, "owner and dog dying with the screen open drops the items", false);
+        returned(dogDies, "the dog dying gives the items back", true);
+        returned(dogChangesHands, "the dog changing hands gives the items back", true);
+        check(dogChangesHands.stored(DOG_ITEM) == DOG_COUNT && dogChangesHands.held(DOG_ITEM) == 0,
+                platform + " the dog keeps its items when it changes hands");
+        visits.forEach(Visit::leave);
+    }
+
+    private void returned(Visit visit, String property, boolean toInventory) {
+        int spares = toInventory ? visit.held(SPARE_ITEM) : visit.onTheGround(SPARE_ITEM);
+        int cursor = toInventory ? visit.held(CURSOR_ITEM) : visit.onTheGround(CURSOR_ITEM);
+        check(spares == SPARE_COUNT && cursor == CURSOR_COUNT && visit.countsAreRight(), platform + " " + property);
+    }
+
+    private void neitherLostNorDoubled(Visit visit, String property) {
+        check(visit.countsAreRight(), platform + " " + property + " neither loses nor doubles an item");
+    }
+
+    /** One player with one dog, out of reach of the others. */
+    private final class Visit {
+        private final BlockPos place;
+        private final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        private final ServerPlayer player;
+        private final Wolf dog;
+        private boolean left;
+
+        private Visit(int x) {
+            place = new BlockPos(x, 100, 0);
+            world.setChunkForced(x >> 4, 0, true);
+            world.getChunk(x >> 4, 0);
+            for (BlockPos floor : BlockPos.betweenClosed(place.offset(-3, -1, -3), place.offset(3, -1, 3))) {
+                world.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+            }
+            player = join("bring_it_" + x);
+            dog = spawnDog();
+        }
+
+        private ServerPlayer join(String name) {
+            var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+            var joining = new ServerPlayer(world.getServer(), world, cookie.gameProfile(), cookie.clientInformation());
+            joining.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, 0, 0);
+            new EmbeddedChannel(connection);
+            configure(connection);
+            world.getServer().getPlayerList().placeNewPlayer(connection, joining, cookie);
+            joining.setGameMode(GameType.SURVIVAL);
+            return joining;
+        }
+
+        private Wolf spawnDog() {
+            var wolf = new Wolf(EntityTypes.WOLF, world);
+            wolf.setNoAi(true);
+            wolf.setNoGravity(true);
+            wolf.setPersistenceRequired();
+            wolf.setTame(true, false);
+            wolf.setOwner(player);
+            wolf.setPos(place.getX() + 1.5, place.getY(), place.getZ() + 0.5);
+            giveBringIt(wolf);
+            if (!world.addFreshEntity(wolf)) {
+                throw new IllegalStateException("Fixture dog failed to spawn");
+            }
+            return wolf;
+        }
+
+        private void sneakAndUseDog() {
+            player.getInventory().clearContent();
+            player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+            player.connection.handleInteract(
+                    new ServerboundInteractPacket(dog.getId(), InteractionHand.MAIN_HAND, dog.position(), true));
+        }
+
+        private boolean screenIsOpen() {
+            return player.containerMenu != player.inventoryMenu && player.containerMenu.getType() == MenuType.HOPPER;
+        }
+
+        private void click(int slot, int button, ContainerInput input) {
+            var menu = player.containerMenu;
+            player.connection.handleContainerClick(new ServerboundContainerClickPacket(menu.containerId, menu.getStateId(),
+                    (short) slot, (byte) button, input, new Int2ObjectOpenHashMap<>(), HashedStack.EMPTY));
+        }
+
+        private void drag(int type, int... slots) {
+            click(BESIDE_THE_SLOTS, AbstractContainerMenu.getQuickcraftMask(0, type), ContainerInput.QUICK_CRAFT);
+            for (int slot : slots) {
+                click(slot, AbstractContainerMenu.getQuickcraftMask(1, type), ContainerInput.QUICK_CRAFT);
+            }
+            click(BESIDE_THE_SLOTS, AbstractContainerMenu.getQuickcraftMask(2, type), ContainerInput.QUICK_CRAFT);
+        }
+
+        private void closeScreen() {
+            player.connection.handleContainerClose(new ServerboundContainerClosePacket(player.containerMenu.containerId));
+        }
+
+        private void leave() {
+            if (left) {
+                return;
+            }
+            left = true;
+            if (world.getServer().getPlayerList().getPlayer(player.getUUID()) == player) {
+                connection.disconnect(Component.literal("done"));
+                connection.handleDisconnection();
+            }
+        }
+
+        private void clear() {
+            player.getInventory().clearContent();
+            carry(ItemStack.EMPTY);
+            for (int slot = 0; slot < SCREEN_SLOTS; slot++) {
+                put(slot, ItemStack.EMPTY);
+            }
+        }
+
+        private void carry(ItemStack item) {
+            player.containerMenu.setCarried(item);
+        }
+
+        /** Past every rule, as another mod could do it. */
+        private void put(int slot, ItemStack item) {
+            player.containerMenu.getSlot(slot).set(item);
+        }
+
+        private void fillScreen() {
+            put(0, new ItemStack(DOG_ITEM, DOG_COUNT));
+            put(FIRST_SPARE + 1, new ItemStack(SPARE_ITEM, SPARE_COUNT));
+            carry(new ItemStack(CURSOR_ITEM, CURSOR_COUNT));
+        }
+
+        private int inSlot(int slot) {
+            return player.containerMenu.getSlot(slot).getItem().getCount();
+        }
+
+        private boolean sparesAreEmpty() {
+            for (int slot = FIRST_SPARE; slot <= LAST_SPARE; slot++) {
+                if (inSlot(slot) != 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** In the inventory, or in the saved file once the player has left, and on the cursor. */
+        private int held(Item item) {
+            var carried = player.containerMenu.getCarried();
+            return (left ? saved(item) : player.getInventory().countItem(item)) + (carried.is(item) ? carried.getCount() : 0);
+        }
+
+        private int saved(Item item) {
+            var file = world.getServer().getPlayerList().loadPlayerData(player.nameAndId()).orElseThrow();
+            String id = item.builtInRegistryHolder().key().identifier().toString();
+            int count = 0;
+            for (var slot : file.getListOrEmpty("Inventory")) {
+                var saved = slot.asCompound().orElseThrow();
+                count += saved.getStringOr("id", "").equals(id) ? saved.getIntOr("count", 1) : 0;
+            }
+            return count;
+        }
+
+        private int stored(Item item) {
+            return BringItScreenChecks.this.stored(dog, item);
+        }
+
+        private int onTheGround(Item item) {
+            return world.getEntitiesOfClass(ItemEntity.class, new AABB(place).inflate(6, 50, 6)).stream()
+                    .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+        }
+
+        private boolean countsAreRight() {
+            return everywhere(SPARE_ITEM) == SPARE_COUNT && everywhere(CURSOR_ITEM) == CURSOR_COUNT
+                    && everywhere(DOG_ITEM) == DOG_COUNT;
+        }
+
+        private int everywhere(Item item) {
+            return held(item) + stored(item) + onTheGround(item);
+        }
+    }
+}

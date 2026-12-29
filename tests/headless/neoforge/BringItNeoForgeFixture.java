@@ -14,6 +14,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
@@ -21,6 +22,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -35,12 +37,16 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 @Mod("bring_it_fixture")
 public final class BringItNeoForgeFixture {
     private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
+    private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private ServerLevel world;
     private Supplier<AttachmentType<List<ItemStack>>> storage;
+    private Supplier<AttachmentType<String>> savedProfile;
+    private BringItScreenChecks screen;
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -74,11 +80,14 @@ public final class BringItNeoForgeFixture {
             var field = mod.getDeclaredField("DOG_INVENTORY");
             field.setAccessible(true);
             storage = (Supplier<AttachmentType<List<ItemStack>>>) field.get(null);
+            var profileField = mod.getDeclaredField("PROFILE");
+            profileField.setAccessible(true);
+            savedProfile = (Supplier<AttachmentType<String>>) profileField.get(null);
             restore = mod.getMethod("recoverPaperData", Wolf.class, CompoundTag.class);
             var type = Class.forName("dev.dogbreeds.neoforge.NeoForgeDogInventory");
             var constructor = type.getDeclaredConstructor(Supplier.class, Function.class);
             constructor.setAccessible(true);
-            Function<Wolf, String> profile = wolf -> "1|border_collie|COMPANION|border_collie|border_collie";
+            Function<Wolf, String> profile = wolf -> BRING_IT;
             listener = constructor.newInstance(storage, profile);
             container = Class.forName(type.getName() + "$DogContainer").getDeclaredConstructor(type, Wolf.class);
             container.setAccessible(true);
@@ -115,6 +124,12 @@ public final class BringItNeoForgeFixture {
             }
             if (ticks == 1) {
                 seed();
+                screen = new ScreenChecks(world);
+                screen.prepare();
+            } else if (ticks == 60) {
+                screen.run();
+            } else if (ticks == 110) {
+                screen.settled();
             } else if (ticks == 160) {
                 check(world.getEntity(unloaded) == null, "NeoForge chunk unloaded");
                 force(64, true);
@@ -152,7 +167,7 @@ public final class BringItNeoForgeFixture {
         closeDeath = spawn(176);
         var closed = active(closeDeath);
         closed.setItem(0, item("same tick close", 6));
-        // A vanilla hopper menu close delegates to Container.stopOpen, which leaves these slots in place.
+        // The container's own part of a close leaves these slots in place. BringItScreenChecks closes a real screen.
         closed.stopOpen(null);
         closeDeath.kill(world);
 
@@ -166,7 +181,7 @@ public final class BringItNeoForgeFixture {
 
         broken = spawn(240);
         var paper = new CompoundTag();
-        paper.putString("mcdoggomod:profile", "1|border_collie|COMPANION|border_collie|border_collie");
+        paper.putString("mcdoggomod:profile", BRING_IT);
         paper.putByteArray("mcdoggomod:bring_it", BAD);
         restore.invoke(null, broken, paper);
         var menu = active(broken);
@@ -272,6 +287,33 @@ public final class BringItNeoForgeFixture {
         System.out.println("FIXTURE " + (passed ? "PASS " : "FAIL ") + property);
         if (!passed) {
             failures++;
+        }
+    }
+
+    private final class ScreenChecks extends BringItScreenChecks {
+        private ScreenChecks(ServerLevel world) {
+            super(world, "NeoForge");
+        }
+
+        @Override
+        void giveBringIt(Wolf dog) {
+            dog.setData(savedProfile, BRING_IT);
+        }
+
+        @Override
+        int stored(Wolf dog, Item item) {
+            return dog.hasData(storage) ? dog.getData(storage).stream().filter(stack -> stack.is(item))
+                    .mapToInt(ItemStack::getCount).sum() : 0;
+        }
+
+        @Override
+        void configure(Connection connection) {
+            NetworkRegistry.configureMockConnection(connection);
+        }
+
+        @Override
+        void check(boolean passed, String property) {
+            BringItNeoForgeFixture.this.check(passed, property);
         }
     }
 

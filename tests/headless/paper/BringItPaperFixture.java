@@ -6,15 +6,20 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.minecraft.network.Connection;
+import net.minecraft.server.level.ServerLevel;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
@@ -34,6 +39,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private static final NamespacedKey RECORD = new NamespacedKey("mcdoggomod", "neo_transfer_record");
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
     private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
+    private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private final ArrayList<String> failed = new ArrayList<>();
     private Object inventoryListener;
     private Map<UUID, Object> menus;
@@ -81,6 +87,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     }
 
     private void testCases() throws Exception {
+        var screen = new ScreenChecks(((CraftWorld) world).getHandle());
+        screen.prepare();
+        later(40, screen::run);
+        later(90, screen::settled);
+
         Wolf openDeath = spawn(160, item("open death", 3));
         active(openDeath).setItem(0, item("last click open death", 5));
         openDeath.setHealth(0);
@@ -207,8 +218,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             wolf.setGravity(false);
             wolf.setTamed(true);
             wolf.setPersistent(true);
-            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING,
-                    "1|border_collie|COMPANION|border_collie|border_collie");
+            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
             if (stack != null) {
                 wolf.getPersistentDataContainer().set(STORAGE, PersistentDataType.BYTE_ARRAY,
                         ItemStack.serializeItemsAsBytes(new ItemStack[]{stack, secondSlot()}));
@@ -263,8 +273,41 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         return actual.getAmount() == expected.getAmount() && actual.isSimilar(expected);
     }
 
+    private final class ScreenChecks extends BringItScreenChecks {
+        private ScreenChecks(ServerLevel world) {
+            super(world, "Paper");
+        }
+
+        @Override
+        void giveBringIt(net.minecraft.world.entity.animal.wolf.Wolf dog) {
+            dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
+        }
+
+        @Override
+        int stored(net.minecraft.world.entity.animal.wolf.Wolf dog, net.minecraft.world.item.Item item) {
+            byte[] bytes = dog.getBukkitEntity().getPersistentDataContainer().get(STORAGE, PersistentDataType.BYTE_ARRAY);
+            return bytes == null ? 0 : Arrays.stream(ItemStack.deserializeItemsFromBytes(bytes)).map(CraftItemStack::asNMSCopy)
+                    .filter(stack -> stack.is(item)).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        }
+
+        @Override
+        void configure(Connection connection) {}
+
+        @Override
+        void check(boolean passed, String property) {
+            BringItPaperFixture.this.check(passed, property);
+        }
+    }
+
     private void later(int delay, Runnable test) {
-        getServer().getScheduler().runTaskLater(this, test, delay);
+        getServer().getScheduler().runTaskLater(this, () -> {
+            try {
+                test.run();
+            } catch (Throwable failure) {
+                // The scheduler only logs it, and the checks that never ran would count as no failure.
+                fail("fixture", failure.toString());
+            }
+        }, delay);
     }
 
     private void check(boolean passed, String property) {
