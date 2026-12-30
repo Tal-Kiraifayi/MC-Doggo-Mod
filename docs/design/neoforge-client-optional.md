@@ -1,8 +1,8 @@
 # Players without the mod on a NeoForge server
 
-- **Status:** Proposed. Nothing is built.
+- **Status:** Proposed. The mod needed no change; the check of section 2, point 3, is built. A person's on-screen pass is open.
 - **Answers:** issue [#26](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/26), owner decision DOG-D-6, 2026-12-08: “Yes, let them join (Recommended)” ([ADR 0012](../decisions/0012-dog-tag-and-player-tiers.md)).
-- **How far this is known:** read in the source of the mod and of NeoForge 26.3.0.119, the version the build uses. No client has joined yet. The on-screen pass (DOG-D-13) decides.
+- **How far this is known:** read in the source of the mod and of NeoForge 26.3.0.119, the version the build uses. On 2026-12-29 an AI agent joined with both kinds of client, on commit `7112e50` ([v0.4.0 playtest](../playtest-results.md#v040-playtest)). No person has tried it. The on-screen pass (DOG-D-13) decides.
 
 ## 1. Finding
 
@@ -28,14 +28,15 @@ The Bring It screen is the game's hopper menu, and the messages above the hotbar
 ## 2. What to do
 
 1. **Join first, on `main` as it is** (section 3). This is the whole of the issue if it passes. If a client is refused, the server log names the reason, and that reason is the work.
-2. **Say it in `docs/playtest.md`, for the build that was tested.** The page is written for the v0.3.0 prerelease and tells NeoForge players to use the same jar on the client. That stays as it is: a pass on `main` says nothing about v0.3.0. A section of its own names the tested commit and what was seen there without the jar: joining, the breed and role message at a new tame, and the Bring It screen. The server tier of ADR 0012 holds more (behavior and perks); most of that is not built yet, so the page does not promise it.
-3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served. The check sees registered entries and payloads only. A mixin that adds synced entity data, a translated text (which such a player would see as a raw key) or a data pack in the jar is for the review and the pass to catch.
+2. **Say it in `docs/playtest.md`, for the build that was tested.** [A section of its own](../playtest.md#players-without-the-mod-on-neoforge) has the steps, and names the tested commit and what was seen there without the jar: joining, the breed and role message at a new tame, and the Bring It screen. The server tier of ADR 0012 holds more (behavior and perks); most of that is not built yet, so the page does not promise it.
+3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served. Built as `scripts/check_client_optional.py`, which CI runs. It reads the source text of both adapters for the usual ways to add these, and for synced entity data and translated text (which such a player would see as a raw key). It does not look at a running game: an entry added in another way, or a data pack in the jar, is for the review and the pass to catch.
 
 **Not in this issue: how the server knows who has the mod.** The refusal of name tags (#27) and the dog tag screen (#28) need that answer. The dog tag screen will bring its own payload, registered as optional, and the server can ask the connection whether that payload's channel was agreed (`hasChannel`). A payload made now, only as a sign, would have no user yet.
 
 Two things for whoever builds #28:
 - Do not sync an attachment to send the dog's profile. A synced attachment type becomes an entry that clients must know, and may shut out players without the mod. Send it in the optional payload.
-- Build #28 before #27. With name tags refused and no dog tag screen, nobody on NeoForge could name a dog.
+- Build #28 before #27. With name tags refused and no dog tag screen, nobody on NeoForge could name a dog. A name tag is the only way to name one today: Doggo has no command or screen for it.
+- On Paper, #28 does not help. The dog tag is on the NeoForge client only, and #27 refuses name tags to every player on Paper, so a dog there could never be named. Only a wolf named before it is tamed would have a name; a puppy never could. That is a question for the owner, and #27 is not built until it is answered.
 
 ## 3. The on-screen pass
 
@@ -58,4 +59,4 @@ Record versions, the commit, screenshots and the log lines in `docs/playtest-res
 
 ## 4. Order of work
 
-One pull request, with the check and the documents, after the pass. It goes after #61 and #63, which change the same files. The build must run where a build may run; the pass needs a server and a person at a client.
+The check and the documents come first, in one pull request. The pass follows; it needs a server and a person at a client.
