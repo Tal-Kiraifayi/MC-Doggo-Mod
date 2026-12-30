@@ -21,6 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class UnusableProfilePaperFixture extends JavaPlugin {
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
     private static final String BAD = "9|a|COMPANION|a|a";
+    private static final int NON_TEXT = 7;
     private static final String GOOD = "1|border_collie|COMPANION|border_collie|border_collie";
     /** A made-up owner. A tame state is saved only through its owner, so a tame wolf needs one to stay tame. */
     private static final UUID OWNER = UUID.fromString("00000000-0000-4000-8000-00000000d061");
@@ -50,7 +51,9 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
     private void seed() throws Exception {
         Wolf bad = spawn(0.5, BAD);
         Wolf good = spawn(2.5, GOOD);
-        Files.writeString(IDS, "bad " + bad.getUniqueId() + "\ngood " + good.getUniqueId() + "\n");
+        Wolf nonText = spawn(4.5, null);
+        nonText.getPersistentDataContainer().set(PROFILE, PersistentDataType.INTEGER, NON_TEXT);
+        Files.writeString(IDS, "bad " + bad.getUniqueId() + "\ngood " + good.getUniqueId() + "\nnontext " + nonText.getUniqueId() + "\n");
     }
 
     private Wolf spawn(double x, String profile) {
@@ -60,18 +63,22 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
             wolf.setTamed(true);
             wolf.setOwner(Bukkit.getOfflinePlayer(OWNER));
             wolf.setPersistent(true);
-            wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, profile);
+            if (profile != null) {
+                wolf.getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, profile);
+            }
         });
     }
 
     private void finishFirstStart() {
-        check(stored("bad", BAD) && stored("good", GOOD), "seeded one unusable and one usable profile");
+        check(stored("bad", BAD) && stored("good", GOOD) && storedNonText(), "seeded one unusable and one usable profile");
         stop();
     }
 
     private void verifySecondStart() {
         checkTame("bad");
         checkTame("good");
+        checkTame("nontext");
+        check(storedNonText(), "nontext wolf found with its stored value unchanged");
         check(stored("bad", BAD), "bad wolf found with its stored value unchanged");
         check(stored("good", GOOD), "good wolf found with its stored value unchanged");
         stop();
@@ -82,6 +89,13 @@ public final class UnusableProfilePaperFixture extends JavaPlugin {
         var wolf = find(name);
         return wolf != null
                 && expected.equals(wolf.getPersistentDataContainer().get(PROFILE, PersistentDataType.STRING));
+    }
+
+    /** True only when the wolf is found and the value under the profile key is still the integer written. */
+    private boolean storedNonText() {
+        var wolf = find("nontext");
+        return wolf != null && Integer.valueOf(NON_TEXT)
+                .equals(wolf.getPersistentDataContainer().get(PROFILE, PersistentDataType.INTEGER));
     }
 
     /** Doggo looks only at tame wolves, so a wolf that loads wild would hide a missing warning. */

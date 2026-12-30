@@ -27,8 +27,21 @@ public final class UnusableProfileReporter {
             DogProfileCodec.decode(storedProfile);
         } catch (IllegalArgumentException exception) {
             reported.add(wolfId);
-            warn.accept("Wolf " + wolfId + ": Unusable Doggo profile (stored value retained): "
-                    + exception.getMessage());
+            warn.accept(message(wolfId, exception.getMessage()));
         }
+    }
+
+    /**
+     * Warns through {@code warn} for a wolf whose value under the profile key is not text, so it can never
+     * decode. Same once-per-wolf rule and the same line as {@link #checkSavedProfile}; the value is not touched.
+     */
+    public void checkNonTextProfile(UUID wolfId, Consumer<String> warn) {
+        if (reported.add(wolfId)) {
+            warn.accept(message(wolfId, "Saved profile is not text"));
+        }
+    }
+
+    private static String message(UUID wolfId, String reason) {
+        return "Wolf " + wolfId + ": Unusable Doggo profile (stored value retained): " + reason;
     }
 }
