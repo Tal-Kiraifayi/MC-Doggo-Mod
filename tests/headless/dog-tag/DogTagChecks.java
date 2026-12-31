@@ -118,6 +118,8 @@ final class DogTagChecks {
     private Wolf wild;
     private Wolf shorn;
     private Wolf imported;
+    /** Its profile from the other platform can't be read. */
+    private Wolf unreadable;
     private Wolf puppy;
     private List<String> textBeforeDeath;
 
@@ -188,6 +190,7 @@ final class DogTagChecks {
         wild = spawn(wolf(6, 0));
         shorn = spawnDog(0, SECOND_ROW);
         imported = spawn(tamed(wolf(2, SECOND_ROW)));
+        unreadable = spawn(tamed(wolf(4, SECOND_ROW)));
 
         atUntagged.standBefore(untagged);
         behindTheWall.standBefore(walled);
@@ -240,6 +243,12 @@ final class DogTagChecks {
         platformPart.importTaggedDog(imported, IMPORTED_PROFILE, IMPORTED_MOMENT);
         check(wearsTag(imported) && IMPORTED_ORIGIN.equals(stranger.windowOf(imported).getLast()),
                 "the dog tag and the moment of birth move over from the other platform");
+
+        platformPart.importTaggedDog(unreadable, null, IMPORTED_MOMENT);
+        boolean cameWithTag = wearsTag(unreadable);
+        owner.use(new ItemStack(Items.SHEARS), unreadable);
+        check(cameWithTag && !saved(unreadable).toString().contains("dog_tag"),
+                "a dog tag taken off a dog with an unreadable record from the other platform is gone from that record as well");
 
         owner.use(dogTags(1), walled);
         tameAndBreed();

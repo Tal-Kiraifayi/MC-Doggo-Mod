@@ -337,7 +337,11 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         void importTaggedDog(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile, String originMoment)
                 throws Exception {
             var attachments = new CompoundTag();
-            attachments.put("mc_doggo_mod:profile", valueTag(profile));
+            if (profile == null) {
+                attachments.putInt("mc_doggo_mod:profile", 42);
+            } else {
+                attachments.put("mc_doggo_mod:profile", valueTag(profile));
+            }
             attachments.put("mc_doggo_mod:origin_moment", valueTag(originMoment));
             var tag = new CompoundTag();
             tag.putBoolean("value", true);

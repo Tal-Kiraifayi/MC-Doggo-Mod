@@ -63,6 +63,13 @@ public final class NativeDogTransfer {
                 Codec.STRING.optionalFieldOf("reason", "Unreadable saved Paper transfer record")
                         .forGetter(PaperBackup::reason)
         ).apply(instance, PaperBackup::new));
+
+        /** For a dog whose tag was taken off. A move back to Paper reads this record and would put the tag on again. */
+        public PaperBackup withoutDogTag() {
+            var rest = bukkit.copy();
+            rest.remove(PAPER_DOG_TAG);
+            return new PaperBackup(rest, reason);
+        }
     }
 
     public static SavedDog fromPaper(CompoundTag paper) {

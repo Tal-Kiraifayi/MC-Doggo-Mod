@@ -324,7 +324,11 @@ public final class BringItNeoForgeFixture {
         @Override
         void importTaggedDog(Wolf dog, String profile, String originMoment) throws Exception {
             var paper = new CompoundTag();
-            paper.putString("mcdoggomod:profile", profile);
+            if (profile == null) {
+                paper.putInt("mcdoggomod:profile", 42);
+            } else {
+                paper.putString("mcdoggomod:profile", profile);
+            }
             paper.putString("mcdoggomod:origin_moment", originMoment);
             paper.putBoolean("mcdoggomod:dog_tag", true);
             restore.invoke(null, dog, paper);

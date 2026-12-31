@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -39,7 +40,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.ItemAbilities;
@@ -56,7 +59,6 @@ final class NeoForgeDogTag {
             Identifier.fromNamespaceAndPath(DoggoMod.MOD_ID, "dog_tag"));
     /** Where Paper keeps the data of plugins on an item. */
     private static final String PAPER_ITEM_DATA = "PublicBukkitValues";
-    private static final int WINDOW_WIDTH = 300;
 
     private final Supplier<AttachmentType<Boolean>> worn;
     private final Function<Wolf, String> savedProfile;
@@ -149,6 +151,7 @@ final class NeoForgeDogTag {
             return false;
         }
         wolf.removeData(worn);
+        DoggoMod.removeDogTagFromBackup(wolf);
         shears.hurtAndBreak(1, player, hand);
         wolf.gameEvent(GameEvent.SHEAR, player);
         wolf.playSound(SoundEvents.SHEARS_SNIP);
@@ -179,7 +182,7 @@ final class NeoForgeDogTag {
 
     private Dialog window(Wolf wolf) {
         var body = DogTagText.fields(factsOf(wolf)).stream()
-                .<DialogBody>map(line -> new PlainMessage(Component.literal(line), WINDOW_WIDTH)).toList();
+                .<DialogBody>map(line -> new PlainMessage(Component.literal(line), DogTagText.WINDOW_WIDTH)).toList();
         return new NoticeDialog(new CommonDialogData(Component.literal(DogTagText.ITEM_NAME), Optional.empty(), true, true,
                 DialogAction.CLOSE, body, List.of()), NoticeDialog.DEFAULT_ACTION);
     }
@@ -228,10 +231,23 @@ final class NeoForgeDogTag {
     }
 
     private Optional<Wolf> taggedDogInView(ServerPlayer player) {
+        if (!chunksInViewAreLoaded(player)) {
+            return Optional.empty();
+        }
         var hit = ProjectileUtil.getHitResultOnViewVector(player, Wolf.class::isInstance,
                 DogTagLineTimer.LOOK_DISTANCE_BLOCKS);
         return hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof Wolf wolf && wearsTag(wolf)
                 ? Optional.of(wolf) : Optional.empty();
+    }
+
+    /** The game's ray would wait for a missing chunk, for example right after a teleport. Paper's ray stops there. */
+    private static boolean chunksInViewAreLoaded(ServerPlayer player) {
+        var eyes = player.getEyePosition();
+        var view = new AABB(eyes, eyes.add(player.getViewVector(0).scale(DogTagLineTimer.LOOK_DISTANCE_BLOCKS))).inflate(1);
+        var chunks = player.level().getChunkSource();
+        return ChunkPos.rangeClosed(ChunkPos.containing(BlockPos.containing(view.getMinPosition())),
+                        ChunkPos.containing(BlockPos.containing(view.getMaxPosition())))
+                .allMatch(chunk -> chunks.getChunkNow(chunk.x(), chunk.z()) != null);
     }
 
     private void showLine(ServerPlayer player, Wolf wolf) {

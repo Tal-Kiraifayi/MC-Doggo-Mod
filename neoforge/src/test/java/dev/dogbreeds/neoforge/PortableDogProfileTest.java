@@ -118,12 +118,23 @@ public final class PortableDogProfileTest {
         paper.putInt(NativeDogTransfer.PAPER_PROFILE, 42);
         paper.putBoolean(NativeDogTransfer.PAPER_DOG_TAG, true);
         paper.putString(NativeDogTransfer.PAPER_ORIGIN_MOMENT, MOMENT);
+        var backup = new NativeDogTransfer.PaperBackup(paper, "test");
+        checkDogTag(true, MOMENT, NativeDogTransfer.fromNeoForge(wolfWith(backup), DATA_VERSION));
+
+        // Taken off on NeoForge: the tag stays off, and the rest of the record is still there.
+        checkDogTag(false, MOMENT, NativeDogTransfer.fromNeoForge(wolfWith(backup.withoutDogTag()), DATA_VERSION));
+        if (!backup.withoutDogTag().bukkit().contains(NativeDogTransfer.PAPER_PROFILE)) {
+            throw new AssertionError("The unreadable profile is gone from the backup");
+        }
+    }
+
+    private static CompoundTag wolfWith(NativeDogTransfer.PaperBackup backup) {
         var attachments = new CompoundTag();
         attachments.put("mc_doggo_mod:paper_transfer_backup", NativeDogTransfer.PaperBackup.CODEC.codec()
-                .encodeStart(NbtOps.INSTANCE, new NativeDogTransfer.PaperBackup(paper, "test")).getOrThrow());
+                .encodeStart(NbtOps.INSTANCE, backup).getOrThrow());
         var wolf = new CompoundTag();
         wolf.put(NativeDogTransfer.NEO_DATA, attachments);
-        checkDogTag(true, MOMENT, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+        return wolf;
     }
 
     private static void checkDogTag(boolean expected, String moment, NativeDogTransfer.SavedDog dog) {

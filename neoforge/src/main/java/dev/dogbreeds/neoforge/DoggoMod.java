@@ -142,6 +142,12 @@ public final class DoggoMod {
         return wolf.hasData(UNREADABLE_PAPER_DATA) ? wolf.getData(UNREADABLE_PAPER_DATA) : null;
     }
 
+    static void removeDogTagFromBackup(Wolf wolf) {
+        if (wolf.hasData(UNREADABLE_PAPER_DATA)) {
+            wolf.setData(UNREADABLE_PAPER_DATA, wolf.getData(UNREADABLE_PAPER_DATA).withoutDogTag());
+        }
+    }
+
     public static void recoverPaperData(Wolf wolf, CompoundTag paperData) {
         if (wolf.hasData(UNREADABLE_PAPER_DATA)) {
             reportPaperTransferFailure(wolf, wolf.getData(UNREADABLE_PAPER_DATA));
