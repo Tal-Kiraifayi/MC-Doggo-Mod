@@ -146,18 +146,22 @@ Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both 
 
 ## Dog tag
 
-Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on NeoForge; on NeoForge once with a client that doesn't have the mod. You need a second player for step 4. The server checks in `tests/headless/dog-tag` cover the rules; these steps are about what a person sees.
+Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on NeoForge; on NeoForge once with a client that doesn't have the mod. You need a second player for step 5. The server checks in `tests/headless/dog-tag` cover the rules; these steps are about what a person sees.
 
 1. Put a name tag and an ink sac in a crafting grid. Expect: one “Dog Tag” that looks like a name tag, with “Use it on your own dog” under its name. Failure: no result, or a compass or a missing picture.
-2. Use it on your own dog. Expect: one dog tag is used up, the dog doesn't sit or stand up, and a line appears above the hotbar.
-3. Look at the dog from a few blocks away. Expect: `<name> · Owner: <you>` (without a name only `Owner: <you>`), then `<breed> (<role>) · <traits>`, taking turns about every 2 seconds. Each fits on the screen at your GUI scale. Look away: the line fades.
-4. Let the second player look at the dog. Expect: the same lines. Let them use a dog tag on it, and on a dog of yours without one. Expect: `Only this dog's owner can put a dog tag on it.`, and they keep the item.
-5. Use a second dog tag on your tagged dog. Expect: `This dog already wears a dog tag.`, and you keep the item.
-6. Use a named name tag of the game on the tagged dog. Expect: the dog has the name, and the first line shows it.
-7. Tame another dog and look at the tagged one at once. Expect: the breed and role message stays until it fades, then the lines come.
-8. Restart the server or reopen the world. Expect: the dog still has its name, its tag and the same breed and traits.
-9. Use a dog tag on the ground and in the air. Expect: nothing happens.
-10. On a dog you can lose: let the tagged dog die. Expect: one dog tag drops.
+2. Tame a wolf, note the place, and use the dog tag on it. Expect: one dog tag is used up, and the dog doesn't sit or stand up.
+3. Look at the dog from a few blocks away. Expect: `<breed> · Owner: <you>` above the hotbar, steady, and it fits on the screen at your GUI scale. Look away: it fades.
+4. Look at the dog, sneak, and press the swap-hands key (F) with both hands empty. Expect: a window “Dog Tag” with one line each for name, owner, breed, role, quirk and each perk level, then `Tamed: Day …` with the place you noted. The day is the one on the debug screen (F3). OK or Escape closes it. Failure: the dog sits or stands up, or Bring It opens.
+5. Let the second player do steps 3 and 4. Expect: the same. Let them use a dog tag on the dog, and on a dog of yours without one. Expect: `Only this dog's owner can put a dog tag on it.`, and they keep the item. Their shears leave the tag on.
+6. Use a second dog tag on your tagged dog. Expect: `This dog already wears a dog tag.`, and you keep the item.
+7. Use a named name tag of the game on the tagged dog. Expect: the dog has the name, and the line starts with it.
+8. Breed two dogs and put a dog tag on the puppy. Expect: `Born: …` in its window, not `Tamed`.
+9. Tame another dog and look at the tagged one at once. Expect: the breed and role message stays until it fades, then the line comes.
+10. Open the window of a dog from before this build. Expect: `Born or tamed: unknown`.
+11. Restart the server or reopen the world. Expect: the same name, tag and window text.
+12. Use shears on the tagged dog, once with wolf armor on it and once without. Expect: first the armor comes off, then the tag. The tag is a normal “Dog Tag” and works again.
+13. On a dog you can lose: note its window, then let it die, best in the Nether. Expect: one “Dog Tag Memorial” with gray text and a gray piece of metal as its picture, the same lines as the window, and `Died: …` with the place and `in the Nether`.
+14. Use the memorial on a dog, and put it in an anvil and type a name. Expect: it doesn't go on, and the anvil gives no result.
 
 | Platform, client and build | Steps passed | What was different | Result |
 |---|---|---|---|

@@ -10,7 +10,7 @@ Reading (orchestrator, not yet confirmed by the owner): requirement numbering st
 
 **Amended 2026-12-30 ([ADR 0014](decisions/0014-dog-tag-item.md)).** The server tier also has a dog tag item. A dog that wears one shows its name, owner, breed, role and traits to every player, without the mod too. Below, “dog tag” means that item; the client tier's screen (#28) needs another name. A vanilla name tag is never refused.
 
-**DOG-REQ-2. Dog tag item.** Made from a name tag and an ink sac. Only the dog's owner can put it on; a dog can wear it and have a name. It is saved beside the profile and drops when the dog dies. Rules, texts and storage: [design](design/dog-tag-item.md). Owner, 2026-12-30.
+**DOG-REQ-2. Dog tag item.** Made from a name tag and an ink sac. Only the dog's owner can put it on; a dog can wear it and have a name. A look shows a short line; a window shows name, owner, breed, role, quirk, each perk slot, and when and where the dog was born or tamed. The owner takes it off with shears. When the dog dies it drops as a memorial. It is saved beside the profile. Rules, texts and storage: [design](design/dog-tag-item.md). Owner, 2026-12-30.
 
 ## Initialize a dog
 

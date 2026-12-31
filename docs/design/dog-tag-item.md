@@ -1,74 +1,71 @@
 # The dog tag item
 
-- **Status:** Built, not run: a hypothesis until the server checks and the [manual case](../playtest.md#dog-tag) have run.
-- **Decided by:** the owner, 2026-12-30 ([ADR 0014](../decisions/0014-dog-tag-item.md)).
-- **Read in:** the source of Minecraft 26.3, NeoForge 26.3.0.119 and Paper `ver/26.3`.
+- **Status:** Hypothesis: not compiled or run ([manual case](../playtest.md#dog-tag)).
+- **Decision:** [ADR 0014](../decisions/0014-dog-tag-item.md). Read in the 26.3 sources.
 
-## 1. The item
+## 1. The items
 
-A plain recovery compass that carries Doggo's data. Nothing is registered, so players without the mod can join and see the same item.
+Both are recovery compasses, which do nothing when used, with Doggo's data. Nothing is registered, so players without the mod can join.
 
-- **Why that one:** it does nothing when used, and no vanilla recipe, brew, trade or mob takes it. (A trial key used on a vault would grant an advancement.)
-- **Looks:** `item_model` `minecraft:name_tag`, `item_name`, one `lore` line.
-- **Marker:** `custom_data`, `PublicBukkitValues`, `mcdoggomod:dog_tag` = `1b`. Paper keeps plugin data there; NeoForge writes the same place, so a world move keeps it. The item type alone never counts.
-- **Recipe:** name tag and ink sac, shapeless, in the recipe book from the first join.
-- **Not covered:** a shop plugin may see a recovery compass.
+- **Dog Tag:** looks like a name tag. Marker: `custom_data`, `PublicBukkitValues`, `mcdoggomod:dog_tag`, on both platforms. Recipe: name tag and ink sac.
+- **Dog Tag Memorial:** gray text, and the picture of an iron nugget. Without the marker it can't be put on; without the `enchantments` component the game's anvil can't rename it. Commands and plugins still can.
 
-## 2. Using it
+## 2. Rules
 
 First matching row wins (`DogTagUse`).
 
 | # | Item | Used on | Result |
 |---|---|---|---|
-| 1 | Not a dog tag | Anything | Leave to the game |
-| 2 | Dog tag | Anything but a living, tamed dog | Leave to the game |
+| 1 | Other | Anything | Leave to game |
+| 2 | Any | Not a living, tamed dog | Leave to game |
 | 3 | Dog tag | Somebody else's dog | Refuse |
-| 4 | Dog tag | Own dog without a readable breed | Refuse |
-| 5 | Dog tag | Own dog that wears one | Refuse |
-| 6 | Dog tag | Own dog | Put it on, use up one (none in creative) |
+| 4 | Dog tag | Own dog, no readable breed | Refuse |
+| 5 | Dog tag | Own tagged dog | Refuse |
+| 6 | Dog tag | Own dog | Put it on |
+| 7 | Shears | Own tagged dog; not sneaking, no lead or armor | Take it off: a blank tag drops, shears wear by one |
+| 8 | Shears | Otherwise | Leave to game |
 
-Rows 3 to 6 end the interaction, so the dog doesn't also sit or stand. One that another plugin or mod cancelled is not touched.
+A cancelled interaction is not touched. At death the memorial drops, with mob loot on or off; a cancelled death keeps the tag on.
 
-## 3. Where it is saved
+## 3. Reading
 
-A key of its own beside the profile: `mcdoggomod:dog_tag` on Paper, `mc_doggo_mod:dog_tag` on NeoForge. The profile doesn't change. No key means no tag, so old saves stay valid and nothing is rolled again. `NativeDogTransfer` carries it both ways.
+**A look** within 5 blocks shows one line above the hotbar. It overwrites what other plugins write there, but no other Doggo message. Cost, not measured: one ray per player every 10 ticks.
 
-## 4. Showing it
+**The window** is the game's own dialog: sneak and press the swap-hands key (F), both hands empty. That does nothing in the game. Sneak and use is taken: the owner opens Bring It with it, or makes the dog sit or stand.
 
-Anybody who looks at a tagged dog within 5 blocks gets a line above the hotbar. One line would be too wide, so two take turns every 2 seconds:
+**Names** lose separators, line breaks and hidden characters, so none can pose as another part, and are cut to 24 characters (window: 50).
 
-1. `Rex · Owner: Alex`
-2. `Husky (Companion) · Snow Floofer, Sonic Bark`
+## 4. Saved data
 
-- **Cost:** one ray of 5 blocks per player every 10 ticks, with or without dogs, and one message every 40 ticks while looking. Time not measured.
-- **Other Doggo messages** keep the line away while the game shows them (60 ticks).
-- **The owner's name** comes from memory, never from a file or the network.
+Two keys beside the unchanged profile: `dog_tag`, and `origin_moment` for every dog, tagged or not. `NativeDogTransfer` carries both. Without the second the tag says “unknown”.
 
-## 5. Losing it
+**Clock:** the Overworld's, in every dimension, as on the debug screen: the first day is 0, and days change at 06:00. Sleep and `/time set` move it, not saved moments, so “Died” can lie before “Born”.
 
-It drops when the dog dies, like a saddle, with mob loot on or off. A cancelled death keeps it on. An anvil name on the item is gone. Taking it off a living dog is not built (open question).
+## 5. Sentences
 
-## 6. Every sentence for players (PROPOSED)
-
-All in `DogTagText`; the recipe file repeats the first two.
+All in `DogTagText`. The first six and “Not discovered yet” are confirmed; the rest is PROPOSED.
 
 | Where | Text |
 |---|---|
-| Item name | Dog Tag |
+| Items | Dog Tag; Dog Tag Memorial |
 | Description | Use it on your own dog |
 | Row 3 | Only this dog's owner can put a dog tag on it. |
 | Row 4 | Doggo knows no breed for this dog, so it can't wear a dog tag. |
 | Row 5 | This dog already wears a dog tag. |
-| Line 1 | `<name> · Owner: <owner>`; no name: `Owner: <owner>`; owner not known: `Owner: unknown` |
-| Line 2 | `<breed> (<role>) · <quirk>, <perk>`; not readable: `Breed: unknown` |
+| Short line | `Rex · Husky · Owner: Alex`; no name: left out; `Breed: unknown`; `Owner: unknown` |
+| Window, title “Dog Tag” | `Name:` (or `none`), `Owner:`, `Breed:`, `Role:`, `Quirk:` (`unknown`) |
+| One per perk slot | `Perk Lv 1: Sonic Bark`, `Perk Lv 2: Not discovered yet`; not readable: `Perk: unknown` |
+| Origin | `Tamed: Day 12, 08:30, at 104, 64, -230`, `Born: …` or `Born or tamed: unknown` |
+| Dimension | `… in the Nether`, `… in the End`, `… in <id>` |
+| Memorial only | `Died: Day 87, 19:05, at -15, 71, 402` |
 
-## 7. Standards alignment
+## 6. Standards alignment
 
 | Element | Standard | Disposition, reason |
 |---|---|---|
-| Item, recipe | Vanilla components, shapeless recipe | Adopt |
-| Marker | Paper's persistent data container | Adopt; NeoForge adapts by writing Paper's place |
-| Rules | DMN decision table, first hit | Adopt |
+| Items, recipe, dialog, shears | Vanilla | Adopt |
+| Marker | Paper's persistent data | Adopt |
+| Rules | DMN decision table | Adopt |
 | Saving | ADR 0005 | Adopt |
-| Loss at death | Vanilla saddle | Adapt: also without mob loot, like Bring It |
+| Drop at death | Vanilla saddle | Adapt: also without mob loot |
 | Owner only | Vanilla name tag: anybody | Deviate, ADR 0014 |
