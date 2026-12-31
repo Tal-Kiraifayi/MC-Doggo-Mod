@@ -116,7 +116,7 @@ Covers DOG-TEST-4 and [requirement DOG-REQ-1](dog-system.md#requirements): a pla
 /data get entity @e[type=minecraft:wolf,limit=1,sort=nearest] UUID
 ```
 
-A name tag works on a Doggo dog as it does in the game. Refusing it ([#27](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/issues/27)) is not built, so it is not a failure.
+The game's name tag names a Doggo dog as it names any wolf, with or without the mod on the client. If it is refused, that is a failure.
 
 | Client and build | Joins | Message at a tame | Bring It screen | Same after rejoin and restart | Result |
 |---|---|---|---|---|---|
