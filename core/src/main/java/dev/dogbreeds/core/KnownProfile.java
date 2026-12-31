@@ -13,7 +13,8 @@ final class KnownProfile {
         try {
             var profile = DogProfileCodec.decode(savedProfile);
             BreedCatalog.standard().breedName(profile);
-            DogTraits.names(profile);
+            DogTraits.quirk(profile);
+            profile.role().perkTiers().forEach(tier -> DogTraits.perk(profile, tier));
             return Optional.of(profile);
         } catch (IllegalArgumentException unreadable) {
             return Optional.empty();

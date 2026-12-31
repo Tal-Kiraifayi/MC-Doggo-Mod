@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import dev.dogbreeds.core.DogInitializer;
+import dev.dogbreeds.core.DogMoment;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
 import dev.dogbreeds.core.UnusableProfileReporter;
@@ -63,11 +64,14 @@ public final class DoggoMod {
 
     private static final Supplier<AttachmentType<Boolean>> DOG_TAG = ATTACHMENTS.register(
             "dog_tag", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("value")).build());
+    private static final Supplier<AttachmentType<String>> ORIGIN_MOMENT = ATTACHMENTS.register(
+            "origin_moment", () -> AttachmentType.builder(() -> "").serialize(Codec.STRING.fieldOf("value")).build());
 
     private final DogInitializer initializer = new DogInitializer();
     private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final Queue<Assignment> pending = new ArrayDeque<>();
-    private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile);
+    private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile,
+            DoggoMod::savedOriginMoment);
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -78,8 +82,11 @@ public final class DoggoMod {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
         // Last, so that a mod that protects dogs has cancelled the interaction before a tag is used up.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onInteract);
-        NeoForge.EVENT_BUS.addListener(dogTag::onDrops);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onSwapHands);
+        // Late, as on Paper, so that a mod that clears the drops of a dog does not take the memorial along.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, dogTag::onDrops);
         NeoForge.EVENT_BUS.addListener(dogTag::onLogin);
+        NeoForge.EVENT_BUS.addListener(dogTag::onLogout);
         NeoForge.EVENT_BUS.addListener(dogTag::afterTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
@@ -89,6 +96,17 @@ public final class DoggoMod {
 
     private static String savedProfile(Wolf wolf) {
         return wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null;
+    }
+
+    private static String savedOriginMoment(Wolf wolf) {
+        return wolf.hasData(ORIGIN_MOMENT) ? wolf.getData(ORIGIN_MOMENT) : null;
+    }
+
+    /** The Overworld's clock everywhere: the Nether has none, and the End has one of its own. */
+    static DogMoment momentOf(Wolf wolf) {
+        var place = wolf.blockPosition();
+        return new DogMoment(wolf.level().getOverworldClockTime(), place.getX(), place.getY(), place.getZ(),
+                wolf.level().dimension().identifier().toString());
     }
 
     private void onLoad(EntityJoinLevelEvent event) {
@@ -152,6 +170,9 @@ public final class DoggoMod {
         if (saved.dogTag()) {
             wolf.setData(DOG_TAG, true);
         }
+        if (saved.originMoment() != null) {
+            wolf.setData(ORIGIN_MOMENT, saved.originMoment());
+        }
         if (problem != null) {
             var backup = new NativeDogTransfer.PaperBackup(paperData.copy(), problem);
             wolf.setData(UNREADABLE_PAPER_DATA, backup);
@@ -196,6 +217,9 @@ public final class DoggoMod {
                         ThreadLocalRandom.current()))
                 .ifPresent(profile -> {
                     wolf.setData(PROFILE, DogProfileCodec.encode(profile));
+                    if (origin.hasMoment()) {
+                        wolf.setData(ORIGIN_MOMENT, momentOf(wolf).encode());
+                    }
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

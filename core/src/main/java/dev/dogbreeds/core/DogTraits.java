@@ -1,8 +1,7 @@
 package dev.dogbreeds.core;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** The names players see for the quirks and perks of breeds.tsv, as the breed planner and docs/dog-system.md write them. */
 final class DogTraits {
@@ -22,15 +21,14 @@ final class DogTraits {
 
     private DogTraits() {}
 
-    /** The quirk, then each perk that is defined, every name once. */
-    static List<String> names(DogProfile dog) {
-        var catalog = BreedCatalog.standard();
-        var names = new ArrayList<String>();
-        names.add(nameOf(catalog.quirkId(dog)));
-        for (PerkTier tier : dog.role().perkTiers()) {
-            catalog.perkId(dog, tier).map(DogTraits::nameOf).ifPresent(names::add);
-        }
-        return names.stream().distinct().toList();
+    /** From the dog's own breed, or from the breed an All American Dog drew it from. */
+    static String quirk(DogProfile dog) {
+        return nameOf(BreedCatalog.standard().quirkId(dog));
+    }
+
+    /** From the same breeds. Empty when that breed's perk for the tier is not designed yet. */
+    static Optional<String> perk(DogProfile dog, PerkTier tier) {
+        return BreedCatalog.standard().perkId(dog, tier).map(DogTraits::nameOf);
     }
 
     static String nameOf(String traitId) {

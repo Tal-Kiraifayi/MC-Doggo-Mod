@@ -1,21 +1,32 @@
 package dev.dogbreeds.paper;
 
+import dev.dogbreeds.core.DogTagFacts;
 import dev.dogbreeds.core.DogTagLineTimer;
 import dev.dogbreeds.core.DogTagText;
 import dev.dogbreeds.core.DogTagUse;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.entity.Leashable;
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameEvent;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Entity;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
@@ -24,6 +35,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.recipe.CraftingBookCategory;
@@ -32,15 +46,22 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** The dog tag on Paper: docs/design/dog-tag-item.md. The rules and the texts are in the core. */
 final class PaperDogTag implements Listener {
+    private static final int WINDOW_WIDTH = 300;
+    /** How far from a dog the game looks for what is on a lead tied to it. */
+    private static final double LEAD_SEARCH_BLOCKS = 16;
+
     private final JavaPlugin plugin;
     private final Function<Wolf, String> savedProfile;
+    private final Function<Wolf, String> savedOriginMoment;
     /** On an item: it is a dog tag. On a wolf: it wears one. It names the recipe as well. */
     private final NamespacedKey tagKey;
     private final DogTagLineTimer lines = new DogTagLineTimer();
 
-    PaperDogTag(JavaPlugin plugin, Function<Wolf, String> savedProfile, NamespacedKey tagKey) {
+    PaperDogTag(JavaPlugin plugin, Function<Wolf, String> savedProfile,
+                Function<Wolf, String> savedOriginMoment, NamespacedKey tagKey) {
         this.plugin = plugin;
         this.savedProfile = savedProfile;
+        this.savedOriginMoment = savedOriginMoment;
         this.tagKey = tagKey;
     }
 
@@ -80,11 +101,38 @@ final class PaperDogTag implements Listener {
         return tag;
     }
 
+    /** The text of the dog as it was, in gray. It has no marker, so it is no dog tag to put on. */
+    private static ItemStack newMemorial(List<String> text) {
+        var memorial = new ItemStack(Material.RECOVERY_COMPASS);
+        memorial.editMeta(meta -> {
+            meta.itemName(gray(DogTagText.MEMORIAL_NAME));
+            meta.lore(text.stream().map(PaperDogTag::gray).toList());
+            meta.setItemModel(NamespacedKey.minecraft("iron_nugget"));
+        });
+        // The game's anvil renames only what has this component.
+        memorial.unsetData(DataComponentTypes.ENCHANTMENTS);
+        return memorial;
+    }
+
+    private static Component gray(String text) {
+        return Component.text(text, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private DogTagUse.Held kindOf(ItemStack item) {
+        if (item.getPersistentDataContainer().has(tagKey)) {
+            return DogTagUse.Held.DOG_TAG;
+        }
+        return item.getType() == Material.SHEARS ? DogTagUse.Held.SHEARS : DogTagUse.Held.OTHER;
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-        lines.forget(player.getUniqueId());
-        player.discoverRecipe(tagKey);
+        event.getPlayer().discoverRecipe(tagKey);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lines.forget(event.getPlayer().getUniqueId());
     }
 
     /** Late, so that a plugin that protects dogs has cancelled the interaction before a tag is used up. */
@@ -95,28 +143,68 @@ final class PaperDogTag implements Listener {
             return;
         }
         ItemStack held = player.getInventory().getItem(event.getHand());
-        DogTagUse use = DogTagUse.decide(held.getPersistentDataContainer().has(tagKey), rulesView(wolf),
-                player.getUniqueId());
+        DogTagUse use = DogTagUse.decide(kindOf(held), player.isSneaking(), rulesView(wolf), player.getUniqueId());
         if (use == DogTagUse.LEAVE_TO_GAME) {
             return;
         }
 
         event.setCancelled(true);
-        if (use != DogTagUse.PUT_ON) {
-            sendMessage(player, DogTagText.refusal(use));
-            return;
+        switch (use) {
+            case PUT_ON -> putOn(player, wolf, held, event.getHand());
+            case TAKE_OFF -> takeOff(player, wolf, event.getHand());
+            default -> sendMessage(player, DogTagText.refusal(use));
         }
+    }
+
+    private void putOn(Player player, Wolf wolf, ItemStack dogTag, EquipmentSlot hand) {
         wolf.getPersistentDataContainer().set(tagKey, PersistentDataType.BOOLEAN, true);
         if (player.getGameMode() != GameMode.CREATIVE) {
-            held.subtract();
-            player.getInventory().setItem(event.getHand(), held);
+            dogTag.subtract();
+            player.getInventory().setItem(hand, dogTag);
         }
         showLine(player, wolf);
     }
 
+    /** As the game's own shears do with a saddle. The dog keeps its tag when the world refuses the drop. */
+    private void takeOff(Player player, Wolf wolf, EquipmentSlot hand) {
+        if (!wolf.getWorld().dropItem(wolf.getLocation(), newDogTag()).isValid()) {
+            return;
+        }
+        wolf.getPersistentDataContainer().remove(tagKey);
+        player.damageItemStack(hand, 1);
+        wolf.getWorld().sendGameEvent(player, GameEvent.SHEAR, wolf.getLocation().toVector());
+        wolf.getWorld().playSound(wolf, Sound.ITEM_SHEARS_SNIP, 1, 1);
+    }
+
+    /** The client sends this key with empty hands as well, where the game has nothing to swap. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        boolean handsAreEmpty = event.getMainHandItem().isEmpty() && event.getOffHandItem().isEmpty();
+        if (DogTagUse.swapOpensWindow(player.isSneaking(), handsAreEmpty)) {
+            taggedDogInView(player).ifPresent(wolf -> player.showDialog(window(wolf)));
+        }
+    }
+
+    private Dialog window(Wolf wolf) {
+        var body = DogTagText.fields(factsOf(wolf)).stream()
+                .<DialogBody>map(line -> DialogBody.plainMessage(Component.text(line), WINDOW_WIDTH)).toList();
+        return Dialog.create(factory -> factory.empty()
+                .base(DialogBase.builder(Component.text(DogTagText.ITEM_NAME)).body(body).build())
+                .type(DialogType.notice()));
+    }
+
     private DogTagUse.Dog rulesView(Wolf wolf) {
         return wolf.isValid() && !wolf.isDead() && wolf.isTamed()
-                ? new DogTagUse.Dog(wolf.getOwnerUniqueId(), savedProfile.apply(wolf), wearsTag(wolf)) : null;
+                ? new DogTagUse.Dog(wolf.getOwnerUniqueId(), savedProfile.apply(wolf), wearsTag(wolf),
+                        hasLeadOrArmor(wolf)) : null;
+    }
+
+    private static boolean hasLeadOrArmor(Wolf wolf) {
+        return wolf.isLeashed() || !wolf.getEquipment().getItem(EquipmentSlot.BODY).isEmpty()
+                || wolf.getNearbyEntities(LEAD_SEARCH_BLOCKS, LEAD_SEARCH_BLOCKS, LEAD_SEARCH_BLOCKS).stream()
+                        .anyMatch(near -> near instanceof Leashable other && other.isLeashed()
+                                && wolf.equals(other.getLeashHolder()));
     }
 
     private boolean wearsTag(Wolf wolf) {
@@ -127,7 +215,7 @@ final class PaperDogTag implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         if (event.getEntity() instanceof Wolf wolf && wearsTag(wolf)) {
-            event.getDrops().add(newDogTag());
+            event.getDrops().add(newMemorial(DogTagText.memorial(factsOf(wolf), DoggoPlugin.momentOf(wolf))));
         }
     }
 
@@ -139,23 +227,26 @@ final class PaperDogTag implements Listener {
 
     private void showLines() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (wolfInView(player) instanceof Wolf wolf && wearsTag(wolf)) {
-                showLine(player, wolf);
-            }
+            taggedDogInView(player).ifPresent(wolf -> showLine(player, wolf));
         }
     }
 
-    private static Entity wolfInView(Player player) {
+    private Optional<Wolf> taggedDogInView(Player player) {
         Location eyes = player.getEyeLocation();
         var hit = player.getWorld().rayTrace(eyes, eyes.getDirection(), DogTagLineTimer.LOOK_DISTANCE_BLOCKS,
                 FluidCollisionMode.NEVER, true, 0, Wolf.class::isInstance);
-        return hit == null ? null : hit.getHitEntity();
+        return hit != null && hit.getHitEntity() instanceof Wolf wolf && wearsTag(wolf)
+                ? Optional.of(wolf) : Optional.empty();
     }
 
     private void showLine(Player player, Wolf wolf) {
-        lines.next(player.getUniqueId(), wolf.getUniqueId(), Bukkit.getCurrentTick())
-                .map(line -> DogTagText.line(line, nameOf(wolf), ownerNameOf(wolf), savedProfile.apply(wolf)))
-                .ifPresent(text -> player.sendActionBar(Component.text(text)));
+        if (lines.isDue(player.getUniqueId(), wolf.getUniqueId(), Bukkit.getCurrentTick())) {
+            player.sendActionBar(Component.text(DogTagText.shortLine(factsOf(wolf))));
+        }
+    }
+
+    private DogTagFacts factsOf(Wolf wolf) {
+        return new DogTagFacts(nameOf(wolf), ownerNameOf(wolf), savedProfile.apply(wolf), savedOriginMoment.apply(wolf));
     }
 
     private static String nameOf(Wolf wolf) {
