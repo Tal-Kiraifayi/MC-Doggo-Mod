@@ -9,13 +9,14 @@ lab=$(mktemp -d)
 java_bin="${JAVA_HOME:?Set JAVA_HOME to Java 25}/bin"
 fixture=$(cd "$(dirname "$0")/neoforge" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
+dog_tag=$(cd "$(dirname "$0")/dog-tag" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
 # How many checks the fixture reports in each boot. A new check raises the number.
-checks=(54 2)
+checks=(64 3)
 mkdir -p "$lab/classes" "$lab/mods"
 classpath=$(find "$neo_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$doggo_jar:$classpath" -d "$lab/classes" "$fixture/BringItNeoForgeFixture.java" \
-  "$screen"/*.java
+  "$screen"/*.java "$dog_tag"/*.java
 "$java_bin/jar" cf "$lab/mods/fixture.jar" -C "$lab/classes" . -C "$fixture" META-INF
 cp "$doggo_jar" "$lab/mods/"
 cp "$neo_home/eula.txt" "$lab/"

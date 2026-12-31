@@ -31,6 +31,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -47,6 +48,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private final ArrayList<String> failed = new ArrayList<>();
     private final WaitingSteps steps = new WaitingSteps();
     private BringItScreenChecks screen;
+    private DogTagChecks dogTag;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -101,6 +103,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         world = getServer().getWorlds().getFirst();
         world.setGameRule(GameRules.MOB_DROPS, false);
         screen = new ScreenChecks(((CraftWorld) world).getHandle());
+        dogTag = new DogTagChecks(((CraftWorld) world).getHandle(), "Paper", screen);
     }
 
     private void testCases() throws Exception {
@@ -174,6 +177,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
         });
         screen.addTo(steps);
+        dogTag.addTo(steps);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -199,6 +203,14 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
         });
         screen.addAfterRestartTo(steps);
+        dogTag.addAfterRestartTo(steps);
+    }
+
+    @EventHandler
+    public void protectDog(PlayerInteractEntityEvent event) {
+        if (dogTag != null && dogTag.isProtected(event.getRightClicked().getUniqueId())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler

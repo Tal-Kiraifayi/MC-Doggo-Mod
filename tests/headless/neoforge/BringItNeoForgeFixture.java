@@ -40,6 +40,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -53,6 +54,7 @@ public final class BringItNeoForgeFixture {
     private Supplier<AttachmentType<String>> savedProfile;
     private final WaitingSteps steps = new WaitingSteps();
     private BringItScreenChecks screen;
+    private DogTagChecks dogTag;
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -71,6 +73,7 @@ public final class BringItNeoForgeFixture {
         NeoForge.EVENT_BUS.addListener(this::started);
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::closeAgain);
+        NeoForge.EVENT_BUS.addListener(this::protectDog);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::eraseDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::cancelDeath);
     }
@@ -103,16 +106,19 @@ public final class BringItNeoForgeFixture {
                 // The original implementation constructs a container without checking the backup.
             }
             screen = new ScreenChecks(world);
+            dogTag = new DogTagChecks(world, "NeoForge", screen);
             if (Files.exists(phase)) {
                 restart = UUID.fromString(Files.readString(phase));
                 force(18, true);
                 steps.then(() -> world.getEntity(restart) != null, this::restarted);
                 screen.addAfterRestartTo(steps);
+                dogTag.addAfterRestartTo(steps);
             } else {
                 steps.then(() -> true, this::seed)
                         .then(() -> world.getEntity(unloaded) == null, this::unloaded)
                         .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
                 screen.addTo(steps);
+                dogTag.addTo(steps);
             }
             steps.then(() -> true, this::finish);
         } catch (Exception failure) {
@@ -243,6 +249,12 @@ public final class BringItNeoForgeFixture {
 
     private void closeAgain(ItemTossEvent event) {
         screen.itemDropped(event.getEntity().blockPosition());
+    }
+
+    private void protectDog(PlayerInteractEvent.EntityInteract event) {
+        if (dogTag != null && dogTag.isProtected(event.getTarget().getUUID())) {
+            event.setCanceled(true);
+        }
     }
 
     private void eraseDrops(LivingDropsEvent event) {
