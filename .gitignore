@@ -5,6 +5,7 @@ run/
 run-*/
 .idea/
 *.iml
+__pycache__/
 
 # Secrets and credentials: never commit these
 .env
