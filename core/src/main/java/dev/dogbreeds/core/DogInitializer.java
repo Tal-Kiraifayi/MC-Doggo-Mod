@@ -31,8 +31,7 @@ public final class DogInitializer {
     }
 
     public String assignmentMessage(DogProfile profile) {
-        String breed = profile.isAllAmericanDog() ? "All American Dog" : catalog.breed(profile.breedId()).name();
-        String message = "Dog breed %s (%s)".formatted(breed, profile.role().displayName());
+        String message = "Dog breed %s (%s)".formatted(catalog.breedName(profile), profile.role().displayName());
         if (profile.origin() == DogOrigin.TAMED_BEFORE_DOGGO) {
             return message + " · Origin: " + profile.origin().displayName();
         }

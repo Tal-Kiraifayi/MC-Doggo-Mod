@@ -62,6 +62,11 @@ public final class BreedCatalog {
         return breed;
     }
 
+    /** The breed as players read it. */
+    public String breedName(DogProfile dog) {
+        return dog.isAllAmericanDog() ? "All American Dog" : breed(dog.breedId()).name();
+    }
+
     public String quirkId(DogProfile dog) {
         return breed(dog.quirkSourceBreedId()).quirkId();
     }
