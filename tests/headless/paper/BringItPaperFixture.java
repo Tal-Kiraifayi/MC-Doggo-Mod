@@ -1,5 +1,9 @@
 package doggofixture;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -11,7 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -227,7 +236,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         if (event.getEntity().getUniqueId().equals(eraseDrops)) {
             event.getDrops().clear();
         }
-        if (event.getEntity().getUniqueId().equals(cancelDeath)) {
+        UUID dying = event.getEntity().getUniqueId();
+        if (dying.equals(cancelDeath) || dogTag != null && dogTag.isSaved(dying)) {
             event.setReviveHealth(4);
             event.setCancelled(true);
         }
@@ -321,6 +331,55 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         @Override
         void giveBringIt(net.minecraft.world.entity.animal.wolf.Wolf dog) {
             dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
+        }
+
+        @Override
+        void importTaggedDog(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile, String originMoment)
+                throws Exception {
+            var attachments = new CompoundTag();
+            attachments.put("mc_doggo_mod:profile", valueTag(profile));
+            attachments.put("mc_doggo_mod:origin_moment", valueTag(originMoment));
+            var tag = new CompoundTag();
+            tag.putBoolean("value", true);
+            attachments.put("mc_doggo_mod:dog_tag", tag);
+            var wolf = new CompoundTag();
+            wolf.putString("id", "minecraft:wolf");
+            wolf.putIntArray("UUID", UUIDUtil.uuidToIntArray(dog.getUUID()));
+            wolf.put("neoforge:attachments", attachments);
+
+            Path dimension = Path.of("dog-tag-import").toAbsolutePath();
+            writeChunk(dimension, wolf);
+            var doggo = getServer().getPluginManager().getPlugin("MCDoggoMod");
+            var importOnLoad = doggo.getClass().getDeclaredMethod("importOnLoad", Path.class, int.class, int.class, List.class);
+            importOnLoad.setAccessible(true);
+            importOnLoad.invoke(doggo, dimension, 0, 0, List.of(dog.getBukkitEntity()));
+        }
+
+        private static CompoundTag valueTag(String value) {
+            var tag = new CompoundTag();
+            tag.putString("value", value);
+            return tag;
+        }
+
+        /** Entity chunk 0, 0 with this one entity, in the game's region format: a table, then the record without compression. */
+        private static void writeChunk(Path dimension, CompoundTag entity) throws IOException {
+            var entities = new ListTag();
+            entities.add(entity);
+            var chunk = new CompoundTag();
+            chunk.put("Entities", entities);
+            chunk.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
+            var bytes = new ByteArrayOutputStream();
+            NbtIo.write(chunk, new DataOutputStream(bytes));
+
+            var file = Files.createDirectories(dimension.resolve("entities")).resolve("r.0.0.mca");
+            try (var region = new RandomAccessFile(file.toFile(), "rw")) {
+                region.setLength(3 * 4096L);
+                region.writeInt((2 << 8) | 1);
+                region.seek(2 * 4096L);
+                region.writeInt(bytes.size() + 1);
+                region.writeByte(3);
+                region.write(bytes.toByteArray());
+            }
         }
 
         @Override

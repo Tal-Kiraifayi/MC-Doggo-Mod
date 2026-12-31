@@ -266,8 +266,8 @@ public final class BringItNeoForgeFixture {
     }
 
     private void cancelDeath(LivingDeathEvent event) {
-        if (event.getEntity() == cancelled) {
-            cancelled.setHealth(4);
+        if (event.getEntity() == cancelled || dogTag != null && dogTag.isSaved(event.getEntity().getUUID())) {
+            event.getEntity().setHealth(4);
             event.setCanceled(true);
         }
     }
@@ -319,6 +319,15 @@ public final class BringItNeoForgeFixture {
         @Override
         void giveBringIt(Wolf dog) {
             dog.setData(savedProfile, BRING_IT);
+        }
+
+        @Override
+        void importTaggedDog(Wolf dog, String profile, String originMoment) throws Exception {
+            var paper = new CompoundTag();
+            paper.putString("mcdoggomod:profile", profile);
+            paper.putString("mcdoggomod:origin_moment", originMoment);
+            paper.putBoolean("mcdoggomod:dog_tag", true);
+            restore.invoke(null, dog, paper);
         }
 
         @Override

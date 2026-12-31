@@ -110,6 +110,9 @@ abstract class BringItScreenChecks {
     /** Gives a tamed wolf a saved profile with the Bring It perk. */
     abstract void giveBringIt(Wolf dog);
 
+    /** Runs Doggo's own import on a tamed wolf whose save from the other platform has these texts and a dog tag. */
+    abstract void importTaggedDog(Wolf dog, String profile, String originMoment) throws Exception;
+
     /** How many of an item the dog's saved slots hold. */
     abstract int stored(Wolf dog, Item item);
 
