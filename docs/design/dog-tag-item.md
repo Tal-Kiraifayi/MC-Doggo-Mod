@@ -1,7 +1,7 @@
 # The dog tag item
 
 - **Status:** Hypothesis until the [manual case](../playtest.md#dog-tag) is played.
-- **Decision:** [ADR 0014](../decisions/0014-dog-tag-item.md). Read in the 26.3 sources.
+- **Decision:** [ADR 0014](../decisions/0014-dog-tag-item.md).
 
 ## 1. The items
 
@@ -12,7 +12,7 @@ Both are recovery compasses, which do nothing when used, with Doggo's data. Noth
 
 ## 2. Rules
 
-First matching row wins (`DogTagUse`).
+First match wins (`DogTagUse`).
 
 | # | Item | Used on | Result |
 |---|---|---|---|
@@ -29,17 +29,17 @@ A cancelled interaction is not touched. At death the memorial drops, with mob lo
 
 ## 3. Reading
 
-**A look** within 5 blocks shows one line above the hotbar. It overwrites what other plugins write there, not other Doggo messages. Cost: one ray per player every 10 ticks, unmeasured.
+**A look** within 5 blocks shows one line above the hotbar. It overwrites other plugins' messages there, not Doggo's.
 
-**The window** is the game's own dialog: sneak and press the swap-hands key (F), both hands empty. That does nothing in the game. Sneak and use is taken: the owner opens Bring It with it, or makes the dog sit or stand.
+**The window** is the game's own dialog: sneak and press the swap-hands key (F), both hands empty. That does nothing in the game. Sneak and use is taken: it opens Bring It, or makes the dog sit or stand.
 
-**Names** lose colons, separators, line breaks and hidden characters, and are cut to 24 characters, so none can pose as another part.
+**Names** are cut to 24 characters. Colons, separators, blanks and hidden characters become a space, in real names too: the zero-width non-joiner in Persian, joined emoji, Japanese and Catalan middle dots. A few rare look-alikes of the short line's dot may remain; the true owner still comes last.
 
 ## 4. Saved data
 
-Two keys beside the unchanged profile: `dog_tag`, and `origin_moment` for every dog, tagged or not. `NativeDogTransfer` carries both. Without the second the tag says “unknown”.
+Two keys beside the unchanged profile: `dog_tag`, and `origin_moment` for every dog. `NativeDogTransfer` carries both. Without the second the tag says “unknown”.
 
-**Clock:** the Overworld's, in every dimension, as on the debug screen: the first day is 0, and days change at 06:00. Sleep and `/time set` move it, not saved moments, so “Died” can lie before “Born”.
+**Clock:** the Overworld's, in every dimension, as on the debug screen: days start at 0 and change at 06:00. Sleep and `/time set` move it, not saved moments, so “Died” can lie before “Born”.
 
 ## 5. Sentences
 
@@ -54,7 +54,7 @@ All in `DogTagText`. The first six and “Not discovered yet” are confirmed; t
 | Row 5 | This dog already wears a dog tag. |
 | Short line | `Rex · Husky · Owner: Alex`; no name: left out; `Breed: unknown`; `Owner: unknown` |
 | Window, title “Dog Tag” | `Name:` (or `none`), `Owner:`, `Breed:`, `Role:`, `Quirk:` (`unknown`) |
-| One per perk slot | `Perk Lv 1: Sonic Bark`, `Perk Lv 2: Not discovered yet`; not readable: `Perk: unknown` |
+| Perk slots | `Perk Lv 1: Sonic Bark`, `Perk Lv 2: Not discovered yet`; not readable: `Perk: unknown` |
 | Origin | `Tamed: Day 12, 08:30, at 104, 64, -230`, `Born: …` or `Born or tamed: unknown` |
 | Dimension | `… in the Nether`, `… in the End`, `… in <id>` |
 | Memorial only | `Died: Day 87, 19:05, at -15, 71, 402` |

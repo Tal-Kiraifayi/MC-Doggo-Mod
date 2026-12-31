@@ -46,6 +46,15 @@ public final class DogTagTextTest {
         }
     }
 
+    // Catches: the visarga, a sign of Hindi and Gujarati letters, is taken for the colon that it looks like.
+    @Test
+    void aNameKeepsTheSignsOfItsLetters() {
+        for (String name : new String[] {"\u0926\u0941\u0903\u0916", "\u0aa6\u0ac1\u0a83\u0a96"}) {
+            assertEquals(name + " \u00b7 Husky \u00b7 Owner: Alex", shortLine(name, "Alex", TAMED_HUSKY));
+            assertEquals("Name: " + name, fields(name, "Alex", TAMED_HUSKY, MOMENT).get(0));
+        }
+    }
+
     // A proxy or a platform can let an owner's name hold any character.
     @Test
     void anOwnersNameIsCleanedLikeADogs() {

@@ -28,7 +28,7 @@ public final class DogTagText {
     private static final Pattern NOT_IN_NAMES = Pattern.compile("[\\p{Z}\\p{Cc}\\p{Cf}"
             + "\\u115f\\u1160\\u2800\\u3164\\uffa0"
             + "\\u00a7"
-            + ":\\u02d0\\u02d1\\u02f8\\u0589\\u05c3\\u0703\\u0704\\u0903\\u0a83\\u1361\\u1365\\u16ec\\u1803\\u1809\\u205a"
+            + ":\\u02d0\\u02d1\\u02f8\\u0589\\u05c3\\u0703\\u0704\\u1361\\u1365\\u16ec\\u1803\\u1809\\u205a"
             + "\\u2236\\u2237\\u2982\\ua4fd\\ua789\\ufe13\\ufe30\\ufe55\\uff1a"
             + "\\u00b7\\u0387\\u0701\\u0702\\u1427\\u16eb\\u2022\\u2024\\u2027\\u2219\\u22c5\\u25cf\\u25e6\\u26ab\\u2e31\\u2e33"
             + "\\u30fb\\u318d\\ua78f\\uff65\\x{10101}]+");

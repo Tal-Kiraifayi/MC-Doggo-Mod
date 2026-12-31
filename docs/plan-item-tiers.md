@@ -25,8 +25,9 @@ Owner, 2026-12-26 (button card): the sorting is confirmed for the six items that
 
 | Tier | Items | Numbers |
 | --- | --- | --- |
-| server tier | 6 | 26, 27, 35, 36, 37, 38 |
+| server tier | 5 | 26, 35, 36, 37, 38 |
 | client tier | 1 | 28 |
 | neither (not a capability item) | 9 | 10, 14, 20, 21, 22, 23, 24, 25, 29 |
+| overtaken, no longer counted in a tier | 1 | 27 |
 
 Unsure: none. The six formerly unsure rows (20, 23, 27, 35, 36, 37) were confirmed by the owner on 2026-12-26. States checked against GitHub on 2026-12-26.
