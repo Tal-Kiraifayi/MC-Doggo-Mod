@@ -32,6 +32,14 @@ grep -q 'FIXTURE PASS seeded one unusable and one usable profile' "$boot1" \
 [ "$(count "Wolf $bad: $phrase" "$boot1")" -le 1 ] && pass "boot 1: at most one warning for the bad wolf" \
   || fail "boot 1: more than one warning for the bad wolf"
 
+# The non-text wolf is judged in boot 2 only, and cannot be judged in boot 1: the fixture spawns it after the plugin
+# has been enabled and the game's entity-load event does not fire for a spawn, so the adapter never reads it in boot 1.
+# The only boot-1 claim that holds is the upper bound below.
+if [ -n "$nontext" ]; then
+  [ "$(count "Wolf $nontext: $phrase" "$boot1")" -le 1 ] && pass "boot 1: at most one warning for the non-text wolf" \
+    || fail "boot 1: more than one warning for the non-text wolf"
+fi
+
 [ "$(count "Wolf $bad: $phrase" "$boot2")" = 1 ] && pass "boot 2: exactly one warning for the bad wolf" \
   || fail "boot 2: the bad wolf's warning did not appear exactly once"
 expected=1

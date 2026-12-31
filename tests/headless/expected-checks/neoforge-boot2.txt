@@ -1,0 +1,4 @@
+NeoForge restart with menu open at stop
+NeoForge a server stop with the screen open neither loses nor doubles an item
+NeoForge a puppy's profile and the moment of its birth survive a restart unchanged
+NeoForge dog tag and name survive a restart

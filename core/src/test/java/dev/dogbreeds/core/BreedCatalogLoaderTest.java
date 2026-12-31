@@ -61,6 +61,18 @@ public final class BreedCatalogLoaderTest {
         assertTrue(load(HEADER + "\n").contains("Missing breed pool"));
     }
 
+    // The rule is in the loader's own statement: the id DogProfile.ALL_AMERICAN_DOG_ID is reserved, so a row that
+    // uses it must not load, and the message names its line. Only one row has that id, so it is not a duplicate.
+    // Catches: a file that defines the reserved id as an ordinary source breed.
+    @Test
+    void theReservedAllAmericanDogIdDoesNotLoad() {
+        String good = "a\tA\t" + ALL_COATS + "\tq\tp\t-\t-";
+        String reserved = DogProfile.ALL_AMERICAN_DOG_ID + "\tAll American Dog\t" + ALL_COATS + "\tq\tp\t-\t-";
+        String message = load(file(good, reserved));
+        assertTrue(message.contains("Reserved"), message);
+        assertTrue(message.contains("line 3"), message);
+    }
+
     // breeds.tsv has no numeric column; the nearest "no number" case is a line count that must stay right
     // when a bad row follows good ones.
     @Test
