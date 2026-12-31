@@ -89,6 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
+          [ "$(grep -cF 'unusableProfiles.checkSavedProfile(' "$file")" = 1 ] || { echo "Text missing or not unique in $file: unusableProfiles.checkSavedProfile("; exit 1; }
           sed -i '/unusableProfiles\.checkSavedProfile(/,/getLogger()::warning);/d' "$file"
           if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Proof run only, take the non-text report out of the Paper adapter
@@ -96,6 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
+          [ "$(grep -cF 'unusableProfiles.checkNonTextProfile(' "$file")" = 1 ] || { echo "Text missing or not unique in $file: unusableProfiles.checkNonTextProfile("; exit 1; }
           sed -i '/unusableProfiles\.checkNonTextProfile(/d' "$file"
           if grep -q 'checkNonTextProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Build the Paper JAR
@@ -183,6 +185,7 @@ jobs:
         run: |
           set -euo pipefail
           file=neoforge/src/main/java/dev/dogbreeds/neoforge/DoggoMod.java
+          [ "$(grep -cF 'unusableProfiles.checkSavedProfile(' "$file")" = 1 ] || { echo "Text missing or not unique in $file: unusableProfiles.checkSavedProfile("; exit 1; }
           sed -i '/unusableProfiles\.checkSavedProfile(/d' "$file"
           if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Build the NeoForge JAR

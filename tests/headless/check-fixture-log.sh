@@ -10,7 +10,9 @@ log=$1
 expected_file=$2
 lines=$(grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "$log" || true)
 printf '%s\n' "$lines"
-expected=$(grep . "$expected_file" | LC_ALL=C sort)
+[ -s "$expected_file" ] || { printf 'CHECK FAIL the list of expected checks is missing or empty: %s\n' "$expected_file"; exit 1; }
+expected=$(tr -d '\r' < "$expected_file" | grep . | LC_ALL=C sort || true)
+[ -n "$expected" ] || { printf 'CHECK FAIL the list of expected checks has no names: %s\n' "$expected_file"; exit 1; }
 passed=$(sed -n 's/^FIXTURE PASS //p' <<< "$lines" | LC_ALL=C sort -u)
 missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$passed") | grep . || true)
 extra=$(LC_ALL=C comm -13 <(printf '%s\n' "$expected") <(printf '%s\n' "$passed") | grep . || true)
