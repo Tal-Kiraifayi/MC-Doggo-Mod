@@ -13,6 +13,7 @@ pass() { printf 'CHECK PASS %s\n' "$1"; }
 
 bad=$(sed -n 's/^bad //p' "$ids")
 good=$(sed -n 's/^good //p' "$ids")
+nontext=$(sed -n 's/^nontext //p' "$ids")   # Paper only; empty on NeoForge
 if [ -z "$bad" ] || [ -z "$good" ]; then
   fail "the fixture wrote no wolf ids"
   exit 1
@@ -33,8 +34,16 @@ grep -q 'FIXTURE PASS seeded one unusable and one usable profile' "$boot1" \
 
 [ "$(count "Wolf $bad: $phrase" "$boot2")" = 1 ] && pass "boot 2: exactly one warning for the bad wolf" \
   || fail "boot 2: the bad wolf's warning did not appear exactly once"
-[ "$(count "$phrase" "$boot2")" = 1 ] && pass "boot 2: no warning for any other wolf" \
-  || fail "boot 2: the number of unusable-profile warnings is not 1"
+expected=1
+if [ -n "$nontext" ]; then
+  expected=2
+  [ "$(count "Wolf $nontext: $phrase" "$boot2")" = 1 ] && pass "boot 2: exactly one warning for the non-text wolf" \
+    || fail "boot 2: the non-text wolf's warning did not appear exactly once"
+  grep -q "FIXTURE PASS nontext wolf found with its stored value unchanged" "$boot2" && pass "boot 2: non-text value unchanged" \
+    || fail "boot 2: non-text value check missing"
+fi
+[ "$(count "$phrase" "$boot2")" = "$expected" ] && pass "boot 2: no warning for any other wolf" \
+  || fail "boot 2: the number of unusable-profile warnings is not $expected"
 for line in 'bad wolf still tame' 'good wolf still tame' 'bad wolf found with its stored value unchanged' 'good wolf found with its stored value unchanged'; do
   grep -q "FIXTURE PASS $line" "$boot2" && pass "boot 2: $line" || fail "boot 2: $line missing"
 done

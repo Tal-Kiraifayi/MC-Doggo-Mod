@@ -37,6 +37,22 @@ public final class UnusableProfileReporterTest {
         assertEquals(List.of(expected(wolf, reason)), warnings);
     }
 
+    // Rule: DOG-SAVE-1 (a stored value that cannot be used is reported, once per wolf per run, on the same line).
+    // Catches: a non-text value under the profile key stays silent, or is reported more than once.
+    @Test
+    void nonTextProfileWarnsOnceWithTheSameLineFormat() {
+        reporter.checkNonTextProfile(wolf, warnings::add);
+        reporter.checkNonTextProfile(wolf, warnings::add);
+        assertEquals(List.of(expected(wolf, "Saved profile is not text")), warnings);
+    }
+
+    @Test
+    void aWolfAlreadyReportedAsUnusableIsNotReportedAgainAsNonText() {
+        reporter.checkSavedProfile(wolf, "9|a|COMPANION|a|a", warnings::add);
+        reporter.checkNonTextProfile(wolf, warnings::add);
+        assertEquals(1, warnings.size());
+    }
+
     @Test
     void usableProfileGivesNoWarning() {
         reporter.checkSavedProfile(wolf, USABLE, warnings::add);
