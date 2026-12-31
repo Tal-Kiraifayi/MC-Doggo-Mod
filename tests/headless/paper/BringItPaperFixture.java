@@ -178,6 +178,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         });
         screen.addTo(steps);
         dogTag.addTo(steps);
+        steps.then(() -> true, screen::lastBeforeTheStop);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -241,14 +242,14 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     }
 
     private Wolf spawn(int x, ItemStack stack) {
-        var location = new Location(world, x + 0.5, 100, 0.5);
+        var location = new Location(world, x + 0.5, BringItScreenChecks.HEIGHT, 0.5);
         world.getChunkAt(location).load();
         if (x != 1024) {
             world.setChunkForceLoaded(x >> 4, 0, true);
             // The drops stay where the checks look for them.
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    world.getBlockAt(x + dx, 99, dz).setType(Material.STONE);
+                    world.getBlockAt(x + dx, BringItScreenChecks.HEIGHT - 1, dz).setType(Material.STONE);
                 }
             }
         }

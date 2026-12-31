@@ -119,6 +119,7 @@ public final class BringItNeoForgeFixture {
                         .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
                 screen.addTo(steps);
                 dogTag.addTo(steps);
+                steps.then(() -> true, screen::lastBeforeTheStop);
             }
             steps.then(() -> true, this::finish);
         } catch (Exception failure) {
@@ -219,7 +220,7 @@ public final class BringItNeoForgeFixture {
         if (x <= 240) {
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    world.setBlockAndUpdate(new BlockPos(x + dx, 99, dz), Blocks.STONE.defaultBlockState());
+                    world.setBlockAndUpdate(new BlockPos(x + dx, BringItScreenChecks.HEIGHT - 1, dz), Blocks.STONE.defaultBlockState());
                 }
             }
         }
@@ -228,7 +229,7 @@ public final class BringItNeoForgeFixture {
         wolf.setNoGravity(true);
         wolf.setTame(true, false);
         wolf.setPersistenceRequired();
-        wolf.setPos(x + 0.5, 100, 0.5);
+        wolf.setPos(x + 0.5, BringItScreenChecks.HEIGHT, 0.5);
         if (!world.addFreshEntity(wolf)) {
             throw new IllegalStateException("Fixture wolf failed to spawn");
         }

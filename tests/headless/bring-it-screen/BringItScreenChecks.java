@@ -55,6 +55,8 @@ import net.minecraft.world.phys.Vec3;
  * {@link #addAfterRestartTo} queues the check of the next run, which looks for that screen's items.
  */
 abstract class BringItScreenChecks {
+    /** Above every hill of a new world: a dog inside one would suffocate while the checks still need it. */
+    static final int HEIGHT = 300;
     private static final int FIRST_CHUNK = 25;
     /** Too far from everything else for another player or fixture to keep its chunk loaded. */
     private static final int LONELY_CHUNK = 120;
@@ -459,6 +461,10 @@ abstract class BringItScreenChecks {
                         && stored(reloaded, SPARE_ITEM) == 0 && stored(reloaded, CURSOR_ITEM) == 0,
                 platform + " the dog keeps its own items, and only those, through the unload");
         dogUnloads.leave();
+    }
+
+    /** For the platform's very last step, so that no other check stands between it and the stop. */
+    final void lastBeforeTheStop() {
         check(serverStops.screenIsOpen(), platform + " one screen is still open when the server stops");
     }
 
@@ -497,7 +503,7 @@ abstract class BringItScreenChecks {
     }
 
     private static BlockPos placeIn(int chunk) {
-        return new BlockPos(chunk * 16 + MIDDLE_OF_CHUNK, 100, MIDDLE_OF_CHUNK);
+        return new BlockPos(chunk * 16 + MIDDLE_OF_CHUNK, HEIGHT, MIDDLE_OF_CHUNK);
     }
 
     /** In every world: an owner who changes world arrives at the same coordinates. */

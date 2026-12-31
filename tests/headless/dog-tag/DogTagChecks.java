@@ -64,7 +64,7 @@ final class DogTagChecks {
 
     /** Between the chunks of the other checks. */
     private static final int CHUNK = 50;
-    private static final BlockPos PLACE = new BlockPos(CHUNK * 16 + 8, 100, 8);
+    private static final BlockPos PLACE = new BlockPos(CHUNK * 16 + 8, BringItScreenChecks.HEIGHT, 8);
     private static final int FLOOR_RADIUS = 7;
     private static final int STEP_BACK = 2;
 
