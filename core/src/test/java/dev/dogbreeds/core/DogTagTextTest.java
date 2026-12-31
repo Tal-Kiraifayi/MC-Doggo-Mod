@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The sentences of docs/design/dog-tag-item.md, section 7. A change of wording changes this test. */
+/** The sentences of docs/design/dog-tag-item.md, section 5. A change of wording changes this test. */
 public final class DogTagTextTest {
     private static final String TAMED_HUSKY = "2|husky|COMPANION|husky|husky|TAMED";
     private static final String BORN_HUSKY = "2|husky|COMPANION|husky|husky|BORN";
@@ -33,22 +33,42 @@ public final class DogTagTextTest {
         assertEquals("Rex \u00b7 Breed: unknown \u00b7 Owner: Alex", shortLine("Rex", "Alex", "bad-format"));
     }
 
-    // Catches: a dog's name brings its own separator or line break and adds an owner that is not true.
+    // Catches: a name brings its own separator, colon or line break and adds an owner that is not true.
     @Test
     void aNameCannotLookLikeAnotherPart() {
-        for (String separator : new String[] {" \u00b7 ", " \u2022 ", "\u30fb", "\n", "\u2028", " \u202e", "\u00a7"}) {
-            String name = "Rex" + separator + "Owner: Bob";
-            assertEquals("Rex Owner: Bob \u00b7 Husky \u00b7 Owner: Alex", shortLine(name, "Alex", TAMED_HUSKY), name);
-            assertEquals("Name: Rex Owner: Bob", fields(name, "Alex", TAMED_HUSKY, MOMENT).getFirst(), name);
+        for (String separator : new String[] {" \u00b7 ", "\u0387", "\u2022", "\u30fb", "\u2e31", "\n", "\u2028", "\u00a7",
+                "\u202e", "\u200b", "\u00a0", "\u3000\u3000", "\u2003", "\u3164"}) {
+            for (String colon : new String[] {":", "\uff1a", "\ua789", "\u2236", "\u02d0", "\u0589", "\ufe55"}) {
+                String name = "Rex" + separator + "Owner" + colon + " Bob";
+                assertEquals("Rex Owner Bob \u00b7 Husky \u00b7 Owner: Alex", shortLine(name, "Alex", TAMED_HUSKY), name);
+                assertEquals("Name: Rex Owner Bob", fields(name, "Alex", TAMED_HUSKY, MOMENT).get(0), name);
+            }
         }
+    }
+
+    // A proxy or a platform can let an owner's name hold any character.
+    @Test
+    void anOwnersNameIsCleanedLikeADogs() {
+        String name = "Alex\u0387\u3000Breed\uff1a Poodle";
+        assertEquals("Rex \u00b7 Husky \u00b7 Owner: Alex Breed Poodle", shortLine("Rex", name, TAMED_HUSKY));
+        assertEquals("Owner: Alex Breed Poodle", fields("Rex", name, TAMED_HUSKY, MOMENT).get(1));
+        assertEquals("Owner: unknown", fields("Rex", "\u3000", TAMED_HUSKY, MOMENT).get(1));
     }
 
     @Test
     void aLongNameIsCut() {
         assertEquals("a".repeat(23) + "\u2026 \u00b7 Husky \u00b7 Owner: Alex", shortLine("a".repeat(25), "Alex", TAMED_HUSKY));
         assertEquals("a".repeat(24) + " \u00b7 Husky \u00b7 Owner: Alex", shortLine("a".repeat(24), "Alex", TAMED_HUSKY));
-        assertEquals("Name: " + "a".repeat(50), fields("a".repeat(50), "Alex", TAMED_HUSKY, MOMENT).getFirst());
-        assertEquals("Name: " + "a".repeat(49) + "\u2026", fields("a".repeat(51), "Alex", TAMED_HUSKY, MOMENT).getFirst());
+        assertEquals("Name: " + "a".repeat(23) + "\u2026", fields("a".repeat(50), "Alex", TAMED_HUSKY, MOMENT).get(0));
+    }
+
+    // Catches: the window wraps a name of an anvil's length, and its end stands on a line of its own like a field. The
+    // game keeps at most 16 pixels of the width free, a glyph takes at most 10, and “Owner: ” takes 36.
+    @Test
+    void theLongestNameStaysOnItsLineInTheWindow() {
+        assertEquals("Name: " + "a".repeat(23) + "\u2026", fields("a".repeat(40) + " Owner: Al", "Alex", TAMED_HUSKY, MOMENT).get(0));
+        String widest = fields("Rex", "\u72ac".repeat(50), TAMED_HUSKY, MOMENT).get(1).substring("Owner: ".length());
+        assertTrue(36 + 10 * widest.codePointCount(0, widest.length()) <= DogTagText.WINDOW_WIDTH - 16, widest);
     }
 
     // The owner's decision, 2026-12-30: each on a line of its own, in this order.

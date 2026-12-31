@@ -46,7 +46,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** The dog tag on Paper: docs/design/dog-tag-item.md. The rules and the texts are in the core. */
 final class PaperDogTag implements Listener {
-    private static final int WINDOW_WIDTH = 300;
     /** How far from a dog the game looks for what is on a lead tied to it. */
     private static final double LEAD_SEARCH_BLOCKS = 16;
 
@@ -188,7 +187,7 @@ final class PaperDogTag implements Listener {
 
     private Dialog window(Wolf wolf) {
         var body = DogTagText.fields(factsOf(wolf)).stream()
-                .<DialogBody>map(line -> DialogBody.plainMessage(Component.text(line), WINDOW_WIDTH)).toList();
+                .<DialogBody>map(line -> DialogBody.plainMessage(Component.text(line), DogTagText.WINDOW_WIDTH)).toList();
         return Dialog.create(factory -> factory.empty()
                 .base(DialogBase.builder(Component.text(DogTagText.ITEM_NAME)).body(body).build())
                 .type(DialogType.notice()));
@@ -231,6 +230,7 @@ final class PaperDogTag implements Listener {
         }
     }
 
+    /** Paper's ray stops at a chunk that isn't loaded and doesn't load it. */
     private Optional<Wolf> taggedDogInView(Player player) {
         Location eyes = player.getEyeLocation();
         var hit = player.getWorld().rayTrace(eyes, eyes.getDirection(), DogTagLineTimer.LOOK_DISTANCE_BLOCKS,

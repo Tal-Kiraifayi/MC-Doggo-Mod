@@ -16,15 +16,22 @@ public final class DogTagText {
     private static final String NO_NAME = "none";
     private static final String NOT_DESIGNED_YET = "Not discovered yet";
 
-    /** The longest name an anvil gives. A command can give a longer one. */
-    private static final int NAME_LENGTH = 50;
-    private static final int NAME_LENGTH_IN_LINE = 24;
+    /** Both platforms open the window this wide, in the game's own pixels. */
+    public static final int WINDOW_WIDTH = 300;
+    /** No glyph of the game takes more than 10 pixels, so “Owner: ” and this name stay on one line of the window. */
+    private static final int NAME_LENGTH = 24;
     /**
-     * What a name could use to look like another part of the text: the separator and its look-alikes, line breaks,
-     * invisible and direction-changing characters, and the sign of the old colour codes.
+     * What a name could use to look like another part of the text, in this order: every blank, control and format
+     * character, letters and signs that look blank, the sign of the old colour codes, the colon and its look-alikes, and
+     * the separator and its look-alikes.
      */
-    private static final Pattern NOT_IN_NAMES = Pattern.compile(
-            "[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\u00a7\\u00b7\\u2022\\u2027\\u2219\\u22c5\\u30fb\\uff65]");
+    private static final Pattern NOT_IN_NAMES = Pattern.compile("[\\p{Z}\\p{Cc}\\p{Cf}"
+            + "\\u115f\\u1160\\u2800\\u3164\\uffa0"
+            + "\\u00a7"
+            + ":\\u02d0\\u02d1\\u02f8\\u0589\\u05c3\\u0703\\u0704\\u0903\\u0a83\\u1361\\u1365\\u16ec\\u1803\\u1809\\u205a"
+            + "\\u2236\\u2237\\u2982\\ua4fd\\ua789\\ufe13\\ufe30\\ufe55\\uff1a"
+            + "\\u00b7\\u0387\\u0701\\u0702\\u1427\\u16eb\\u2022\\u2024\\u2027\\u2219\\u22c5\\u25cf\\u25e6\\u26ab\\u2e31\\u2e33"
+            + "\\u30fb\\u318d\\ua78f\\uff65\\x{10101}]+");
 
     private DogTagText() {}
 
@@ -39,9 +46,9 @@ public final class DogTagText {
 
     /** The one line above the hotbar. */
     public static String shortLine(DogTagFacts facts) {
-        String name = cleaned(facts.dogName(), NAME_LENGTH_IN_LINE);
+        String name = cleaned(facts.dogName());
         String breed = KnownProfile.read(facts.savedProfile()).map(DogTagText::breed).orElse("Breed: " + UNKNOWN);
-        String owner = "Owner: " + orElse(cleaned(facts.ownerName(), NAME_LENGTH_IN_LINE), UNKNOWN);
+        String owner = "Owner: " + orElse(cleaned(facts.ownerName()), UNKNOWN);
         return String.join(SEPARATOR, name.isEmpty() ? List.of(breed, owner) : List.of(name, breed, owner));
     }
 
@@ -49,8 +56,8 @@ public final class DogTagText {
     public static List<String> fields(DogTagFacts facts) {
         Optional<DogProfile> profile = KnownProfile.read(facts.savedProfile());
         var lines = new ArrayList<String>();
-        lines.add("Name: " + orElse(cleaned(facts.dogName(), NAME_LENGTH), NO_NAME));
-        lines.add("Owner: " + orElse(cleaned(facts.ownerName(), NAME_LENGTH), UNKNOWN));
+        lines.add("Name: " + orElse(cleaned(facts.dogName()), NO_NAME));
+        lines.add("Owner: " + orElse(cleaned(facts.ownerName()), UNKNOWN));
         lines.add("Breed: " + profile.map(DogTagText::breed).orElse(UNKNOWN));
         lines.add("Role: " + profile.map(dog -> dog.role().displayName()).orElse(UNKNOWN));
         lines.add("Quirk: " + profile.map(DogTraits::quirk).orElse(UNKNOWN));
@@ -92,13 +99,13 @@ public final class DogTagText {
         return word == null || moment.isEmpty() ? "Born or tamed: " + UNKNOWN : word + moment.get().text();
     }
 
-    private static String cleaned(String name, int length) {
+    private static String cleaned(String name) {
         if (name == null) {
             return "";
         }
-        String plain = NOT_IN_NAMES.matcher(name).replaceAll(" ").strip().replaceAll("\\s+", " ");
-        return plain.codePointCount(0, plain.length()) <= length ? plain
-                : plain.substring(0, plain.offsetByCodePoints(0, length - 1)).strip() + "\u2026";
+        String plain = NOT_IN_NAMES.matcher(name).replaceAll(" ").strip();
+        return plain.codePointCount(0, plain.length()) <= NAME_LENGTH ? plain
+                : plain.substring(0, plain.offsetByCodePoints(0, NAME_LENGTH - 1)).strip() + "\u2026";
     }
 
     private static String orElse(String text, String other) {

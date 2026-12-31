@@ -1,6 +1,6 @@
 # The dog tag item
 
-- **Status:** Hypothesis: not compiled or run ([manual case](../playtest.md#dog-tag)).
+- **Status:** Hypothesis until the [manual case](../playtest.md#dog-tag) is played.
 - **Decision:** [ADR 0014](../decisions/0014-dog-tag-item.md). Read in the 26.3 sources.
 
 ## 1. The items
@@ -8,7 +8,7 @@
 Both are recovery compasses, which do nothing when used, with Doggo's data. Nothing is registered, so players without the mod can join.
 
 - **Dog Tag:** looks like a name tag. Marker: `custom_data`, `PublicBukkitValues`, `mcdoggomod:dog_tag`, on both platforms. Recipe: name tag and ink sac.
-- **Dog Tag Memorial:** gray text, and the picture of an iron nugget. Without the marker it can't be put on; without the `enchantments` component the game's anvil can't rename it. Commands and plugins still can.
+- **Dog Tag Memorial:** gray text, and the picture of an iron nugget. No marker: it can't be put on. No `enchantments` component: the game's anvil can't rename it; commands and plugins can.
 
 ## 2. Rules
 
@@ -25,15 +25,15 @@ First matching row wins (`DogTagUse`).
 | 7 | Shears | Own tagged dog; not sneaking, no lead or armor | Take it off: a blank tag drops, shears wear by one |
 | 8 | Shears | Otherwise | Leave to game |
 
-A cancelled interaction is not touched. At death the memorial drops, with mob loot on or off; a cancelled death keeps the tag on.
+A cancelled interaction is not touched. At death the memorial drops, with mob loot on or off; a cancelled death keeps the tag on. Lava and void destroy it like any item.
 
 ## 3. Reading
 
-**A look** within 5 blocks shows one line above the hotbar. It overwrites what other plugins write there, but no other Doggo message. Cost, not measured: one ray per player every 10 ticks.
+**A look** within 5 blocks shows one line above the hotbar. It overwrites what other plugins write there, not other Doggo messages. Cost: one ray per player every 10 ticks, unmeasured.
 
 **The window** is the game's own dialog: sneak and press the swap-hands key (F), both hands empty. That does nothing in the game. Sneak and use is taken: the owner opens Bring It with it, or makes the dog sit or stand.
 
-**Names** lose separators, line breaks and hidden characters, so none can pose as another part, and are cut to 24 characters (window: 50).
+**Names** lose colons, separators, line breaks and hidden characters, and are cut to 24 characters, so none can pose as another part.
 
 ## 4. Saved data
 

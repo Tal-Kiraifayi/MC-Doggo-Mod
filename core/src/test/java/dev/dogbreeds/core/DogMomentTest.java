@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** docs/design/dog-tag-item.md, section 5. A day has 24000 ticks and the clock starts at 06:00 on day 0, as in the game. */
+/** docs/design/dog-tag-item.md, section 4. A day has 24000 ticks and the clock starts at 06:00 on day 0, as in the game. */
 public final class DogMomentTest {
     private static final long DAY = 24_000;
     private static final String OVERWORLD = "minecraft:overworld";

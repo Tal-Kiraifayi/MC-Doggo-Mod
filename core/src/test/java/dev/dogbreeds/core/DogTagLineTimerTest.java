@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** docs/design/dog-tag-item.md, section 4: when the line is due. The game shows a message for 60 ticks. */
+/** docs/design/dog-tag-item.md, section 3: when the line is due. The game shows a message for 60 ticks. */
 public final class DogTagLineTimerTest {
     private static final UUID PLAYER = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID OTHER_PLAYER = UUID.fromString("00000000-0000-0000-0000-000000000002");
