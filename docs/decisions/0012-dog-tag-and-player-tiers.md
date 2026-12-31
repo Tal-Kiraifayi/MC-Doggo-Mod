@@ -3,6 +3,7 @@
 - Status: Confirmed
 - Date: 2026-12-08
 - Decider: Project owner (DT-1, DT-2 and follow-on decisions)
+- Amended by: [ADR 0014](0014-dog-tag-item.md), 2026-12-30: a vanilla name tag is never refused, and the dog tag is an item for every player
 
 ## Context
 

@@ -1,2 +1,4 @@
 Paper restart with menu open at stop
 Paper a server stop with the screen open neither loses nor doubles an item
+Paper a puppy's profile and the moment of its birth survive a restart unchanged
+Paper dog tag and name survive a restart

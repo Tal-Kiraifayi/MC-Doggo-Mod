@@ -52,3 +52,30 @@ Paper unreadable native bytes survive death
 Paper transfer backup survives death
 broken Paper bytes never opens as empty
 Paper transfer backup never opens as empty
+Paper a dead dog's tag drops once as a memorial with its text and its death, with mob drops off
+Paper a dog tag in the off hand goes on as well
+Paper a dog tag taken off a dog with an unreadable record from the other platform is gone from that record as well
+Paper a dog whose death is cancelled keeps its dog tag
+Paper a dog without a breed is refused, and its owner hears why and keeps the dog tag
+Paper a dog without a dog tag shows no line
+Paper a look at a dog with a dog tag shows its line to anybody
+Paper a memorial can't be put on a dog
+Paper a name tag and an ink sac make one dog tag
+Paper a name tag still names a dog with a dog tag
+Paper a name tag still names a dog without a dog tag
+Paper a player in creative mode keeps the dog tag
+Paper a puppy says when and where it was born
+Paper a second dog tag is refused and not used up
+Paper a tamed dog says when and where it was tamed
+Paper a wall hides the line of a dog tag
+Paper an anvil can't rename a memorial
+Paper an interaction that somebody else cancelled stays cancelled
+Paper no window opens without sneaking, with an item in hand, or for a dog without a dog tag
+Paper putting a dog tag on uses up one and doesn't make the dog sit or stand up
+Paper shears take a lead and the armor off before the dog tag
+Paper sneaking and the swap key with empty hands open the window with every field for anybody
+Paper sneaking and use still open the Bring It screen of a tagged dog
+Paper somebody who isn't the owner is refused, hears why, and keeps the dog tag
+Paper the dog tag and the moment of birth move over from the other platform
+Paper the owner's shears take the dog tag off, wear by one, and leave a blank dog tag
+Paper the shears of somebody else leave the dog tag on

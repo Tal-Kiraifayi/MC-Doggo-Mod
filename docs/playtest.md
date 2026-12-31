@@ -144,6 +144,31 @@ Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both 
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 ```
 
+## Dog tag
+
+Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on NeoForge; on NeoForge once with a client that doesn't have the mod. You need a second player for step 5. The server checks in `tests/headless/dog-tag` cover the rules; these steps are about what a person sees.
+
+1. Put a name tag and an ink sac in a crafting grid. Expect: one “Dog Tag” that looks like a name tag, with “Use it on your own dog” under its name. Failure: no result, or a compass or a missing picture.
+2. Tame a wolf, note the place, and use the dog tag on it. Expect: one dog tag is used up, and the dog doesn't sit or stand up.
+3. Look at the dog from a few blocks away. Expect: `<breed> · Owner: <you>` above the hotbar, steady, and it fits on the screen at your GUI scale. Look away: it fades.
+4. Look at the dog, sneak, and press the swap-hands key (F) with both hands empty. Expect: a window “Dog Tag” with one line each for name, owner, breed, role, quirk and each perk level, then `Tamed: Day …` with the place you noted. The day is the one on the debug screen (F3). OK or Escape closes it. Failure: the dog sits or stands up, or Bring It opens.
+5. Let the second player do steps 3 and 4. Expect: the same. Let them use a dog tag on the dog, and on a dog of yours without one. Expect: `Only this dog's owner can put a dog tag on it.`, and they keep the item. Their shears leave the tag on.
+6. Use a second dog tag on your tagged dog. Expect: `This dog already wears a dog tag.`, and you keep the item.
+7. Use a named name tag of the game on the tagged dog. Expect: the dog has the name, and the line starts with it.
+8. Breed two dogs and put a dog tag on the puppy. Expect: `Born: …` in its window, not `Tamed`.
+9. Tame another dog and look at the tagged one at once. Expect: the breed and role message stays until it fades, then the line comes.
+10. You need a world with a dog of yours from v0.4.0 or earlier. Stop the game or server, open a copy of that world with this build, put a dog tag on the dog and open its window. Expect: `Born or tamed: unknown`. No such world: write “not tried”.
+11. Restart the server or reopen the world. Expect: the same name, tag and window text.
+12. Use shears on the tagged dog, once with wolf armor on it and once without. Expect: first the armor comes off, then the tag. The tag is a normal “Dog Tag” and works again.
+13. On a dog you can lose: note its window, then let it die, best in the Nether. Expect: one “Dog Tag Memorial” with gray text and a gray piece of metal as its picture, the same lines as the window, and `Died: …` with the place and `in the Nether`.
+14. Use the memorial on a dog, and put it in an anvil and type a name. Expect: it doesn't go on, and the anvil gives no result.
+
+| Platform, client and build | Steps passed | What was different | Result |
+|---|---|---|---|
+| Paper 26.3 | | | pending |
+| NeoForge 26.3.0.119, client with the mod | | | pending |
+| NeoForge 26.3.0.119, client without the mod | | | pending |
+
 ## Moving a world between Paper and NeoForge
 
 Optional. Stop both servers and work on a copy. Use the same Minecraft version. Copy the world including `doggo-transfer-backups/`. Moving from Paper to NeoForge also needs six world files moved first: see [Moving a world from Paper 26.3 back to NeoForge](dog-system.md#platform-integration).

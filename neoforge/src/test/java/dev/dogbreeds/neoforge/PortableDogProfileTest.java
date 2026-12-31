@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 import java.util.zip.DeflaterOutputStream;
@@ -24,18 +25,22 @@ public final class PortableDogProfileTest {
     private static final String NEOFORGE_V2 =
             "2|all_american_dog|SERVICE|poodle|husky|border_collie|TAMED_BEFORE_DOGGO";
     private static final int DATA_VERSION = 5000;
+    private static final String MOMENT = "1|290500|104|64|-230|minecraft:overworld";
 
     public static void main(String[] args) throws IOException {
         var inventory = inventoryWithComponents();
         carriesNeverTaggedPaperRecord(inventory);
         carriesNeverTaggedNeoForgeRecord(inventory);
+        carriesTheDogTagFromPaper();
+        carriesTheDogTagFromNeoForge();
+        carriesTheDogTagBackFromAnUnreadablePaperRecord();
         unreadableNeoForgeRecordSurvivesPaperSaveAndReload();
         oneBadWolfDoesNotBlockNeighbors();
         entireUnreadableChunkIsPreserved();
         backupFallsBackToEntityData();
         unreadablePaperRecordSurvivesNeoForgeSaveAndReload(true);
         unreadablePaperRecordSurvivesNeoForgeSaveAndReload(false);
-        System.out.println("Untagged Paper and NeoForge profiles and both component-bearing slots survive transfer.");
+        System.out.println("Paper and NeoForge profiles, both component-bearing slots, the dog tag and the moment survive transfer.");
     }
 
     private static void carriesNeverTaggedPaperRecord(CompoundTag inventory) throws IOException {
@@ -82,6 +87,59 @@ public final class PortableDogProfileTest {
             Files.deleteIfExists(file);
             Files.delete(folder);
             Files.delete(world);
+        }
+    }
+
+    /** ADR 0014: a save from before the dog tag has no key for it or for the moment. Its dog wears none and has none. */
+    private static void carriesTheDogTagFromPaper() {
+        var paper = new CompoundTag();
+        paper.putString(NativeDogTransfer.PAPER_PROFILE, PAPER_V1);
+        checkDogTag(false, null, NativeDogTransfer.fromPaper(paper));
+        paper.putBoolean(NativeDogTransfer.PAPER_DOG_TAG, true);
+        paper.putString(NativeDogTransfer.PAPER_ORIGIN_MOMENT, MOMENT);
+        checkDogTag(true, MOMENT, NativeDogTransfer.fromPaper(paper));
+    }
+
+    private static void carriesTheDogTagFromNeoForge() {
+        var wolf = wolf(UUID.fromString("00000001-0000-0002-0000-00030000000b"), false);
+        checkDogTag(false, null, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+        var dogTag = new CompoundTag();
+        dogTag.putBoolean("value", true);
+        var moment = new CompoundTag();
+        moment.putString("value", MOMENT);
+        var attachments = wolf.getCompoundOrEmpty(NativeDogTransfer.NEO_DATA);
+        attachments.put(NativeDogTransfer.NEO_DOG_TAG, dogTag);
+        attachments.put(NativeDogTransfer.NEO_ORIGIN_MOMENT, moment);
+        checkDogTag(true, MOMENT, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+    }
+
+    private static void carriesTheDogTagBackFromAnUnreadablePaperRecord() {
+        var paper = new CompoundTag();
+        paper.putInt(NativeDogTransfer.PAPER_PROFILE, 42);
+        paper.putBoolean(NativeDogTransfer.PAPER_DOG_TAG, true);
+        paper.putString(NativeDogTransfer.PAPER_ORIGIN_MOMENT, MOMENT);
+        var backup = new NativeDogTransfer.PaperBackup(paper, "test");
+        checkDogTag(true, MOMENT, NativeDogTransfer.fromNeoForge(wolfWith(backup), DATA_VERSION));
+
+        // Taken off on NeoForge: the tag stays off, and the rest of the record is still there.
+        checkDogTag(false, MOMENT, NativeDogTransfer.fromNeoForge(wolfWith(backup.withoutDogTag()), DATA_VERSION));
+        if (!backup.withoutDogTag().bukkit().contains(NativeDogTransfer.PAPER_PROFILE)) {
+            throw new AssertionError("The unreadable profile is gone from the backup");
+        }
+    }
+
+    private static CompoundTag wolfWith(NativeDogTransfer.PaperBackup backup) {
+        var attachments = new CompoundTag();
+        attachments.put("mc_doggo_mod:paper_transfer_backup", NativeDogTransfer.PaperBackup.CODEC.codec()
+                .encodeStart(NbtOps.INSTANCE, backup).getOrThrow());
+        var wolf = new CompoundTag();
+        wolf.put(NativeDogTransfer.NEO_DATA, attachments);
+        return wolf;
+    }
+
+    private static void checkDogTag(boolean expected, String moment, NativeDogTransfer.SavedDog dog) {
+        if (dog.dogTag() != expected || !Objects.equals(dog.originMoment(), moment)) {
+            throw new AssertionError("Expected dog tag " + expected + " and moment " + moment + " after the transfer");
         }
     }
 

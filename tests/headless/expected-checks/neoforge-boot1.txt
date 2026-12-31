@@ -52,3 +52,30 @@ NeoForge cancelled death keeps items
 NeoForge unreadable Paper bytes survive death
 NeoForge unreadable Paper items never open as empty
 NeoForge exports untouched raw Paper items back to Paper
+NeoForge a dead dog's tag drops once as a memorial with its text and its death, with mob drops off
+NeoForge a dog tag in the off hand goes on as well
+NeoForge a dog tag taken off a dog with an unreadable record from the other platform is gone from that record as well
+NeoForge a dog whose death is cancelled keeps its dog tag
+NeoForge a dog without a breed is refused, and its owner hears why and keeps the dog tag
+NeoForge a dog without a dog tag shows no line
+NeoForge a look at a dog with a dog tag shows its line to anybody
+NeoForge a memorial can't be put on a dog
+NeoForge a name tag and an ink sac make one dog tag
+NeoForge a name tag still names a dog with a dog tag
+NeoForge a name tag still names a dog without a dog tag
+NeoForge a player in creative mode keeps the dog tag
+NeoForge a puppy says when and where it was born
+NeoForge a second dog tag is refused and not used up
+NeoForge a tamed dog says when and where it was tamed
+NeoForge a wall hides the line of a dog tag
+NeoForge an anvil can't rename a memorial
+NeoForge an interaction that somebody else cancelled stays cancelled
+NeoForge no window opens without sneaking, with an item in hand, or for a dog without a dog tag
+NeoForge putting a dog tag on uses up one and doesn't make the dog sit or stand up
+NeoForge shears take a lead and the armor off before the dog tag
+NeoForge sneaking and the swap key with empty hands open the window with every field for anybody
+NeoForge sneaking and use still open the Bring It screen of a tagged dog
+NeoForge somebody who isn't the owner is refused, hears why, and keeps the dog tag
+NeoForge the dog tag and the moment of birth move over from the other platform
+NeoForge the owner's shears take the dog tag off, wear by one, and leave a blank dog tag
+NeoForge the shears of somebody else leave the dog tag on

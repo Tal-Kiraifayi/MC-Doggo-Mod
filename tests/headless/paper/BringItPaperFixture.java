@@ -1,5 +1,9 @@
 package doggofixture;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -11,7 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -31,6 +40,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -47,6 +57,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private final ArrayList<String> failed = new ArrayList<>();
     private final WaitingSteps steps = new WaitingSteps();
     private BringItScreenChecks screen;
+    private DogTagChecks dogTag;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -101,6 +112,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         world = getServer().getWorlds().getFirst();
         world.setGameRule(GameRules.MOB_DROPS, false);
         screen = new ScreenChecks(((CraftWorld) world).getHandle());
+        dogTag = new DogTagChecks(((CraftWorld) world).getHandle(), "Paper", screen);
     }
 
     private void testCases() throws Exception {
@@ -174,6 +186,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             check(diskBackup(transferred, RECORD), "Paper transfer backup survives death");
         });
         screen.addTo(steps);
+        dogTag.addTo(steps);
+        steps.then(() -> true, screen::lastBeforeTheStop);
     }
 
     private boolean diskBackup(Wolf wolf, NamespacedKey key) {
@@ -199,6 +213,14 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             check(wolf != null && stored(wolf, item("restart after", 11)), "Paper restart with menu open at stop");
         });
         screen.addAfterRestartTo(steps);
+        dogTag.addAfterRestartTo(steps);
+    }
+
+    @EventHandler
+    public void protectDog(PlayerInteractEntityEvent event) {
+        if (dogTag != null && dogTag.isProtected(event.getRightClicked().getUniqueId())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
@@ -214,7 +236,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         if (event.getEntity().getUniqueId().equals(eraseDrops)) {
             event.getDrops().clear();
         }
-        if (event.getEntity().getUniqueId().equals(cancelDeath)) {
+        UUID dying = event.getEntity().getUniqueId();
+        if (dying.equals(cancelDeath) || dogTag != null && dogTag.isSaved(dying)) {
             event.setReviveHealth(4);
             event.setCancelled(true);
         }
@@ -229,14 +252,14 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     }
 
     private Wolf spawn(int x, ItemStack stack) {
-        var location = new Location(world, x + 0.5, 100, 0.5);
+        var location = new Location(world, x + 0.5, BringItScreenChecks.HEIGHT, 0.5);
         world.getChunkAt(location).load();
         if (x != 1024) {
             world.setChunkForceLoaded(x >> 4, 0, true);
             // The drops stay where the checks look for them.
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    world.getBlockAt(x + dx, 99, dz).setType(Material.STONE);
+                    world.getBlockAt(x + dx, BringItScreenChecks.HEIGHT - 1, dz).setType(Material.STONE);
                 }
             }
         }
@@ -308,6 +331,59 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         @Override
         void giveBringIt(net.minecraft.world.entity.animal.wolf.Wolf dog) {
             dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
+        }
+
+        @Override
+        void importTaggedDog(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile, String originMoment)
+                throws Exception {
+            var attachments = new CompoundTag();
+            if (profile == null) {
+                attachments.putInt("mc_doggo_mod:profile", 42);
+            } else {
+                attachments.put("mc_doggo_mod:profile", valueTag(profile));
+            }
+            attachments.put("mc_doggo_mod:origin_moment", valueTag(originMoment));
+            var tag = new CompoundTag();
+            tag.putBoolean("value", true);
+            attachments.put("mc_doggo_mod:dog_tag", tag);
+            var wolf = new CompoundTag();
+            wolf.putString("id", "minecraft:wolf");
+            wolf.putIntArray("UUID", UUIDUtil.uuidToIntArray(dog.getUUID()));
+            wolf.put("neoforge:attachments", attachments);
+
+            Path dimension = Path.of("dog-tag-import").toAbsolutePath();
+            writeChunk(dimension, wolf);
+            var doggo = getServer().getPluginManager().getPlugin("MCDoggoMod");
+            var importOnLoad = doggo.getClass().getDeclaredMethod("importOnLoad", Path.class, int.class, int.class, List.class);
+            importOnLoad.setAccessible(true);
+            importOnLoad.invoke(doggo, dimension, 0, 0, List.of(dog.getBukkitEntity()));
+        }
+
+        private static CompoundTag valueTag(String value) {
+            var tag = new CompoundTag();
+            tag.putString("value", value);
+            return tag;
+        }
+
+        /** Entity chunk 0, 0 with this one entity, in the game's region format: a table, then the record without compression. */
+        private static void writeChunk(Path dimension, CompoundTag entity) throws IOException {
+            var entities = new ListTag();
+            entities.add(entity);
+            var chunk = new CompoundTag();
+            chunk.put("Entities", entities);
+            chunk.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
+            var bytes = new ByteArrayOutputStream();
+            NbtIo.write(chunk, new DataOutputStream(bytes));
+
+            var file = Files.createDirectories(dimension.resolve("entities")).resolve("r.0.0.mca");
+            try (var region = new RandomAccessFile(file.toFile(), "rw")) {
+                region.setLength(3 * 4096L);
+                region.writeInt((2 << 8) | 1);
+                region.seek(2 * 4096L);
+                region.writeInt(bytes.size() + 1);
+                region.writeByte(3);
+                region.write(bytes.toByteArray());
+            }
         }
 
         @Override
