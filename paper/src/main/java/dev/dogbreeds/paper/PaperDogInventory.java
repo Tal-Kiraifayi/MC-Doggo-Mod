@@ -80,7 +80,8 @@ final class PaperDogInventory implements Listener {
         }
     }
 
-    private String profile(Wolf wolf) {
+    /** The saved profile, or null when there is none or it is not text. */
+    String profile(Wolf wolf) {
         var data = wolf.getPersistentDataContainer();
         return data.has(profileKey, PersistentDataType.STRING)
                 ? data.get(profileKey, PersistentDataType.STRING) : null;

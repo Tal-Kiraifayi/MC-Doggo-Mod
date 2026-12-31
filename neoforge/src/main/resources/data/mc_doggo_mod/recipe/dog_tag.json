@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:name_tag",
+    "minecraft:ink_sac"
+  ],
+  "result": {
+    "id": "minecraft:recovery_compass",
+    "components": {
+      "minecraft:item_name": "Dog Tag",
+      "minecraft:lore": [
+        "Use it on your own dog"
+      ],
+      "minecraft:item_model": "minecraft:name_tag",
+      "minecraft:custom_data": "{PublicBukkitValues:{\"mcdoggomod:dog_tag\":1b}}"
+    }
+  }
+}

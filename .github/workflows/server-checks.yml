@@ -1,8 +1,9 @@
 # Server checks: starts a real Paper server and a real NeoForge server on GitHub's machines, without a player, and
-# runs three kinds of check from tests/headless on the commit being checked, with the shipped code:
+# runs four kinds of check from tests/headless on the commit being checked, with the shipped code:
 #   - an unusable saved profile is reported once and left unchanged (DOG-SAVE-1),
-#   - an unreadable old entity record leaves the marker or backup and no new profile (#46), and
-#   - the Bring It storage and screen neither lose nor double an item (#73), with a stand-in player.
+#   - an unreadable old entity record leaves the marker or backup and no new profile (#46),
+#   - the Bring It storage and screen neither lose nor double an item (#73), with a stand-in player, and
+#   - the dog tag follows its rules (ADR 0014), in the same run and also with stand-in players.
 # It runs in two ways: the release workflow calls it before it publishes (no tag publishes without it), and it can be
 # started by hand. It never runs on a push or a pull request. A download that fails fails the job; nothing here
 # can report a check as passed that did not run.
@@ -106,7 +107,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/paper-import"
           TMPDIR="$RUNNER_TEMP/paper-import" bash tests/headless/run-paper-import.sh \
             "$RUNNER_TEMP/paper-home/paper.jar" "$RUNNER_TEMP/paper-home" "$jar"
-      - name: Bring It storage and screen (two starts)
+      - name: Bring It storage and screen, and the dog tag (two starts)
         run: |
           set -euo pipefail
           jar=$(ls paper/build/libs/mc-doggo-mod-paper-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
@@ -193,7 +194,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/neoforge-import"
           TMPDIR="$RUNNER_TEMP/neoforge-import" bash tests/headless/run-neoforge-import.sh \
             "$RUNNER_TEMP/neoforge-home" "$jar"
-      - name: Bring It storage and screen (two starts)
+      - name: Bring It storage and screen, and the dog tag (two starts)
         run: |
           set -euo pipefail
           jar=$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)

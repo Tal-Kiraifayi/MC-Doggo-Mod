@@ -12,6 +12,11 @@ public enum DogOrigin {
         this.displayName = displayName;
     }
 
+    /** Whether Doggo sees it happen, so that the time and the place are saved. */
+    public boolean hasMoment() {
+        return this == TAMED || this == BORN;
+    }
+
     public String displayName() {
         return displayName;
     }
