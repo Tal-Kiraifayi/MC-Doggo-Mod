@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
@@ -29,16 +28,19 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final NamespacedKey profileKey = new NamespacedKey(this, "profile");
     private final NamespacedKey inventoryKey = new NamespacedKey(this, "bring_it");
+    private final NamespacedKey dogTagKey = new NamespacedKey(this, "dog_tag");
     private final NamespacedKey transferErrorKey = new NamespacedKey(this, "neo_transfer_error");
     private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
     private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
+    private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, dogTagKey);
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(inventory, this);
+        dogTag.enable();
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
@@ -85,6 +87,9 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                 }
                 if (saved.paperInventory() != null && !data.has(inventoryKey)) {
                     data.set(inventoryKey, PersistentDataType.BYTE_ARRAY, saved.paperInventory());
+                }
+                if (saved.dogTag()) {
+                    data.set(dogTagKey, PersistentDataType.BOOLEAN, true);
                 }
             } else if (reason == null) {
                 getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
@@ -173,7 +178,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                 .ifPresent(profile -> {
                     data.set(profileKey, PersistentDataType.STRING, DogProfileCodec.encode(profile));
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
-                        owner.sendActionBar(Component.text(initializer.assignmentMessage(profile)));
+                        dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }
                 });
     }

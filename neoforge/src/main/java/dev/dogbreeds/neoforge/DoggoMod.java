@@ -1,6 +1,7 @@
 package dev.dogbreeds.neoforge;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogOrigin;
@@ -20,7 +21,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixers;
@@ -61,21 +61,34 @@ public final class DoggoMod {
                             () -> new NativeDogTransfer.PaperBackup(new CompoundTag(), "Unreadable Paper transfer data"))
                     .serialize(NativeDogTransfer.PaperBackup.CODEC).build());
 
+    private static final Supplier<AttachmentType<Boolean>> DOG_TAG = ATTACHMENTS.register(
+            "dog_tag", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("value")).build());
+
     private final DogInitializer initializer = new DogInitializer();
     private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final Queue<Assignment> pending = new ArrayDeque<>();
+    private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile);
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
-        var inventory = new NeoForgeDogInventory(DOG_INVENTORY, wolf -> wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null);
+        var inventory = new NeoForgeDogInventory(DOG_INVENTORY, DoggoMod::savedProfile);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
         NeoForge.EVENT_BUS.addListener(inventory::onLeave);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> inventory.flush(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
+        // Last, so that a mod that protects dogs has cancelled the interaction before a tag is used up.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onInteract);
+        NeoForge.EVENT_BUS.addListener(dogTag::onDrops);
+        NeoForge.EVENT_BUS.addListener(dogTag::onLogin);
+        NeoForge.EVENT_BUS.addListener(dogTag::afterTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onLoad);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onTame);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::onBirth);
         NeoForge.EVENT_BUS.addListener(this::afterTick);
+    }
+
+    private static String savedProfile(Wolf wolf) {
+        return wolf.hasData(PROFILE) ? wolf.getData(PROFILE) : null;
     }
 
     private void onLoad(EntityJoinLevelEvent event) {
@@ -136,6 +149,9 @@ public final class DoggoMod {
                 problem = NativeDogTransfer.append(problem, "Unreadable Paper items: " + reason);
             }
         }
+        if (saved.dogTag()) {
+            wolf.setData(DOG_TAG, true);
+        }
         if (problem != null) {
             var backup = new NativeDogTransfer.PaperBackup(paperData.copy(), problem);
             wolf.setData(UNREADABLE_PAPER_DATA, backup);
@@ -181,7 +197,7 @@ public final class DoggoMod {
                 .ifPresent(profile -> {
                     wolf.setData(PROFILE, DogProfileCodec.encode(profile));
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
-                        owner.sendOverlayMessage(Component.literal(initializer.assignmentMessage(profile)));
+                        dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }
                 });
     }
