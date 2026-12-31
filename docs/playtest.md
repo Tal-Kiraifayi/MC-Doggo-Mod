@@ -96,6 +96,35 @@ Covers DOG-TEST-3. The announcement text is pinned by a core test; this case che
 |---|---|---|---|---|
 | Paper 26.3 and NeoForge 26.3.0.119, v0.4.0, played by an AI agent, not a person ([results](playtest-results.md#v040-playtest)) | Shown on both | Shown on both (Paper: All American Dog, Service; NeoForge: Dachshund, Service) | Shown on both (Paper: Border Collie, Service; NeoForge: Labrador Retriever, Service) | Passed |
 
+## Players without the mod on NeoForge
+
+Covers DOG-TEST-4 and [requirement DOG-REQ-1](dog-system.md#requirements): a player without the mod may join a NeoForge server and gets the server tier. On Paper every player is without the mod, so [sitting 1](#owners-playtest-list-for-v040) covers it. This case is steps 3 to 6 of sitting 2 in full; play it once with each client.
+
+- **Server:** NeoForge 26.3.0.119 with the Doggo JAR as the only mod.
+- **Client A:** the game's own launcher, 26.3, with no loader.
+- **Client B:** NeoForge 26.3.0.119 with an empty `mods/` folder.
+
+1. Join the server. Expect: you are in the world, with no screen about missing mods or an incompatible server. Failure: you are refused; copy the reason from the server log.
+2. Tame a wild wolf with bones. Expect: `Dog breed <breed> (<role>)` above the hotbar, and the coat unchanged. Failure: no message, or a raw key such as `mc_doggo_mod.…`.
+3. Stand next to the dog and run the command below, with operator permissions. Write down the profile and the UUID.
+4. Get [a dog with Bring It](#owners-playtest-list-for-v040). Sneak and use it with an empty main hand. Expect: a hopper screen named “Bring It”. Put an item in one of the first two slots, then click another item on slots 3, 4 and 5. Expect: the first stays, the other three slots refuse, and no item is lost.
+5. Leave and join again, then restart the server and join once more. Expect, both times: the same profile and UUID as in step 3, and the item still in its slot.
+6. Look through the server log. Expect: no error from the mod.
+
+```mcfunction
+/data get entity @e[type=minecraft:wolf,limit=1,sort=nearest] "neoforge:attachments"."mc_doggo_mod:profile".value
+/data get entity @e[type=minecraft:wolf,limit=1,sort=nearest] UUID
+```
+
+The game's name tag names a Doggo dog as it names any wolf, with or without the mod on the client. If it is refused, that is a failure.
+
+| Client and build | Joins | Message at a tame | Bring It screen | Same after rejoin and restart | Result |
+|---|---|---|---|---|---|
+| A, commit `7112e50`, played by an AI agent, not a person ([results](playtest-results.md#v040-playtest)) | Yes | Shown | Not recorded | Not recorded | Steps 1 and 2 passed |
+| B, commit `7112e50`, played by an AI agent, not a person ([results](playtest-results.md#v040-playtest)) | Yes | Shown | Title readable; the rest not recorded | Not recorded | Steps 1 and 2 passed |
+| A, played by a person | | | | | pending |
+| B, played by a person | | | | | pending |
+
 ## NeoForge old-save migration playtest
 
 The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. ADR 0005 itself still requires this manual pass until the owner approves its proposed amendment; if that is not approved, this section is required again.
