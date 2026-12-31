@@ -43,7 +43,7 @@ Two keys beside the unchanged profile: `dog_tag`, and `origin_moment` for every 
 
 ## 5. Sentences
 
-All in `DogTagText`. The first six and “Not discovered yet” are confirmed; the rest is PROPOSED.
+All in `DogTagText`. All texts are confirmed by the owner: the first six and “Not discovered yet” on 2026-12-30, the rest on 2026-12-31. Two small ones were not on that list and stay PROPOSED: `Name: none` and `… in <id>` for a dimension of another mod.
 
 | Where | Text |
 |---|---|

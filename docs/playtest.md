@@ -157,7 +157,7 @@ Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on Ne
 7. Use a named name tag of the game on the tagged dog. Expect: the dog has the name, and the line starts with it.
 8. Breed two dogs and put a dog tag on the puppy. Expect: `Born: …` in its window, not `Tamed`.
 9. Tame another dog and look at the tagged one at once. Expect: the breed and role message stays until it fades, then the line comes.
-10. Open the window of a dog from before this build. Expect: `Born or tamed: unknown`.
+10. You need a world with a dog of yours from v0.4.0 or earlier. Stop the game or server, open a copy of that world with this build, put a dog tag on the dog and open its window. Expect: `Born or tamed: unknown`. No such world: write “not tried”.
 11. Restart the server or reopen the world. Expect: the same name, tag and window text.
 12. Use shears on the tagged dog, once with wolf armor on it and once without. Expect: first the armor comes off, then the tag. The tag is a normal “Dog Tag” and works again.
 13. On a dog you can lose: note its window, then let it die, best in the Nether. Expect: one “Dog Tag Memorial” with gray text and a gray piece of metal as its picture, the same lines as the window, and `Died: …` with the place and `in the Nether`.
