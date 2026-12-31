@@ -120,6 +120,9 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         if (wolf.isTamed() && data.has(profileKey, PersistentDataType.STRING)) {
             unusableProfiles.checkSavedProfile(wolf.getUniqueId(),
                     data.get(profileKey, PersistentDataType.STRING), getLogger()::warning);
+        } else if (wolf.isTamed() && data.has(profileKey)) {
+            // Another type under the profile key: assign() already counts it as present, so no reroll.
+            unusableProfiles.checkNonTextProfile(wolf.getUniqueId(), getLogger()::warning);
         }
     }
 
