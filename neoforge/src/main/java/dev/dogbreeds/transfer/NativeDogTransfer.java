@@ -33,10 +33,13 @@ public final class NativeDogTransfer {
     public static final String PAPER_INVENTORY = "mcdoggomod:bring_it";
     /** On a wolf: it wears a dog tag. On an item, on both platforms: it is a dog tag (ADR 0014). */
     public static final String PAPER_DOG_TAG = "mcdoggomod:dog_tag";
+    /** When and where the dog was tamed or born, as DogMoment writes it. A save from before has no such key. */
+    public static final String PAPER_ORIGIN_MOMENT = "mcdoggomod:origin_moment";
     public static final String NEO_DATA = "neoforge:attachments";
     public static final String NEO_PROFILE = "mc_doggo_mod:profile";
     public static final String NEO_INVENTORY = "mc_doggo_mod:bring_it";
     public static final String NEO_DOG_TAG = "mc_doggo_mod:dog_tag";
+    public static final String NEO_ORIGIN_MOMENT = "mc_doggo_mod:origin_moment";
     private static final String PAPER_BACKUP = "mc_doggo_mod:paper_transfer_backup";
 
     private static final int SECTOR = 4096;
@@ -44,9 +47,9 @@ public final class NativeDogTransfer {
 
     private NativeDogTransfer() {}
 
-    public record SavedDog(String profile, byte[] paperInventory, boolean dogTag, String problem) {
+    public record SavedDog(String profile, byte[] paperInventory, boolean dogTag, String originMoment, String problem) {
         private SavedDog withProblem(String problem) {
-            return new SavedDog(profile, paperInventory, dogTag, problem);
+            return new SavedDog(profile, paperInventory, dogTag, originMoment, problem);
         }
     }
 
@@ -74,7 +77,8 @@ public final class NativeDogTransfer {
         if (items == null && paper.contains(PAPER_INVENTORY)) {
             problem = append(problem, "Invalid Paper inventory array");
         }
-        return new SavedDog(profile, items, paper.getBooleanOr(PAPER_DOG_TAG, false), problem);
+        return new SavedDog(profile, items, paper.getBooleanOr(PAPER_DOG_TAG, false),
+                paper.getString(PAPER_ORIGIN_MOMENT).orElse(null), problem);
     }
 
     public static SavedDog fromNeoForge(CompoundTag entity, int dataVersion) {
@@ -104,7 +108,8 @@ public final class NativeDogTransfer {
             }
         }
         boolean dogTag = attachments.getCompoundOrEmpty(NEO_DOG_TAG).getBooleanOr("value", false);
-        return new SavedDog(profile, items, dogTag, problem);
+        String originMoment = attachments.getCompoundOrEmpty(NEO_ORIGIN_MOMENT).getString("value").orElse(null);
+        return new SavedDog(profile, items, dogTag, originMoment, problem);
     }
 
     private static String profileProblem(String profile, String platform) {
