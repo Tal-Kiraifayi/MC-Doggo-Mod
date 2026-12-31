@@ -31,11 +31,11 @@ The Bring It screen is the game's hopper menu, and the messages above the hotbar
 2. **Say it in `docs/playtest.md`, for the build that was tested.** The page is written for the v0.3.0 prerelease and tells NeoForge players to use the same jar on the client. That stays as it is: a pass on `main` says nothing about v0.3.0. A section of its own names the tested commit and what was seen there without the jar: joining, the breed and role message at a new tame, and the Bring It screen. The server tier of ADR 0012 holds more (behavior and perks); most of that is not built yet, so the page does not promise it.
 3. **Keep it true with one check in the build:** the mod registers no item, block, component, sound, menu type, entity data serializer or other entry that clients must know, and no payload that is not optional. A new one fails the build until somebody decides how a player without the mod is served. The check sees registered entries and payloads only. A mixin that adds synced entity data, a translated text (which such a player would see as a raw key) or a data pack in the jar is for the review and the pass to catch.
 
-**Not in this issue: how the server knows who has the mod.** The refusal of name tags (#27) and the dog tag screen (#28) need that answer. The dog tag screen will bring its own payload, registered as optional, and the server can ask the connection whether that payload's channel was agreed (`hasChannel`). A payload made now, only as a sign, would have no user yet.
+**Not in this issue: how the server knows who has the mod.** Only a dog tag screen on the client (#28) would need that answer. It would bring its own payload, registered as optional, and the server can ask the connection whether that payload's channel was agreed (`hasChannel`). A payload made now, only as a sign, would have no user yet.
 
-Two things for whoever builds #28:
-- Do not sync an attachment to send the dog's profile. A synced attachment type becomes an entry that clients must know, and may shut out players without the mod. Send it in the optional payload.
-- Build #28 before #27. With name tags refused and no dog tag screen, nobody on NeoForge could name a dog.
+For whoever builds #28: do not sync an attachment to send the dog's profile. A synced attachment type becomes an entry that clients must know, and may shut out players without the mod. Send it in the optional payload.
+
+**A name tag is never refused.** Owner decision, 2026-12-30: the game's name tag goes on naming a dog, for every player on both platforms. This overtakes DOG-D-9 (“All renaming”) and #27. Doggo gets a dog tag item of its own instead, which only the dog's owner puts on and which shows who the dog is. It is a plain item of the game that carries Doggo's data, made from a name tag and an ink sac. It is not registered, so it adds no entry that clients must know. It is separate work and not part of this page.
 
 ## 3. The on-screen pass
 

@@ -13,7 +13,7 @@ Owner, 2026-12-26 (button card): the sorting is confirmed for the six items that
 | 24 | Dependabot version updates for Actions and Gradle | Open | neither (not a capability item) | Build tooling. | text |
 | 25 | Gradle dependency verification | Open | neither (not a capability item) | Build tooling. | text |
 | 26 | Make the NeoForge mod client-optional (DOG-D-6) | Open | server tier | "Players without the client mod may join a NeoForge server and get the server tier." | text |
-| 27 | Refuse vanilla name tags on Doggo dogs without the client mod (DOG-D-9) | Open | server tier | The server refuses the name tag; ADR 0012 requires this of the server for players without the client mod. | owner 2026-12-26 |
+| 27 | Refuse vanilla name tags on Doggo dogs without the client mod (DOG-D-9) | Overtaken: a vanilla name tag is never refused (owner, 2026-12-30) | server tier | Doggo gets a dog tag item of its own instead, worn beside the name. | owner 2026-12-30 |
 | 28 | Dog tag screen on the NeoForge client (ADR 0012) | Open | client tier | "A NeoForge client screen showing owner, name, breed, type, quirk and traits with hover definitions, and origin." | text |
 | 29 | Server and client tiers in the spec and plan (DOG-D-5) | Open | neither (not a capability item) | Documents the two tiers themselves. | text |
 | 35 | Wolves tamed before Doggo become dogs on next load (DOG-D-18) | Closed | server tier | Rolls the dog from its coat on load, as for a new tame; the origin text is shown by the dog tag (#28). | owner 2026-12-26 |

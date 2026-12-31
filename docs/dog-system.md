@@ -8,6 +8,10 @@ The [breed planner](design/Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20P
 
 Reading (orchestrator, not yet confirmed by the owner): requirement numbering starts here with the prefix DOG-REQ; existing rules stay unnumbered until they are next changed; the owner may choose another scheme.
 
+**Amended 2026-12-30 ([ADR 0014](decisions/0014-dog-tag-item.md)).** The server tier also has a dog tag item. A dog that wears one shows its name, owner, breed, role and traits to every player, without the mod too. Below, “dog tag” means that item; the client tier's screen (#28) needs another name. A vanilla name tag is never refused.
+
+**DOG-REQ-2. Dog tag item.** Made from a name tag and an ink sac. Only the dog's owner can put it on; a dog can wear it and have a name. It is saved beside the profile and drops when the dog dies. Rules, texts and storage: [design](design/dog-tag-item.md). Owner, 2026-12-30.
+
 ## Initialize a dog
 
 Run initialization once per entity when a wild wolf is successfully tamed or a tamed puppy is born. Read the entity’s current vanilla coat. For a puppy, use the coat it actually has at birth. The coat stays on the entity. Both events use the same rolls. A puppy gets a fresh breed, role, and trait assignment from those rolls.

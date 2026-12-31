@@ -115,6 +115,27 @@ Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both 
 /data get entity @e[type=minecraft:wolf,name=DoggoLegacyBad,limit=1] "neoforge:attachments"."mc_doggo_mod:profile".value
 ```
 
+## Dog tag
+
+Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on NeoForge; on NeoForge once with a client that doesn't have the mod. You need a second player for step 4. The server checks in `tests/headless/dog-tag` cover the rules; these steps are about what a person sees.
+
+1. Put a name tag and an ink sac in a crafting grid. Expect: one “Dog Tag” that looks like a name tag, with “Use it on your own dog” under its name. Failure: no result, or a compass or a missing picture.
+2. Use it on your own dog. Expect: one dog tag is used up, the dog doesn't sit or stand up, and a line appears above the hotbar.
+3. Look at the dog from a few blocks away. Expect: `<name> · Owner: <you>` (without a name only `Owner: <you>`), then `<breed> (<role>) · <traits>`, taking turns about every 2 seconds. Each fits on the screen at your GUI scale. Look away: the line fades.
+4. Let the second player look at the dog. Expect: the same lines. Let them use a dog tag on it, and on a dog of yours without one. Expect: `Only this dog's owner can put a dog tag on it.`, and they keep the item.
+5. Use a second dog tag on your tagged dog. Expect: `This dog already wears a dog tag.`, and you keep the item.
+6. Use a named name tag of the game on the tagged dog. Expect: the dog has the name, and the first line shows it.
+7. Tame another dog and look at the tagged one at once. Expect: the breed and role message stays until it fades, then the lines come.
+8. Restart the server or reopen the world. Expect: the dog still has its name, its tag and the same breed and traits.
+9. Use a dog tag on the ground and in the air. Expect: nothing happens.
+10. On a dog you can lose: let the tagged dog die. Expect: one dog tag drops.
+
+| Platform, client and build | Steps passed | What was different | Result |
+|---|---|---|---|
+| Paper 26.3 | | | pending |
+| NeoForge 26.3.0.119, client with the mod | | | pending |
+| NeoForge 26.3.0.119, client without the mod | | | pending |
+
 ## Moving a world between Paper and NeoForge
 
 Optional. Stop both servers and work on a copy. Use the same Minecraft version. Copy the world including `doggo-transfer-backups/`. Moving from Paper to NeoForge also needs six world files moved first: see [Moving a world from Paper 26.3 back to NeoForge](dog-system.md#platform-integration).

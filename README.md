@@ -15,7 +15,7 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 
 Taming a wolf or breeding a tamed puppy triggers a one-time roll. An All American Dog has a 3% chance, and the independent role roll is 1–59 Companion, 60–90 Service, or 91–100 Working. AAD gets an independent breed source for the quirk and each eligible perk tier. The owning player sees the new breed and role, and the assignment is saved on the wolf.
 
-Wolves tamed before Doggo are assigned on their next load and the announcement says `Origin: Tamed before Doggo`. This build assigns and stores traits, and the Bring It perk works: the owner of a dog that has it sneaks and uses the dog with an empty main hand to open two storage slots. Other perk effects and quirk behavior are pending implementation. Service and Working perk definitions are open.
+Wolves tamed before Doggo are assigned on their next load and the announcement says `Origin: Tamed before Doggo`. This build assigns and stores traits, and the Bring It perk works: the owner of a dog that has it sneaks and uses the dog with an empty main hand to open two storage slots. A dog tag (name tag and ink sac) on your own dog shows everybody who it is; it has not been tested yet. Other perk effects and quirk behavior are pending implementation. Service and Working perk definitions are open.
 
 ## Install
 
