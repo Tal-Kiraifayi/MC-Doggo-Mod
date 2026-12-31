@@ -11,8 +11,8 @@ java_bin="${JAVA_HOME:?Set JAVA_HOME to Java 25}/bin"
 fixture=$(cd "$(dirname "$0")/paper" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
-# How many checks the fixture reports in each boot. A new check raises the number.
-checks=(54 2)
+# The names of the checks the fixture reports in each boot are in expected-checks/. A new check is added there.
+expected=$(cd "$(dirname "$0")/expected-checks" && pwd)
 mkdir -p "$lab/classes" "$lab/plugins"
 classpath=$(find "$paper_home/versions" "$paper_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$classpath" -d "$lab/classes" "$fixture/BringItPaperFixture.java" \
@@ -41,6 +41,6 @@ printf 'Fixture logs: %s\n' "$lab"
 status=0
 for boot in 1 2; do
   timeout 240 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
-  bash "$check_log" "boot-$boot.log" "${checks[boot - 1]}" || status=1
+  bash "$check_log" "boot-$boot.log" "$expected/paper-boot$boot.txt" || status=1
 done
 exit "$status"

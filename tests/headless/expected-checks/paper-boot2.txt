@@ -1,0 +1,2 @@
+Paper restart with menu open at stop
+Paper a server stop with the screen open neither loses nor doubles an item
