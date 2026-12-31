@@ -8,6 +8,7 @@
 # can report a check as passed that did not run.
 # The input `mutate` is for a start by hand that proves the stop: it takes the unusable-profile reporter's call out of
 # the adapter first, so the check must fail.
+# The input `mutate-nontext` does the same for the Paper adapter's report of a value that is not text: the check must fail.
 name: Server checks
 
 on:
@@ -15,6 +16,10 @@ on:
     inputs:
       mutate:
         description: "Proof run: take the reporter's call out of the adapter, so the check must fail"
+        type: boolean
+        default: false
+      mutate-nontext:
+        description: "Proof run: take the non-text report out of the Paper adapter, so the check must fail"
         type: boolean
         default: false
     outputs:
@@ -28,6 +33,10 @@ on:
     inputs:
       mutate:
         description: "Proof run: take the reporter's call out of the adapter, so the check must fail"
+        type: boolean
+        default: false
+      mutate-nontext:
+        description: "Proof run: take the non-text report out of the Paper adapter, so the check must fail"
         type: boolean
         default: false
 
@@ -82,6 +91,13 @@ jobs:
           file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
           sed -i '/unusableProfiles\.checkSavedProfile(/,/getLogger()::warning);/d' "$file"
           if grep -q 'checkSavedProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
+      - name: Proof run only, take the non-text report out of the Paper adapter
+        if: ${{ inputs.mutate-nontext }}
+        run: |
+          set -euo pipefail
+          file=paper/src/main/java/dev/dogbreeds/paper/DoggoPlugin.java
+          sed -i '/unusableProfiles\.checkNonTextProfile(/d' "$file"
+          if grep -q 'checkNonTextProfile' "$file"; then echo "The call is still in the adapter."; exit 1; fi
       - name: Build the Paper JAR
         run: bash gradlew :paper:jar
       - name: Record the SHA-256 of the JAR that is checked
@@ -117,7 +133,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: paper-server-check-logs-${{ inputs.mutate && 'proof' || 'shipped' }}
+          name: paper-server-check-logs-${{ (inputs.mutate || inputs.mutate-nontext) && 'proof' || 'shipped' }}
           path: |
             ${{ runner.temp }}/paper-unusable/**/*.log
             ${{ runner.temp }}/paper-unusable/**/unusable-ids.txt
