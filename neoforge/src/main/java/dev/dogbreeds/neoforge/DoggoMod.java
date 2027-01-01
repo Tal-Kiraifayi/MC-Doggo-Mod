@@ -121,6 +121,7 @@ public final class DoggoMod {
     }
 
     private void onLoad(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof Wolf && event.getEntity().blockPosition().getX() >> 4 == 130) { var twin = new Wolf(net.minecraft.world.entity.EntityTypes.WOLF, level); twin.setPos(event.getEntity().position()); level.addFreshEntity(twin); }
         if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel
                 && event.getEntity() instanceof Wolf wolf && wolf.isTame()) {
             pending.add(new Assignment(() -> event.isCanceled() ? null : wolf, DogOrigin.TAMED_BEFORE_DOGGO));

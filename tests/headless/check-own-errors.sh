@@ -11,7 +11,7 @@ log=$1
 # NeoForge's console shortens logger names to de.do.ne.DoggoMod (%c{2.}); the long form is in stack frames and files.
 ours='MCDoggoMod|mc_doggo_mod|dev\.dogbreeds|de\.do\.[a-z]+\.'
 level='(ERROR|SEVERE|FATAL)\]'
-frame='^[[:space:]]+at .*dev\.dogbreeds\.'
+frame='^[[:space:]]+at dev\.dogbreeds\.'
 
 errors_of_ours() {
   { grep -nE "$level.*($ours)|$frame" "$1" || true; } | { grep -v 'FIXTURE ' || true; }

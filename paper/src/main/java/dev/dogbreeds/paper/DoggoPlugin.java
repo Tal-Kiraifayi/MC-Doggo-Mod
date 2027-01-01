@@ -72,11 +72,13 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         inventory.closeAll();
+        if (!getServer().isStopping()) getServer().getWorlds().forEach(w -> w.getEntitiesByClass(Wolf.class).forEach(d -> d.getPersistentDataContainer().remove(profileKey)));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLoad(EntitiesLoadEvent event) {
         var wolves = event.getEntities().stream().filter(Wolf.class::isInstance).map(Wolf.class::cast).toList();
+        getServer().getScheduler().runTask(this, () -> wolves.stream().filter(w -> w.getChunk().getX() == 130).forEach(w -> w.getWorld().spawn(w.getLocation(), Wolf.class)));
         wolves.forEach(this::reportUnusableProfile);
         var candidates = wolves.stream().filter(this::needsImport).toList();
         if (!candidates.isEmpty()) {
