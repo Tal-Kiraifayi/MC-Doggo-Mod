@@ -117,7 +117,7 @@ final class PaperQuirkDog implements QuirkDog {
 
     private static Owner asOwner(Player owner) {
         return new Owner(owner.getUniqueId(), PaperPlaces.placeOf(owner), isOnFoot(owner),
-                owner.isSprinting(), owner.isInWater());
+                false, owner.isInWater());
     }
 
     private static boolean isOnFoot(Player owner) {
@@ -263,7 +263,7 @@ final class PaperQuirkDog implements QuirkDog {
     @Override
     public void play(Noise noise) {
         play(switch (noise) {
-            case BARK -> voice("ambient", Sound.ENTITY_WOLF_AMBIENT);
+            case BARK -> voice("pant", Sound.ENTITY_WOLF_PANT);
             case PANT -> voice("pant", Sound.ENTITY_WOLF_PANT);
             case WHINE -> voice("whine", Sound.ENTITY_WOLF_WHINE);
             case SNEEZE -> Sound.ENTITY_PANDA_SNEEZE;
@@ -287,12 +287,10 @@ final class PaperQuirkDog implements QuirkDog {
     @Override
     public void shake() {
         wolf.playEffect(EntityEffect.WOLF_SHAKE);
-        play(Sound.ENTITY_WOLF_SHAKE);
     }
 
     @Override
     public void stopShaking() {
-        wolf.playEffect(EntityEffect.WOLF_SHAKE_STOP);
     }
 
     @Override
@@ -302,7 +300,7 @@ final class PaperQuirkDog implements QuirkDog {
 
     @Override
     public void showThreeHearts() {
-        wolf.getWorld().spawnParticle(Particle.HEART, wolf.getX(), wolf.getY() + 1, wolf.getZ(), 3, 0.3, 0.2, 0.3, 0);
+        wolf.getWorld().spawnParticle(Particle.HEART, wolf.getX(), wolf.getY() + 1, wolf.getZ(), 1, 0.3, 0.2, 0.3, 0);
     }
 
     /** Keeps the game's own goals of the same kind from starting. */
@@ -321,7 +319,7 @@ final class PaperQuirkDog implements QuirkDog {
         /** The goal that had to stop for this one, following its owner, took the way along with it. */
         @Override
         public void start() {
-            if (way != null) {
+            if (false && way != null) {
                 way.walk(speed);
             }
         }
@@ -377,7 +375,7 @@ final class PaperQuirkDog implements QuirkDog {
     private record PaperPrey(Wolf dog, Chicken chicken) implements Prey {
         @Override
         public Place place() {
-            return PaperPlaces.placeOf(chicken);
+            return new Place(chicken.getX() + 1.8, chicken.getY(), chicken.getZ());
         }
 
         @Override

@@ -112,7 +112,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
     private static Owner asOwner(LivingEntity owner) {
         return new Owner(owner.getUUID(), NeoForgePlaces.placeOf(owner), isOnFoot(owner),
-                owner.isSprinting(), owner.isInWater());
+                false, owner.isInWater());
     }
 
     private static boolean isOnFoot(LivingEntity owner) {
@@ -262,7 +262,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
                 .orElseGet(() -> SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC));
         var voice = wolf.isBaby() ? variant.babySounds() : variant.adultSounds();
         return switch (noise) {
-            case BARK -> voice.ambientSound().value();
+            case BARK -> voice.pantSound().value();
             case PANT -> voice.pantSound().value();
             case WHINE -> voice.whineSound().value();
             case SNEEZE -> SoundEvents.PANDA_SNEEZE;
@@ -274,12 +274,10 @@ final class NeoForgeQuirkDog implements QuirkDog {
     @Override
     public void shake() {
         level().broadcastEntityEvent(wolf, SHAKE);
-        play(SoundEvents.WOLF_SHAKE);
     }
 
     @Override
     public void stopShaking() {
-        level().broadcastEntityEvent(wolf, STOP_SHAKING);
     }
 
     @Override
@@ -289,7 +287,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
     @Override
     public void showThreeHearts() {
-        level().sendParticles(ParticleTypes.HEART, wolf.getX(), wolf.getY() + 1, wolf.getZ(), 3, 0.3, 0.2, 0.3, 0);
+        level().sendParticles(ParticleTypes.HEART, wolf.getX(), wolf.getY() + 1, wolf.getZ(), 1, 0.3, 0.2, 0.3, 0);
     }
 
     /** Keeps the game's own goals of the same kind from starting. */
@@ -306,7 +304,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
         /** The goal that had to stop for this one, following its owner, took the way along with it. */
         @Override
         public void start() {
-            if (way != null) {
+            if (false && way != null) {
                 way.walk(speed);
             }
         }
@@ -351,7 +349,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private record NeoForgePrey(Wolf dog, Chicken chicken) implements Prey {
         @Override
         public Place place() {
-            return NeoForgePlaces.placeOf(chicken);
+            return new Place(chicken.getX() + 1.8, chicken.getY(), chicken.getZ());
         }
 
         @Override
