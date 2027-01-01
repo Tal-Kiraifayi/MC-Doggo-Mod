@@ -1,9 +1,11 @@
 package doggofixture;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -20,6 +22,7 @@ final class LifecycleDog {
     private static final String ANKLE_BITER = "1|chihuahua|COMPANION|chihuahua|chihuahua";
     private static final String NAME = "Lifecycle Dog";
     private static final float HEALTH = 17;
+    private final UUID owner = UUID.randomUUID();
     /** What a tame wolf of the game bites for, and three times that: Ankle Biter against a spider. */
     private static final double PLAIN = 4;
     private static final double TRIPLE = 12;
@@ -33,6 +36,7 @@ final class LifecycleDog {
     private final int chunk;
     private UUID id;
     private Wolf original;
+    private State before;
 
     LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk) {
         this.world = world;
@@ -44,7 +48,9 @@ final class LifecycleDog {
         keepTheChunk();
         world.getChunk(chunk, 0);
         var dog = new Wolf(EntityTypes.WOLF, world);
+        // The game saves a dog as tame only while it has an owner. The owner is not online: Ankle Biter works without.
         dog.setTame(true, false);
+        dog.setOwnerReference(EntityReference.of(owner));
         dog.setNoAi(true);
         dog.setNoGravity(true);
         dog.setPersistenceRequired();
@@ -107,12 +113,44 @@ final class LifecycleDog {
         return chunk * CHUNK_WIDTH;
     }
 
+    /** Call right before the chunk is let go or the plugin is disabled. The dog is then compared with this. */
+    void remember() {
+        before = stateOf(dog());
+    }
+
+    /** The parts in which the dog differs from what it was when remembered. Empty: none. A note names them. */
+    String differences() {
+        var now = stateOf(dog());
+        if (now == null || before == null) {
+            return "no dog, or nothing remembered";
+        }
+        var parts = new ArrayList<String>();
+        addIfDifferent(parts, "tame", before.tame(), now.tame());
+        addIfDifferent(parts, "owner", before.owner(), now.owner());
+        addIfDifferent(parts, "sitting", before.sitting(), now.sitting());
+        addIfDifferent(parts, "name", before.name(), now.name());
+        addIfDifferent(parts, "health", before.health(), now.health());
+        addIfDifferent(parts, "profile", before.profile(), now.profile());
+        return String.join("; ", parts);
+    }
+
+    private static void addIfDifferent(List<String> parts, String part, Object was, Object is) {
+        if (!java.util.Objects.equals(was, is)) {
+            parts.add(part + " was " + was + ", is " + is);
+        }
+    }
+
+    private static State stateOf(Wolf dog) {
+        return dog == null ? null : new State(dog.isTame(), dog.getOwnerReference() == null ? null
+                : dog.getOwnerReference().getUUID(), dog.isOrderedToSit(),
+                dog.getCustomName() == null ? null : dog.getCustomName().getString(), dog.getHealth(),
+                DogTagChecks.savedText(dog, "profile"));
+    }
+
+    private record State(boolean tame, UUID owner, boolean sitting, String name, float health, String profile) {}
+
     boolean keepsItsState() {
-        var dog = dog();
-        return dog != null && dog.isTame() && dog.isOrderedToSit()
-                && dog.getCustomName() != null && NAME.equals(dog.getCustomName().getString())
-                && Math.abs(dog.getHealth() - HEALTH) < TOLERANCE
-                && ANKLE_BITER.equals(DogTagChecks.savedText(dog, "profile"));
+        return differences().isEmpty();
     }
 
     boolean bitesThreeTimesAsHard() {

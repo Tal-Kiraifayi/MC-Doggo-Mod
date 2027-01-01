@@ -34,6 +34,7 @@ final class PluginReenableChecks {
         if (doggo == null) {
             throw new IllegalStateException("The plugin " + PLUGIN + " is not loaded");
         }
+        dog.remember();
         int listeners = listenersOf(doggo);
         int tasks = tasksOf(doggo);
         check(dog.bitesThreeTimesAsHard(), "a dog's perk works before the plugin is disabled");
@@ -58,6 +59,9 @@ final class PluginReenableChecks {
                 "enabling the plugin again registers its listeners once, not twice");
         check(tasksBefore > 0 && tasksOf(doggo) == tasksBefore,
                 "enabling the plugin again starts its tasks once, not twice");
+        if (!dog.keepsItsState()) {
+            System.out.println("FIXTURE NOTE Paper the dog differed after the enable: " + dog.differences());
+        }
         check(dog.keepsItsState(), "after the plugin is enabled again the dog keeps its state");
         check(dog.bitesThreeTimesAsHard(), "after the plugin is enabled again the dog's perk works");
         check(Bukkit.getRecipe(DOG_TAG_RECIPE) != null, "after the plugin is enabled again the dog tag recipe is back");

@@ -29,6 +29,7 @@ final class ChunkReloadChecks {
 
     private void seedAndLetTheChunkGo() {
         dog.spawn();
+        dog.remember();
         dog.letTheChunkGo();
     }
 
@@ -43,6 +44,7 @@ final class ChunkReloadChecks {
         boolean back = dog.isBack();
         noteIfMissing(back, "no dog read from a save was back when the wait ended");
         check(back && dog.isThereOnce(), "a dog comes back once when its chunk is loaded again");
+        noteIfMissing(dog.keepsItsState(), "the dog differed after the reload: " + dog.differences());
         check(dog.keepsItsState(), "a dog comes back with its name, pose, health and profile");
         check(dog.bitesThreeTimesAsHard(), "a dog that comes back with its chunk still has its perk");
         dog.remove();
