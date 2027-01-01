@@ -48,6 +48,8 @@ The shared dog controller dispatches to the handler for each resolved trait. For
 
 ## Companion perk logic
 
+How each perk is built, and what is still open: [design](design/companion-perks.md).
+
 Every role gets its Companion slot. The behavior below applies to any dog with that perk, including AAD. Draft settings can be tuned without changing the breed pools or role ranges.
 
 ### Bring It
@@ -96,7 +98,7 @@ The Java 25 build targets Minecraft 26.3 with one core module and two adapters. 
 | Paper plugin | Read Bukkit/Paper events and wolf state, persist the dog record with entity persistent data, and apply the core’s decisions through Paper APIs. |
 | NeoForge mod | Read NeoForge events and wolf state, persist the same logical dog record with a serialized entity attachment, and apply the core’s decisions through NeoForge and Minecraft APIs. |
 
-All adapters pass the wolf’s registry coat ID to the same initializer and use the same breed catalog and profile codec. Perk handlers can use the same pattern once their gameplay effects are implemented. For example, the adapter can pass a target’s height to Ankle Biter, and the core can return the appropriate damage multiplier.
+All adapters pass the wolf’s registry coat ID to the same initializer and use the same breed catalog and profile codec. Perk handlers use the same pattern. For example, the adapter passes a target’s height to Ankle Biter, and the core returns the appropriate damage multiplier.
 
 ### Platform integration
 

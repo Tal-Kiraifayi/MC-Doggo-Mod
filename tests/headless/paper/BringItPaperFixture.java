@@ -37,6 +37,7 @@ import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
@@ -58,6 +59,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private final WaitingSteps steps = new WaitingSteps();
     private BringItScreenChecks screen;
     private DogTagChecks dogTag;
+    private PerkChecks perks;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -113,6 +115,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         world.setGameRule(GameRules.MOB_DROPS, false);
         screen = new ScreenChecks(((CraftWorld) world).getHandle());
         dogTag = new DogTagChecks(((CraftWorld) world).getHandle(), "Paper", screen);
+        perks = new PerkChecks(((CraftWorld) world).getHandle(), "Paper", screen);
     }
 
     private void testCases() throws Exception {
@@ -187,6 +190,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         });
         screen.addTo(steps);
         dogTag.addTo(steps);
+        perks.addTo(steps);
         steps.then(() -> true, screen::lastBeforeTheStop);
     }
 
@@ -220,6 +224,24 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     public void protectDog(PlayerInteractEntityEvent event) {
         if (dogTag != null && dogTag.isProtected(event.getRightClicked().getUniqueId())) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void cancelDamageEarly(EntityDamageEvent event) {
+        if (perks != null && perks.isProtectedEarly(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** At the normal order, as most plugins listen. */
+    @EventHandler
+    public void changeDamage(EntityDamageEvent event) {
+        UUID hurt = event.getEntity().getUniqueId();
+        if (perks != null && perks.isProtected(hurt)) {
+            event.setCancelled(true);
+        } else if (perks != null && perks.isHurtMore(hurt)) {
+            event.setDamage(event.getDamage() + PerkChecks.ADDED_BY_ANOTHER);
         }
     }
 
@@ -329,8 +351,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         }
 
         @Override
-        void giveBringIt(net.minecraft.world.entity.animal.wolf.Wolf dog) {
-            dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, BRING_IT);
+        void giveProfile(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile) {
+            dog.getBukkitEntity().getPersistentDataContainer().set(PROFILE, PersistentDataType.STRING, profile);
         }
 
         @Override

@@ -79,3 +79,24 @@ Paper somebody who isn't the owner is refused, hears why, and keeps the dog tag
 Paper the dog tag and the moment of birth move over from the other platform
 Paper the owner's shears take the dog tag off, wear by one, and leave a blank dog tag
 Paper the shears of somebody else leave the dog tag on
+Paper Ankle Biter bites a spider three times as hard and a grown zombie as in the game
+Paper Ankle Biter bites a baby zombie on a chicken three times as hard, and the chicken as in the game
+Paper an All American Dog bites with the perk it drew from another breed
+Paper a dog with another perk or an unreadable profile bites as in the game
+Paper Ankle Biter bites a player who swims as in the game
+Paper Ankle Biter bites a small pet as in the game
+Paper armor is reckoned with the stronger bite
+Paper a kill with the stronger bite is the owner's
+Paper a bite that somebody else cancels hurts nobody
+Paper a bite that somebody cancels before Doggo hears of it hurts nobody
+Paper what somebody else adds to the bite is not multiplied
+Paper Sleeping Guardian bites twice as hard within two blocks of either end of the owner's bed
+Paper Sleeping Guardian bites as in the game further from the bed
+Paper Sleeping Guardian bites an animal beside the bed as in the game
+Paper Sleeping Guardian guards an owner without a respawn point
+Paper Sleeping Guardian guards the bed the owner lies in, not the one where the owner respawns
+Paper Sleeping Guardian counts both ends of the bed for an owner who lies on its foot
+Paper Sleeping Guardian bites as in the game once the owner has left the bed
+Paper Sleeping Guardian bites as in the game while somebody else sleeps in the bed
+Paper Sleeping Guardian bites as in the game while the owner sleeps in another world
+Paper without the owner Ankle Biter goes on and Sleeping Guardian bites as in the game

@@ -40,6 +40,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -55,6 +56,7 @@ public final class BringItNeoForgeFixture {
     private final WaitingSteps steps = new WaitingSteps();
     private BringItScreenChecks screen;
     private DogTagChecks dogTag;
+    private PerkChecks perks;
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -74,6 +76,8 @@ public final class BringItNeoForgeFixture {
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::closeAgain);
         NeoForge.EVENT_BUS.addListener(this::protectDog);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::cancelDamageEarly);
+        NeoForge.EVENT_BUS.addListener(this::changeDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::eraseDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::cancelDeath);
     }
@@ -107,6 +111,7 @@ public final class BringItNeoForgeFixture {
             }
             screen = new ScreenChecks(world);
             dogTag = new DogTagChecks(world, "NeoForge", screen);
+            perks = new PerkChecks(world, "NeoForge", screen);
             if (Files.exists(phase)) {
                 restart = UUID.fromString(Files.readString(phase));
                 force(18, true);
@@ -119,6 +124,7 @@ public final class BringItNeoForgeFixture {
                         .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
                 screen.addTo(steps);
                 dogTag.addTo(steps);
+                perks.addTo(steps);
                 steps.then(() -> true, screen::lastBeforeTheStop);
             }
             steps.then(() -> true, this::finish);
@@ -258,6 +264,22 @@ public final class BringItNeoForgeFixture {
         }
     }
 
+    private void cancelDamageEarly(LivingIncomingDamageEvent event) {
+        if (perks != null && perks.isProtectedEarly(event.getEntity().getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** At the normal order, as most mods listen. */
+    private void changeDamage(LivingIncomingDamageEvent event) {
+        UUID hurt = event.getEntity().getUUID();
+        if (perks != null && perks.isProtected(hurt)) {
+            event.setCanceled(true);
+        } else if (perks != null && perks.isHurtMore(hurt)) {
+            event.setAmount(event.getAmount() + PerkChecks.ADDED_BY_ANOTHER);
+        }
+    }
+
     private void eraseDrops(LivingDropsEvent event) {
         if (event.getEntity() == intercepted) {
             event.getDrops().clear();
@@ -317,8 +339,8 @@ public final class BringItNeoForgeFixture {
         }
 
         @Override
-        void giveBringIt(Wolf dog) {
-            dog.setData(savedProfile, BRING_IT);
+        void giveProfile(Wolf dog, String profile) {
+            dog.setData(savedProfile, profile);
         }
 
         @Override

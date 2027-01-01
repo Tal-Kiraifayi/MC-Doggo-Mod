@@ -1,9 +1,10 @@
 # Server checks: starts a real Paper server and a real NeoForge server on GitHub's machines, without a player, and
-# runs four kinds of check from tests/headless on the commit being checked, with the shipped code:
+# runs five kinds of check from tests/headless on the commit being checked, with the shipped code:
 #   - an unusable saved profile is reported once and left unchanged (DOG-SAVE-1),
 #   - an unreadable old entity record leaves the marker or backup and no new profile (#46),
-#   - the Bring It storage and screen neither lose nor double an item (#73), with a stand-in player, and
-#   - the dog tag follows its rules (ADR 0014), in the same run and also with stand-in players.
+#   - the Bring It storage and screen neither lose nor double an item (#73), with a stand-in player,
+#   - the dog tag follows its rules (ADR 0014), in the same run and also with stand-in players, and
+#   - the perks that change a dog's bite do so by their rules, in the same run.
 # It runs in two ways: the release workflow calls it before it publishes (no tag publishes without it), and it can be
 # started by hand. It never runs on a push or a pull request. A download that fails fails the job; nothing here
 # can report a check as passed that did not run.
