@@ -64,6 +64,8 @@ final class BedGuardChecks {
         ofSomebodyElse = stage.dog(stage.join("guard_stranger"), GUARDIAN, -3, -2);
         withAnotherPerk = stage.dog(owner, NO_GUARDIAN, -2, -3);
         intruder = stage.statue(EntityTypes.HUSK, NEAR_THE_BED, BED_ROW);
+        // In the same block as the bed, so that only the sleep is missing.
+        PerkStage.stand(owner, 0, BED_ROW);
     }
 
     private void ownerFallsAsleep() {
