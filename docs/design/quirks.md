@@ -104,12 +104,13 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 | The 27 checks added after that run | about 730 | 37 | Estimate: counted from the steps |
 | **Left for the quirks** | | **about 164**, of which 60 % is 98 | Estimate |
 | The checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
-| The checks as they are now | about 6,350 | 318 at 20 ticks a second | Estimate: counted from the steps |
+| The checks as they are now | 6,253 on NeoForge, 6,254 on Paper | 16 on NeoForge, 11 on Paper, in a sprint | Fact: logs of [run 53078692241](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53078692241) |
 
 - **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other checks run one after the other (about 2,400 ticks). The five checks beside dangers and a pressure plate take no time of their own. They run in other corners: lava and the plate during Commander at Arms, a ladder shaft and a lava cauldron during Snow Floofer, a portal during the other welcome. The rest share the clock, the floor and the place around the owner, so they can't overlap.
-- **Sprint:** the five minutes can't be shorter, so the server sprints (`/tick sprint`) during these checks and doesn't wait between ticks. Hypothesis: a tick then takes less than 15 ms, which is what 60 % allows. At 20 ticks a second the checks would not fit at all.
-- **The log tells:** `FIXTURE NOTE … the quirks took … ticks, … ms`. Put the measured numbers here after the first run.
-- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, that dogs walk, hop and land as calculated, and that the game finds the ways that the checks beside dangers expect. Of the list of dangers, servers check only lava, the lava cauldron, a ladder and a Nether portal, and of the blocks that are no step only the pressure plate.
+- **Sprint:** the five minutes can't be shorter, so the server sprints (`/tick sprint`) during these checks and doesn't wait between ticks. A tick then took less than 3 ms, and 60 % allows 15 ms. At 20 ticks a second the checks would not fit at all.
+- **The log tells:** `FIXTURE NOTE … the quirks took … ticks, … ms`. It also says what the owner's game noticed of each shake, and whether it shows the dog at all.
+- **The first run** ([run 53078692241](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53078692241), code 781f4364): on Paper all checks passed. On NeoForge three failed, all that need an entity event: the shake in the snow, its end, and the shake of Splash Zone. By the game's code the stand-in owner never saw the dog there, as it doesn't move as a client does; players always do. It now answers and moves. That this is enough is a hypothesis until the next run.
+- **Not checked:** of the list of dangers, servers check only lava, the lava cauldron, a ladder and a Nether portal, and of the blocks that are no step only the pressure plate.
 
 ## 6. Standards
 

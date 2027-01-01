@@ -254,6 +254,7 @@ final class QuirkChecks {
     }
 
     private void shookOffSnow() {
+        stage.note("the dog in the snow after " + ticks + " ticks, " + owner.account());
         stage.check(ticks >= SNOW_TICKS && owner.has(QuirkWitness.SHAKE) && owner.has("shake")
                         && owner.has(QuirkWitness.SNOWFLAKES),
                 "Snow Floofer shakes snowflakes off after 10 seconds on snow");
@@ -262,6 +263,7 @@ final class QuirkChecks {
     }
 
     private void shakeEnded() {
+        stage.note("the dog that was told to sit while it shook, " + owner.account());
         stage.check(owner.has(QuirkWitness.STOP_SHAKING) && dog.isOrderedToSit() && dog.isInSittingPose(),
                 "an order to sit ends a quirk at once, and the dog sits");
         dog.discard();
@@ -322,7 +324,7 @@ final class QuirkChecks {
     }
 
     private void splashed() {
-        stage.note("the wet dog shakes " + shookAt + " blocks from its owner, heard: " + owner.all());
+        stage.note("the wet dog shakes " + shookAt + " blocks from its owner, " + owner.account());
         stage.check(owner.has(QuirkWitness.SHAKE) && owner.has("splash") && shookAt > CLOSEST && shookAt < BESIDE,
                 "Splash Zone holds its shake until the dog stands beside its owner");
         dog.discard();

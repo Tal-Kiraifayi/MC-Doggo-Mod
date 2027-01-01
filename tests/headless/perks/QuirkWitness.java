@@ -3,16 +3,22 @@ package doggofixture;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,10 +35,14 @@ final class QuirkWitness {
     static final String THREE_HEARTS = "3 hearts";
     /** In blocks. Other dogs of the stage are further away from this one. */
     private static final double BESIDE_THE_DOG = 3;
+    /** What the game sends at first, before a client has asked for more or less. */
+    private static final float CHUNKS_PER_TICK = 9;
 
     final ServerPlayer player;
     private final EmbeddedChannel channel;
     private final List<String> noticed = new ArrayList<>();
+    /** The animals and things that the owner's game shows, by their numbers. */
+    private final Set<Integer> shown = new HashSet<>();
     private Wolf watched;
 
     QuirkWitness(ServerLevel world, BringItScreenChecks platformPart, BlockPos place, String name) {
@@ -71,9 +81,10 @@ final class QuirkWitness {
         return times(what) > 0;
     }
 
-    List<String> all() {
+    /** For the log. Without its picture, an owner's game hears of no entity event of the dog, so that is told too. */
+    String account() {
         readAll();
-        return List.copyOf(noticed);
+        return "noticed: " + noticed + (shown.contains(watched.getId()) ? "" : ", but the owner's game does not show the dog");
     }
 
     private void readAll() {
@@ -87,8 +98,24 @@ final class QuirkWitness {
         }
     }
 
+    /**
+     * As a client does, which answers and moves all the time. On NeoForge the game asks whether a player sees an animal only
+     * when the animal appears or one of the two moves, and the answer is no until the chunk was sent: ChunkMap.TrackedEntity.
+     * A new owner and a dog that stand still would never see each other. Paper asks in every tick.
+     */
+    private void answerChunks() {
+        player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(CHUNKS_PER_TICK));
+        player.level().getChunkSource().move(player);
+    }
+
     private void remember(Object packet) {
-        if (packet instanceof ClientboundSoundPacket sound && sound.getPitch() == 1
+        if (packet instanceof ClientboundChunkBatchFinishedPacket) {
+            answerChunks();
+        } else if (packet instanceof ClientboundAddEntityPacket appears) {
+            shown.add(appears.getId());
+        } else if (packet instanceof ClientboundRemoveEntitiesPacket disappears) {
+            shown.removeAll(disappears.entityIds());
+        } else if (packet instanceof ClientboundSoundPacket sound && sound.getPitch() == 1
                 && isBesideTheDog(sound.getX(), sound.getY(), sound.getZ())) {
             // The game plays every sound of an animal by itself with a pitch by chance.
             var name = sound.getSound().value().location().getPath();
