@@ -25,11 +25,21 @@ final class NeoForgePlaces {
     /**
      * A dog of a world that was closed counts as gone: the mod lives longer than one server in single player. So does a dog
      * that the game refused because another one has its UUID: EntityJoinLevelEvent comes before that, and the game never
-     * marks such a dog as removed.
+     * marks such a dog as removed. A dog in a chunk that is about to unload is not gone: the game doesn't find it by its
+     * UUID then, but the same dog can come back without a new EntityJoinLevelEvent.
      */
     static boolean isGone(Wolf dog, MinecraftServer server) {
         return dog.isRemoved() || !(dog.level() instanceof ServerLevel level) || level.getServer() != server
-                || level.getEntity(dog.getUUID()) != dog;
+                || isAnotherDogInItsPlace(level.getEntity(dog.getUUID()), dog);
+    }
+
+    private static boolean isAnotherDogInItsPlace(Entity found, Wolf dog) {
+        return found != null && found != dog;
+    }
+
+    /** False for a dog that the game refused, and while its chunk is about to unload. */
+    static boolean isFoundInItsWorld(Wolf dog, ServerLevel level) {
+        return level.getEntity(dog.getUUID()) == dog;
     }
 
     /** The dog's owner, if online, alive and in the dog's world. */
