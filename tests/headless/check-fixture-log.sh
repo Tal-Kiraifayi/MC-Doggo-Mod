@@ -6,6 +6,8 @@ set -euo pipefail
 # Prints the fixture's lines. Passes only when exactly the expected checks passed (a missing, a renamed and an extra check
 # each fail and are named), none failed, none reported twice, and the fixture reached its end, so that a crash, an early
 # end or a check that never ran can't look like a pass.
+# It fails as well when Paper logged an exception of a plugin. Paper swallows it there and goes on with the game's own result,
+# which a check of the "as in the game" kind would take for a pass. NeoForge passes an exception on, and the fixture ends.
 log=$1
 expected_file=$2
 lines=$(grep -oE 'FIXTURE (PASS|FAIL|END)[^[:cntrl:]]*' "$log" || true)
@@ -24,6 +26,10 @@ if [ -n "$missing" ] || [ -n "$extra" ] || [ "$failed" != 0 ] || [ -n "$twice" ]
   printf '  unexpected (passed, not in %s): %s\n' "$(basename "$expected_file")" "${extra:-none}" | sed '2,$s/^/    /'
   printf '  reported twice: %s\n' "${twice:-none}"
   printf '  end line: %s\n' "$(grep '^FIXTURE END' <<< "$lines" || echo none)"
+  exit 1
+fi
+if swallowed=$(grep -nE 'Could not pass event .* to |Task #[0-9]+ for .* generated an exception' "$log"); then
+  printf 'CHECK FAIL %s: a plugin threw an exception\n%s\n' "$log" "$swallowed"
   exit 1
 fi
 printf 'CHECK PASS %s: %s checks\n' "$log" "$(grep -c . <<< "$passed")"

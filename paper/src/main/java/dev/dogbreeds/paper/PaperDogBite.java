@@ -61,7 +61,8 @@ final class PaperDogBite implements Listener {
             if (owner == null || !owner.isSleeping() || !owner.getWorld().equals(bitten.getWorld())) {
                 return List.of();
             }
-            var lying = owner.getBedLocation().getBlock();
+            // A sleeper lies inside the bed's block. Player.getBedLocation would name the respawn point instead.
+            var lying = owner.getLocation().getBlock();
             var here = new BedBlock(lying.getX(), lying.getY(), lying.getZ());
             if (!(lying.getBlockData() instanceof Bed bed)) {
                 return List.of(here);

@@ -61,7 +61,8 @@ final class NeoForgeDogBite {
 
         private List<BedBlock> bedAt(BlockPos lying) {
             var state = bitten.level().getBlockState(lying);
-            if (!(state.getBlock() instanceof AbstractBedBlock)) {
+            // A mod's bed may have one block only.
+            if (!state.hasProperty(AbstractBedBlock.PART) || !state.hasProperty(AbstractBedBlock.FACING)) {
                 return List.of(blockAt(lying));
             }
             var towardsHead = state.getValue(AbstractBedBlock.FACING);

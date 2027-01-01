@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -59,6 +60,7 @@ final class PerkChecks {
     private static final BlockPos PLACE = new BlockPos(CHUNK * 16 + 8, BringItScreenChecks.HEIGHT, 8);
     /** The bed lies along x: its foot here, its head one block further. */
     private static final BlockPos FOOT = PLACE.offset(0, 0, 4);
+    private static final BlockPos BED_ELSEWHERE = PLACE.offset(-6, 0, -6);
     /** The Nether ends below the place of the other checks. */
     private static final int HEIGHT_IN_BOTH_WORLDS = 100;
     private static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -122,6 +124,7 @@ final class PerkChecks {
 
     private void cleanUp() {
         removeBed(world, FOOT);
+        removeBed(world, BED_ELSEWHERE);
         world.setChunkForced(CHUNK, 0, false);
     }
 
@@ -226,6 +229,14 @@ final class PerkChecks {
         check(owner.isSleeping() && takes(PLAIN, GUARDIAN, cow),
                 "Sleeping Guardian bites an animal beside the bed as in the game");
 
+        check(owner.getRespawnConfig() == null && owner.isSleeping() && takes(DOUBLE, GUARDIAN, zombieAt(FOOT, 3)),
+                "Sleeping Guardian guards an owner without a respawn point");
+        makeBed(world, BED_ELSEWHERE);
+        respawnAt(BED_ELSEWHERE);
+        check(owner.isSleeping() && takes(DOUBLE, GUARDIAN, zombieAt(FOOT, 3))
+                        && takes(PLAIN, GUARDIAN, zombieAt(BED_ELSEWHERE, 3)),
+                "Sleeping Guardian guards the bed the owner lies in, not the one where the owner respawns");
+
         owner.stopSleepInBed(true, true);
         boolean onTheFoot = owner.startSleeping(FOOT);
         check(onTheFoot && owner.isSleeping() && takes(DOUBLE, GUARDIAN, zombieAt(FOOT, 3.9))
@@ -233,12 +244,21 @@ final class PerkChecks {
                 "Sleeping Guardian counts both ends of the bed for an owner who lies on its foot");
 
         owner.stopSleepInBed(true, true);
+        respawnAt(FOOT.east());
         check(slept && !owner.isSleeping() && takes(PLAIN, GUARDIAN, zombieAt(FOOT, 3)),
                 "Sleeping Guardian bites as in the game once the owner has left the bed");
         boolean other = stranger.startSleeping(FOOT.east());
         check(other && stranger.isSleeping() && takes(PLAIN, GUARDIAN, zombieAt(FOOT, 3)),
                 "Sleeping Guardian bites as in the game while somebody else sleeps in the bed");
         stranger.stopSleepInBed(true, true);
+    }
+
+    private void respawnAt(BlockPos place) {
+        owner.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                LevelData.RespawnData.of(world.dimension(), place, 0, 0), true), false);
+        if (owner.getRespawnConfig() == null || !owner.getRespawnConfig().respawnData().pos().equals(place)) {
+            throw new IllegalStateException("The owner's respawn point is not set");
+        }
     }
 
     /** The same place in both worlds. */

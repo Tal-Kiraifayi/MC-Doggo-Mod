@@ -93,6 +93,8 @@ Paper what somebody else adds to the bite is not multiplied
 Paper Sleeping Guardian bites twice as hard within two blocks of either end of the owner's bed
 Paper Sleeping Guardian bites as in the game further from the bed
 Paper Sleeping Guardian bites an animal beside the bed as in the game
+Paper Sleeping Guardian guards an owner without a respawn point
+Paper Sleeping Guardian guards the bed the owner lies in, not the one where the owner respawns
 Paper Sleeping Guardian counts both ends of the bed for an owner who lies on its foot
 Paper Sleeping Guardian bites as in the game once the owner has left the bed
 Paper Sleeping Guardian bites as in the game while somebody else sleeps in the bed
