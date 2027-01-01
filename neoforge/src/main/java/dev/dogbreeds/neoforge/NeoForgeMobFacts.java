@@ -15,7 +15,7 @@ final class NeoForgeMobFacts {
 
     static PerkTargets.Facts of(LivingEntity mob, Wolf dog) {
         return new PerkTargets.Facts(mob.hasCustomName(), mob instanceof Leashable leashable && leashable.isLeashed(),
-                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), dog.hasLineOfSight(mob));
+                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> dog.hasLineOfSight(mob));
     }
 
     /**

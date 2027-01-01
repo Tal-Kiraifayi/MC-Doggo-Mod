@@ -46,7 +46,7 @@ public final class BedGuard {
      */
     public static <T> Optional<T> target(Bite.Place dog, double followRange, Collection<T> threats,
                                          Function<T, Bite.Place> placeOf, Function<T, PerkTargets.Facts> factsOf) {
-        return Nearest.within(followRange, dog, PerkTargets.counting(threats, factsOf), placeOf);
+        return Nearest.within(followRange, dog, threats, placeOf, threat -> PerkTargets.counts(factsOf.apply(threat)));
     }
 
     /**

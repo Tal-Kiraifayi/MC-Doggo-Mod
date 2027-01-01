@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The owner's rulings of 2026-12-31 for Sonic Bark and Sleeping Guardian: docs/design/companion-perks.md, section 9. */
@@ -46,13 +45,20 @@ public final class PerkTargetsTest {
         }
     }
 
+    // The sight of a mob costs a ray through the blocks: it is asked last, and only when nothing else leaves the mob alone.
     @Test
-    void countingKeepsTheMobsThatCountInTheirOrder() {
-        var counting = PerkTargets.counting(List.of("a", "named", "b", "unseen"), name -> switch (name) {
-            case "named" -> new PerkTargets.Facts(true, false, false, false, true);
-            case "unseen" -> new PerkTargets.Facts(false, false, false, false, false);
-            default -> PerkTargets.Facts.ORDINARY;
-        });
-        assertEquals(List.of("a", "b"), counting);
+    void sightIsAskedOnlyOfAMobThatNothingElseLeavesAlone() {
+        int[] asked = {0};
+        java.util.function.BooleanSupplier sight = () -> {
+            asked[0]++;
+            return true;
+        };
+        assertFalse(PerkTargets.counts(new PerkTargets.Facts(true, false, false, false, sight)));
+        assertFalse(PerkTargets.counts(new PerkTargets.Facts(false, true, false, false, sight)));
+        assertFalse(PerkTargets.counts(new PerkTargets.Facts(false, false, true, false, sight)));
+        assertFalse(PerkTargets.counts(new PerkTargets.Facts(false, false, false, true, sight)));
+        assertEquals(0, asked[0]);
+        assertTrue(PerkTargets.counts(new PerkTargets.Facts(false, false, false, false, sight)));
+        assertEquals(1, asked[0]);
     }
 }

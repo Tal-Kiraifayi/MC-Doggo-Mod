@@ -14,7 +14,7 @@ final class PaperMobFacts {
 
     static PerkTargets.Facts of(LivingEntity mob, Wolf dog) {
         return new PerkTargets.Facts(mob.customName() != null, mob.isLeashed(),
-                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), dog.hasLineOfSight(mob));
+                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> dog.hasLineOfSight(mob));
     }
 
     /**

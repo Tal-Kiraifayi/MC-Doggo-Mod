@@ -73,6 +73,28 @@ public final class LookPerksTest {
     }
 
     @Test
+    void theBarkAsksWhetherTheDogSeesTheClosestMobFirstAndStopsAtTheFirstThatCounts() {
+        var look = new FakeLook();
+        var asked = new ArrayList<String>();
+        look.hostileAt(0, 64, 3).facts = new PerkTargets.Facts(false, false, false, false, () -> asked.add("far") && true);
+        look.hostileAt(0, 64, 2).facts = new PerkTargets.Facts(false, false, false, false, () -> asked.add("unseen") && false);
+        look.hostileAt(0, 64, 1).facts = new PerkTargets.Facts(false, false, false, false, () -> asked.add("near") && true);
+        LookPerks.look(SONIC_BARK, look);
+        assertEquals(List.of("near"), asked);
+    }
+
+    @Test
+    void theBarkAsksNoOneWhileItWaits() {
+        var look = new FakeLook();
+        look.lastBark = OptionalLong.of(NOW - 1);
+        look.hostileAt(0, 64, 1).facts = new PerkTargets.Facts(false, false, false, false, () -> {
+            throw new AssertionError("asked");
+        });
+        LookPerks.look(SONIC_BARK, look);
+        assertEquals(0, look.barks);
+    }
+
+    @Test
     void theBarkWithNothingThatCountsKeepsItsWait() {
         var look = new FakeLook();
         look.hostileAt(0, 64, 2).facts = NAMED;

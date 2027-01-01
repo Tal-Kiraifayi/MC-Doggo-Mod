@@ -75,7 +75,7 @@ trait IDs of the dog          one table per kind of moment       answer
 
 | Fact | Paper | NeoForge | Counts when |
 |---|---|---|---|
-| seen | `LivingEntity.hasLineOfSight(Entity)` | `LivingEntity.hasLineOfSight(Entity)`: dog's eye to the mob's eye, blocks that collide stop it, so no wall and no floor | true |
+| seen (asked last, for the closest mob first, and not at all once one counts) | `LivingEntity.hasLineOfSight(Entity)` | `LivingEntity.hasLineOfSight(Entity)`: dog's eye to the mob's eye, blocks that collide stop it, so no wall and no floor | true |
 | named | `Entity.customName() != null` | `Entity.hasCustomName()` | false |
 | leashed | `LivingEntity.isLeashed()` | `Leashable.isLeashed()` | false |
 | beingCured | `ZombieVillager.isConverting()` | `ZombieVillager.isConverting()` | false |
@@ -154,14 +154,13 @@ Decided by the owner on 2026-12-31, relayed by PO Winterqueen:
 Built as described, and not decided:
 
 - Sonic Bark doesn't move a hostile mob that rides, and doesn't push its mount instead; the wait starts all the same.
-
 - **Anger at somebody else (ruling 8).** “Angry at the owner or the dog” leaves alone an enderman or zombified piglin that is angry at a friend of the owner, at another player, or at another dog of the same owner, although the owner may want it fought. The dogs go for it only once it is set on the owner or on the dog that asks. Built as the ruling reads; wider is one change in `isSetOnOwnerOrDog`.
 
 ## 10. Checks
 
 - **Core:** one test per row of the rules and the borders (1.0 and 2.0 blocks), the no-match case, All American Dog, unreadable profile.
 - **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target. The sleeping owner also lies on the foot of the bed, has no respawn point, and has one at another bed. A hit is cancelled before and after Doggo hears of it. `check-fixture-log.sh` fails on an exception that the platform swallowed, such as “Could not pass event”. The perks of slice 2 have a stage of their own (`PerkStage`); Sonic Bark's wait is looked up again after the restart. The checks of the guard prove that the dog gets the mob as its target, or doesn't. They don't prove that it gets there or bites: their dogs stand still. Step 5 of the play test covers that.
-- **The rulings 6 to 9:** `PerkTargetsTest` has the rule (every fact alone, all combinations), `LookPerksTest` and `BedGuardTest` the way each perk uses it, and `BedGuardTest` `BedGuard.pursuit`. On both platforms seven server checks were added, in `LookPerkChecks` (through `SonicBarkRulingChecks`) and `BedGuardChecks`: a mob behind a wall; a mob with a name, on a lead and a zombie villager that is being cured; calm endermen and piglins; angry ones (each perk); the owner waking up, with a mob that has hit the dog and a dog with its AI on, so that the game's own goal holds the target. Sonic Bark's six dogs stand in two rows with mobs two blocks on, none within four blocks of another dog's mobs, so they run in the time of one check and all mobs refuse every push (the wait shows the bark). The guard's new scenes take four extra waits of 26 ticks; everything else runs beside existing checks. **Not run yet:** nothing in this paragraph is called tested until the GitHub run has passed, and the walk back to the owner is not checked (the fixture's dogs have no AI): play test step 8 covers it. A fault for each ruling is ready: `doggo-rulings-trial.py`, 7 faults.
+- **The rulings 6 to 9:** `PerkTargetsTest` has the rule (every fact alone, all combinations, and that sight is asked last), `LookPerksTest` and `BedGuardTest` the way each perk uses it, and `BedGuardTest` `BedGuard.pursuit`. On both platforms seven server checks were added, in `LookPerkChecks` (through `SonicBarkRulingChecks`) and `BedGuardChecks`: a mob behind a wall; a mob with a name, on a lead and a zombie villager that is being cured; calm endermen and piglins; angry ones (each perk); the owner waking up, with a mob that has hit the dog and a dog with its AI on, so that the game's own goal holds the target. Sonic Bark's six dogs stand in two rows with mobs two blocks on, none within four blocks of another dog's mobs, so they run in the time of one check and all mobs refuse every push (the wait shows the bark). The guard's new scenes take four extra waits of 26 ticks; everything else runs beside existing checks. **Not run yet:** nothing in this paragraph is called tested until the GitHub run has passed, and the walk back to the owner is not checked (the fixture's dogs have no AI): play test step 8 covers it. A fault for each ruling is ready: `doggo-rulings-trial.py`, 7 faults.
 - **By hand:** play test, [Ankle Biter and Sleeping Guardian](../playtest.md#ankle-biter-and-sleeping-guardian) and [Sonic Bark, Cuddle Buddy and Water Dog](../playtest.md#sonic-bark-cuddle-buddy-and-water-dog).
 
 ## 11. Standards alignment

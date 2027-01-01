@@ -77,6 +77,16 @@ public final class BedGuardTest {
         assertEquals(Optional.of(NEAR), targetWith(NEAR, PerkTargets.Facts.ORDINARY));
     }
 
+    @Test
+    void theDogAsksAboutTheClosestPlaceFirstAndStopsAtTheFirstThatCounts() {
+        var asked = new java.util.ArrayList<Bite.Place>();
+        var found = BedGuard.target(DOG, FOLLOW_RANGE, List.of(FURTHER, NEAR), Function.identity(), place -> {
+            return new PerkTargets.Facts(false, false, false, false, () -> asked.add(place));
+        });
+        assertEquals(Optional.of(NEAR), found);
+        assertEquals(List.of(NEAR), asked);
+    }
+
     // Ruling 4: "When the owner wakes up, the guard stops."
     @Test
     void theDogLetsGoWhenItsOwnerIsNotAsleepAnyMore() {
