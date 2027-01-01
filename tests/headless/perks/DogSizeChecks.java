@@ -126,6 +126,9 @@ final class DogSizeChecks {
         toughen(spider);
         double zombieLoss = lossFromBite(zombie);
         double spiderLoss = lossFromBite(spider);
+        stage.note("the dog at 75% (scale " + biter.getAttributeValue(Attributes.SCALE) + ", width " + biter.getBbWidth()
+                + ") bit a zombie for " + zombieLoss + " (expected " + PLAIN + ") and a spider for " + spiderLoss
+                + " (expected " + TRIPLE + "); spider height " + spider.getBbHeight() + ", in reach of the zombie: " + reaches);
         stage.check(small && Math.abs(zombieLoss - PLAIN) < BITE_TOLERANCE && Math.abs(spiderLoss - TRIPLE) < BITE_TOLERANCE,
                 "the bite of a dog at 75% still hurts a zombie as in the game and a spider three times as hard");
         stage.check(small && Math.abs(lossFromBite(victim) - PLAIN) < BITE_TOLERANCE,
