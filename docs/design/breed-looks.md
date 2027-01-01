@@ -7,10 +7,12 @@
 
 ## 1. Findings
 
-1. **The game can do it, also for players without the mod.** A wolf variant is data: six texture names and where it spawns. The server sends the list to every client, and a resource pack brings the pictures.
-2. **A player who declines the pack does not see a vanilla wolf.** If the wolf itself carries the new variant, such a player sees the pink and black “missing” picture. ADR 0008 and ADR 0012 say “vanilla looks”. So the plain way breaks a rule that we have.
-3. **A look stored on the wolf can cost it its coat.** One start of the server without our variants turns the wolf pale, and the next save keeps it pale.
-4. **Recommended:** the wolf keeps its vanilla coat, in the world and in the save. The server tells only those players who have loaded the pack that the dog looks like its breed. This avoids 2 and 3. Its weak side: Paper has no API for it, so it needs the server's own classes. Nobody has tried it ([section 7](#7-the-smallest-first-slice)).
+All of this is read in the source of 26.3. None of it was seen in a game.
+
+1. **The game has a way for it that should also reach players without the mod.** A wolf variant is data: six texture names and where it spawns. The server sends the list to every client, and a resource pack brings the pictures.
+2. **A player who declines the pack would not see a vanilla wolf.** If the wolf itself carries the new variant, such a player should see the pink and black “missing” picture. ADR 0008 and ADR 0012 say “vanilla looks”. So the plain way breaks a rule that we have.
+3. **A look stored on the wolf can cost it its coat.** By the code, one start of the server without our variants turns the wolf pale, and the next save keeps it pale.
+4. **Recommended:** the wolf keeps its vanilla coat, in the world and in the save. The server tells only those players who have loaded the pack that the dog looks like its breed. This should avoid 2 and 3. Its weak side: Paper has no API for it, so it needs the server's own classes. Nobody has tried it ([section 7](#7-the-smallest-first-slice)).
 
 ## 2. What the platforms do
 
@@ -67,6 +69,7 @@ Read in `VariantUtils.readVariant` and `Wolf.readAdditionalSaveData` (an unknown
 1. **Core:** a table from breed to look. No entry means: no look, the vanilla coat stays. It is plain data, with a test per row and one for the missing entry.
 2. **Offer:** after a player joins, the server offers the pack, not required. Only the answer `SUCCESSFULLY_LOADED` for our pack's ID counts as “has it”.
 3. **Show:** when such a player begins to see a dog, the server sends that player one ordinary `ClientboundSetEntityDataPacket` with the look as the wolf's variant. Also after a tame or a birth, and for all dogs in sight when the pack is loaded.
+   - The wolf's field for its variant is private in the game (`Wolf.DATA_VARIANT_ID`): an accessor Mixin on NeoForge, reflection on Paper.
    - NeoForge: `PlayerEvent.StartTracking` comes after the game has sent the wolf (`ServerEntity.addPairing`). Verified.
    - Paper: [`PlayerTrackEntityEvent`](https://jd.papermc.io/paper/26.3/io/papermc/paper/event/player/PlayerTrackEntityEvent.html) comes before it (`ChunkMap`), so we send one tick later. The dog may show its vanilla coat for that tick.
 4. **Show again:** Paper sends all data of an animal once more when an interaction was cancelled, or when it changed the item in the player's hand, as the last piece of meat does (`ServerGamePacketListenerImpl`, `Entity.refreshEntityData`). That would bring the vanilla coat back. So we send the look again a tick after an interaction with a dog.
@@ -103,6 +106,8 @@ Counted from [`breeds.tsv`](../../core/src/main/resources/dev/dogbreeds/core/bre
 | One look per breed and coat | 77 | 154 |
 
 An AAD is a mixed dog, so any coat is right for it.
+
+**Weak side of one look per breed:** it hides the coat, and the coat still decides which breeds a puppy can be. Two Huskies that look the same can have puppies from different pools, and a player with the pack can't see why. Answers: a look per breed and coat, or the coat as one more line on the dog tag.
 
 **Which breeds look right already?** By colour alone, 18 of the 24 have at least one coat that could pass. This is a hypothesis: it comes from general knowledge of the breeds and the coat descriptions in the [wolf reference](../../VANILLA_WOLF_SPEC.md#vanilla-coat-variants), not from looking at them.
 
