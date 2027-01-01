@@ -1,6 +1,6 @@
 # The Companion perks
 
-- **Status:** Slice 1 (Ankle Biter, Sleeping Guardian) passed its server checks on both platforms. Slice 2 (the guard at the bed, Sonic Bark, Cuddle Buddy, Water Dog) is written and is a hypothesis until its server checks have run. Nobody has played either yet.
+- **Status:** Both slices (Ankle Biter and Sleeping Guardian; the guard at the bed, Sonic Bark, Cuddle Buddy and Water Dog) passed their server checks on both platforms (2026-12-31, [run 53071952527](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53071952527) at 6e412ced), and each planted fault was caught by the checks named for it. Nobody has played either yet.
 - **Rules:** [dog-system.md](../dog-system.md#companion-perk-logic). The parts marked “Draft” there are approved as written (relayed by PO Winterqueen, 2026-12-31). What that text left open is decided in [section 9](#9-what-the-owner-decided).
 - **Decisions this builds on:** [ADR 0006](../decisions/0006-extend-vanilla-wolf.md), [ADR 0012](../decisions/0012-dog-tag-and-player-tiers.md) (server tier), [ADR 0013](../decisions/0013-dog-combat-damage-timing.md) (one hit, multiplied), [ADR 0014](../decisions/0014-dog-tag-item.md).
 - **Platform facts** are read from the code of Minecraft 26.3, NeoForge 26.3.0.119 and Paper 26.3 build 273, by class and method. They are not seen in a running game unless it says so.
