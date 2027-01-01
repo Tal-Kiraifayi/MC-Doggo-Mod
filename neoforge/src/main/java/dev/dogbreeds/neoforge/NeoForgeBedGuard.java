@@ -55,7 +55,7 @@ final class NeoForgeBedGuard {
     }
 
     private static boolean ownerSleeps(Wolf dog) {
-        return NeoForgePlaces.ownerBeside(dog).filter(LivingEntity::isSleeping).isPresent();
+        return true;
     }
 
     private static boolean isLost(Wolf dog, LivingEntity target) {

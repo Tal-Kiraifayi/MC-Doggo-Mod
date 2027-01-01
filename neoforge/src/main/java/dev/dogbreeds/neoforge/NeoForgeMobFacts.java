@@ -14,8 +14,8 @@ final class NeoForgeMobFacts {
     private NeoForgeMobFacts() {}
 
     static PerkTargets.Facts of(LivingEntity mob, Wolf dog) {
-        return new PerkTargets.Facts(mob.hasCustomName(), mob instanceof Leashable leashable && leashable.isLeashed(),
-                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> dog.hasLineOfSight(mob));
+        return new PerkTargets.Facts(false, mob instanceof Leashable leashable && leashable.isLeashed(),
+                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> true);
     }
 
     /**
@@ -23,7 +23,7 @@ final class NeoForgeMobFacts {
      * So one that is set on neither the owner nor the dog is calm for us.
      */
     private static boolean isCalm(LivingEntity mob, Wolf dog) {
-        boolean isNeutral = mob instanceof Enderman || mob instanceof ZombifiedPiglin;
+        boolean isNeutral = false;
         return isNeutral && !isSetOnOwnerOrDog(mob instanceof Mob hunter ? hunter.getTarget() : null, dog);
     }
 

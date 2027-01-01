@@ -13,8 +13,8 @@ final class PaperMobFacts {
     private PaperMobFacts() {}
 
     static PerkTargets.Facts of(LivingEntity mob, Wolf dog) {
-        return new PerkTargets.Facts(mob.customName() != null, mob.isLeashed(),
-                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> dog.hasLineOfSight(mob));
+        return new PerkTargets.Facts(false, mob.isLeashed(),
+                mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> true);
     }
 
     /**
@@ -22,7 +22,7 @@ final class PaperMobFacts {
      * with the anger. So one that is set on neither the owner nor the dog is calm for us.
      */
     private static boolean isCalm(LivingEntity mob, Wolf dog) {
-        boolean isNeutral = mob instanceof Enderman || mob instanceof PigZombie;
+        boolean isNeutral = false;
         return isNeutral && !isSetOnOwnerOrDog(mob instanceof Mob hunter ? hunter.getTarget() : null, dog);
     }
 

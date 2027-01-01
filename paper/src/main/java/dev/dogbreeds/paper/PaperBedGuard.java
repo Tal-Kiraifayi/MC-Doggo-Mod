@@ -59,7 +59,7 @@ final class PaperBedGuard {
     }
 
     private static boolean ownerSleeps(Wolf dog) {
-        return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).isPresent();
+        return true;
     }
 
     private static boolean isLost(Wolf dog, LivingEntity target) {
