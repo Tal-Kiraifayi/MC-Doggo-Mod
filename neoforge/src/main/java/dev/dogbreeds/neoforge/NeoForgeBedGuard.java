@@ -51,7 +51,7 @@ final class NeoForgeBedGuard {
      */
     private static void letGo(Wolf dog) {
         dog.targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
-        dog.stopBeingAngry();
+        dog.setTarget(null);
     }
 
     private static boolean ownerSleeps(Wolf dog) {

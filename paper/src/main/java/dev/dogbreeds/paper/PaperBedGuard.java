@@ -54,7 +54,6 @@ final class PaperBedGuard {
      */
     private static void letGo(Wolf dog) {
         Bukkit.getMobGoals().getRunningGoals(dog, GoalType.TARGET).forEach(Goal::stop);
-        dog.setAngry(false);
         dog.setTarget(null);
     }
 
