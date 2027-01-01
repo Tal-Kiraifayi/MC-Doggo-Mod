@@ -1,12 +1,15 @@
 package dev.dogbreeds.core;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
-/** A dog on an endless flat floor. It walks straight to where it is sent and remembers what can be seen and heard of it. */
+/** A dog on an endless flat floor at height 64. It walks straight to where it is sent and remembers what can be seen and heard of it. */
 final class FakeQuirkDog implements QuirkDog {
     static final Bite.Place OWNER_STANDS = new Bite.Place(0, 64, 0);
     private static final double BLOCKS_PER_TICK = 0.25;
@@ -15,6 +18,9 @@ final class FakeQuirkDog implements QuirkDog {
 
     final List<String> seen = new ArrayList<>();
     final List<FakePrey> chickens = new ArrayList<>();
+    /** What differs from the floor and the air above it. */
+    final Map<Spot, Terrain> terrain = new HashMap<>();
+    final List<Bite.Place> been = new ArrayList<>();
     final Object animal = new Object();
     UUID id = UUID.randomUUID();
     UUID ownerId = new UUID(0, 1);
@@ -26,6 +32,8 @@ final class FakeQuirkDog implements QuirkDog {
     boolean isInRain;
     boolean isOnGround = true;
     boolean knowsAWay = true;
+    /** Instead of the straight one. */
+    List<Spot> onlyWay;
     boolean ownerIsThere = true;
     boolean ownerSprints;
     boolean ownerIsOnFoot = true;
@@ -56,6 +64,7 @@ final class FakeQuirkDog implements QuirkDog {
                     place.z() + (goal.z() - place.z()) * share);
             goal = share == 1 ? null : goal;
         }
+        been.add(place);
         turnedAroundOwner += Math.IEEEremainder(angle() - before, 2 * Math.PI);
         closestToOwner = Math.min(closestToOwner, place.distanceTo(ownerPlace));
         chickens.forEach(chicken -> closestToChicken = Math.min(closestToChicken, place.distanceTo(chicken.place)));
@@ -157,9 +166,18 @@ final class FakeQuirkDog implements QuirkDog {
     }
 
     @Override
-    public void walkTo(Bite.Place to, double atSpeed) {
-        goal = knowsAWay ? to : null;
+    public Optional<Way> wayTo(Bite.Place to) {
+        return knowsAWay ? Optional.of(new StraightWay(to)) : Optional.empty();
+    }
+
+    void walkTo(Bite.Place to, double atSpeed) {
+        goal = to;
         speed = atSpeed;
+    }
+
+    @Override
+    public Terrain terrainAt(Spot spot) {
+        return terrain.getOrDefault(spot, spot.y() < OWNER_STANDS.y() ? Terrain.SOLID : Terrain.FREE);
     }
 
     @Override
@@ -214,6 +232,34 @@ final class FakeQuirkDog implements QuirkDog {
     @Override
     public void showThreeHearts() {
         seen.add("hearts");
+    }
+
+    private final class StraightWay implements Way {
+        private final Bite.Place from = place;
+        private final Bite.Place to;
+
+        private StraightWay(Bite.Place to) {
+            this.to = to;
+        }
+
+        @Override
+        public List<Spot> spots() {
+            if (onlyWay != null) {
+                return onlyWay;
+            }
+            int pieces = 1 + (int) (4 * from.distanceTo(to));
+            return IntStream.rangeClosed(0, pieces).mapToObj(piece -> spotAt((double) piece / pieces)).distinct().toList();
+        }
+
+        private Spot spotAt(double share) {
+            return new Spot((int) Math.floor(from.x() + (to.x() - from.x()) * share), (int) from.y(),
+                    (int) Math.floor(from.z() + (to.z() - from.z()) * share));
+        }
+
+        @Override
+        public void walk(double atSpeed) {
+            walkTo(to, atSpeed);
+        }
     }
 
     static final class FakePrey implements Prey {

@@ -1,5 +1,6 @@
 package dev.dogbreeds.paper;
 
+import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import com.destroystokyo.paper.entity.ai.GoalType;
@@ -9,12 +10,15 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.EntityEffect;
+import org.bukkit.Fluid;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
@@ -37,10 +41,14 @@ final class PaperQuirkDog implements QuirkDog {
     /** The game lets it snow below this temperature, and rain above it. */
     private static final double WARM_ENOUGH_FOR_RAIN = 0.15;
 
+    private static final Set<Material> DANGERS = Set.of(Material.NETHER_PORTAL, Material.END_PORTAL, Material.END_GATEWAY,
+            Material.MAGMA_BLOCK, Material.POWDER_SNOW, Material.CACTUS, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE);
+
     private final Wolf wolf;
     private final PaperSittingPose pose;
     private final Goal<Wolf> goal;
-    private Place destination;
+    /** Null while no quirk has it walk. */
+    private PaperWay way;
     private double speed;
 
     PaperQuirkDog(Wolf wolf, NamespacedKey goalKey, PaperSittingPose pose) {
@@ -150,7 +158,7 @@ final class PaperQuirkDog implements QuirkDog {
     /** Leaves its speed alone: whoever hit the dog pushed it. */
     @Override
     public void end() {
-        if (destination != null) {
+        if (way != null) {
             wolf.getPathfinder().stopPathfinding();
         }
         Bukkit.getMobGoals().removeGoal(wolf, goal);
@@ -158,20 +166,31 @@ final class PaperQuirkDog implements QuirkDog {
     }
 
     @Override
-    public void walkTo(Place place, double atSpeed) {
-        destination = place;
-        speed = atSpeed;
-        var way = wolf.getPathfinder().findPath(new Location(wolf.getWorld(), place.x(), place.y(), place.z()), 0);
-        if (way == null) {
-            wolf.getPathfinder().stopPathfinding();
-        } else {
-            wolf.getPathfinder().moveTo(way, atSpeed);
+    public Optional<Way> wayTo(Place place) {
+        var there = new Location(wolf.getWorld(), place.x(), place.y(), place.z());
+        return Optional.ofNullable(wolf.getPathfinder().findPath(there, 0)).map(PaperWay::new);
+    }
+
+    @Override
+    public Terrain terrainAt(Spot spot) {
+        var fluid = wolf.getWorld().getFluidData(spot.x(), spot.y(), spot.z()).getFluidType();
+        if (fluid == Fluid.LAVA || fluid == Fluid.FLOWING_LAVA) {
+            return Terrain.DANGER;
         }
+        var block = wolf.getWorld().getBlockAt(spot.x(), spot.y(), spot.z());
+        var type = block.getType();
+        if (DANGERS.contains(type) || Tag.FIRE.isTagged(type) || Tag.CAMPFIRES.isTagged(type)) {
+            return Terrain.DANGER;
+        }
+        if (!block.isPassable()) {
+            return Terrain.SOLID;
+        }
+        return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER ? Terrain.WATER : Terrain.FREE;
     }
 
     @Override
     public void stop() {
-        destination = null;
+        way = null;
         wolf.getPathfinder().stopPathfinding();
         wolf.setVelocity(new Vector(0, wolf.getVelocity().getY(), 0));
     }
@@ -257,15 +276,24 @@ final class PaperQuirkDog implements QuirkDog {
         /** The goal that had to stop for this one, following its owner, took the way along with it. */
         @Override
         public void start() {
-            if (destination != null) {
-                walkTo(destination, speed);
+            if (way != null) {
+                way.walk(speed);
+            }
+        }
+
+        /** The game looks for another way when a block beside this one changes, and nobody has asked whether that is safe. */
+        @Override
+        public void tick() {
+            var current = wolf.getPathfinder().getCurrentPath();
+            if (way != null && current != null && !way.path.getPoints().equals(current.getPoints())) {
+                way.walk(speed);
             }
         }
 
         /** Something stronger moves the dog now. */
         @Override
         public void stop() {
-            destination = null;
+            way = null;
         }
 
         @Override
@@ -276,6 +304,26 @@ final class PaperQuirkDog implements QuirkDog {
         @Override
         public EnumSet<GoalType> getTypes() {
             return EnumSet.of(GoalType.MOVE, GoalType.LOOK);
+        }
+    }
+
+    private final class PaperWay implements Way {
+        private final PathResult path;
+
+        private PaperWay(PathResult path) {
+            this.path = path;
+        }
+
+        @Override
+        public List<Spot> spots() {
+            return path.getPoints().stream().map(at -> new Spot(at.getBlockX(), at.getBlockY(), at.getBlockZ())).toList();
+        }
+
+        @Override
+        public void walk(double atSpeed) {
+            way = this;
+            speed = atSpeed;
+            wolf.getPathfinder().moveTo(path, atSpeed);
         }
     }
 

@@ -36,7 +36,7 @@ trait IDs of the dog          one table per kind of moment       answer
 
 - `DogTraits.idsOf(profile)` gives the IDs: the quirk, and the perk of each tier the role grants, each from its own source breed. So an All American Dog needs no case of its own.
 - `PerkHandlers` is a map from trait ID to handler (Strategy, in a registry). An ID without a handler does nothing. A perk of level 2 or 3, or a quirk, is a new handler and one line in its table, once the planner names it. Neither the adapters nor the save change.
-- The perk Water Dog has the ID `water_breathing`. `water_dog` is the quirk. The names are equal and the IDs are not.
+- The perk Water Dog has the ID `water_breathing`. `water_dog` is the quirk, which players see as “Splash Zone” since 2026-12-31.
 - **Two perks on one bite** can't happen today, because only level 1 has perks. If it does, the larger factor counts; 2× and 3× don't make 6×. That is a proposal for the day level 2 is designed.
 - An unreadable profile has no perks. The dispatch never throws: on NeoForge an exception in a listener would break the hit.
 - The adapters answer questions about the world (`Bite`), only when asked. The core has every rule and every number, and the geometry of the bed.

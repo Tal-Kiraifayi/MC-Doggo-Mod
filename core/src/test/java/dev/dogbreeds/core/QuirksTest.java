@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.dogbreeds.core.QuirkDog.Spot;
+import dev.dogbreeds.core.QuirkDog.Terrain;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -102,6 +105,17 @@ public final class QuirksTest {
         assertEquals(QuirkSteps.ONE_BLOCK_AWAY, dog.closestToOwner, 0.3);
     }
 
+    // The owner stands beside a campfire.
+    @Test
+    void theCommanderStaysWhereItsWayIsNotSafe() {
+        dog.clock = OptionalLong.of(12_000);
+        dog.terrain.put(new Spot(1, 64, 1), Terrain.DANGER);
+        quirks.add(COMMANDER, dog);
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "end"), dog.seen);
+        assertEquals(5, dog.place.x(), 0.001);
+    }
+
     // "Once per game day."
     @Test
     void theCommanderBarksOncePerGameDay() {
@@ -148,6 +162,36 @@ public final class QuirksTest {
         pass(LONG_ENOUGH);
         assertEquals(1, times("leap"));
         assertEquals(5, dog.place.x(), 0.001);
+    }
+
+    // A chicken behind lava, a hole or a wall. The dog stands at 5, and would land at 6.1.
+    @Test
+    void theHunterJumpsOnTheSpotWhereItCannotLand() {
+        var inTheWay = Map.of(new Spot(6, 63, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.FREE),
+                new Spot(6, 64, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.SOLID),
+                new Spot(7, 64, 1), List.of(Terrain.DANGER));
+        inTheWay.forEach((spot, kinds) -> kinds.forEach(kind -> {
+            var quirksOfThisDog = new DogQuirks();
+            var hunter = new FakeQuirkDog();
+            hunter.chickenAt(7.9);
+            hunter.terrain.put(spot, kind);
+            quirksOfThisDog.add(HUNTER, hunter);
+            for (int tick = 0; tick < LONG_ENOUGH; tick++) {
+                quirksOfThisDog.tick();
+                hunter.move();
+            }
+            assertEquals(List.of("begin", "leap", "SNEEZE", "end"), hunter.seen, kind + " at " + spot);
+            assertEquals(5, hunter.place.x(), 0.001, kind + " at " + spot);
+        }));
+    }
+
+    @Test
+    void theHunterGivesUpWhenItComesNoCloser() {
+        dog.chickenAt(10);
+        dog.knowsAWay = false;
+        quirks.add(HUNTER, dog);
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "end"), dog.seen);
     }
 
     @Test
@@ -213,6 +257,23 @@ public final class QuirksTest {
         assertTrue(dog.closestToOwner > 1.5, "closest: " + dog.closestToOwner);
         pass(12_000);
         assertEquals(1, times("hearts"));
+    }
+
+    // A portal on the circle: the dog turns no further, and welcomes its owner all the same.
+    @Test
+    void theCircleEndsBeforeAPortal() {
+        quirks.add(CLINGER, dog);
+        pass(A_LOOK);
+        dog.ownerIsThere = false;
+        pass(6_000);
+        dog.ownerIsThere = true;
+        dog.terrain.put(new Spot(-3, 64, 0), Terrain.DANGER);
+        dog.turnedAroundOwner = 0;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "WHINE", "WHINE", "hearts", "sit", "stand up", "end"), dog.seen);
+        assertEquals(90, Math.toDegrees(dog.turnedAroundOwner), 45);
+        var portal = new Bite.Place(-2.5, 64, 0.5);
+        assertTrue(dog.been.stream().allMatch(place -> place.distanceTo(portal) > 1.5));
     }
 
     @Test

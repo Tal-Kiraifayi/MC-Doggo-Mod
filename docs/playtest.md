@@ -213,7 +213,8 @@ Covers DOG-QUIRK-1 ([design](design/quirks.md)). Play it on Paper and on NeoForg
 4. **Snow Floofer.** Stay in the snow with the dog for ten seconds. Expect: the dog shakes itself with snowflakes. Say whether the water drops of the game's own shake look wrong.
 5. **Stage 5 Clinger.** Go more than 100 blocks away for over five minutes, without leaving the server, and walk back. Expect: whining, one circle around you, three hearts, and the dog sits one block away for five seconds.
 6. **Splash Zone.** Let the dog swim for some seconds, then walk about 12 blocks away on land. Expect: it comes out without shaking, trots to you and shakes there, with a splash. Within the next three minutes it shakes at the shore, as any dog does.
-7. During any of these, tell the dog to sit, then repeat and hit a zombie. Expect: it sits and stays, or fights, at once.
+7. **Danger.** Repeat step 5 with the dog's circle leading through a lit Nether portal, and step 3 with lava or a hole between dog and chicken. Expect: the dog stays out of both. It turns back or stops before the portal, and leaps on the spot before the lava.
+8. During any of these, tell the dog to sit, then repeat and hit a zombie. Expect: it sits and stays, or fights, at once.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|

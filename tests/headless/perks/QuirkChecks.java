@@ -2,6 +2,7 @@ package doggofixture;
 
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
@@ -19,13 +20,13 @@ import net.minecraft.world.phys.Vec3;
 final class QuirkChecks {
     private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
     private static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
-    private static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
+    static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
-    private static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
+    static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
     private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
 
-    private static final int REACH = 7;
-    private static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int REACH = 7;
+    static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** More than all steps need together. */
     private static final int SPRINT_TICKS = 40_000;
     /** Less than the patience of one step. */
@@ -42,13 +43,14 @@ final class QuirkChecks {
     /** A bit more than five minutes. */
     private static final int AWAY_TICKS = 6_050;
     private static final int STEPS_AWAY = AWAY_TICKS / ONE_STEP + 1;
-    private static final int CORNER = 6;
+    static final int CORNER = 6;
     /** From middle to middle. The bodies touch below 0.6, or 0.85 from corner to corner. */
     private static final double CLOSEST = 1.1;
     private static final double BESIDE = 2.6;
 
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
+    private final QuirkDangerChecks besideDangers;
     private QuirkWitness owner;
     private Wolf dog;
     private QuirkWitness missedOwner;
@@ -68,6 +70,7 @@ final class QuirkChecks {
     QuirkChecks(PerkStage stage, BringItScreenChecks platformPart) {
         this.stage = stage;
         this.platformPart = platformPart;
+        besideDangers = new QuirkDangerChecks(stage, platformPart);
     }
 
     void addTo(WaitingSteps steps) {
@@ -131,6 +134,7 @@ final class QuirkChecks {
                 + (System.nanoTime() - openedAtNanos) / 1_000_000 + " ms");
         setClock(MORNING);
         layFloor(Blocks.STONE);
+        besideDangers.cleanUp();
         stage.close();
     }
 
@@ -147,7 +151,7 @@ final class QuirkChecks {
     /** Each quirk gets an owner of its own: two dogs of one owner wait for each other. */
     private void meet(String name, String profile, double x, double z) {
         ownerComes(name);
-        dog = lively(profile, x, z);
+        dog = lively(stage, owner.player, profile, x, z);
         owner.watch(dog);
         path = new Path();
         ticks = 0;
@@ -162,17 +166,19 @@ final class QuirkChecks {
     }
 
     /** Moves by itself, and doesn't stroll: where it is when a quirk starts is not left to chance. */
-    private Wolf lively(String profile, double x, double z) {
-        var wolf = stage.dog(owner.player, profile, x, z);
+    static Wolf lively(PerkStage stage, ServerPlayer owner, String profile, double x, double z) {
+        var wolf = stage.dog(owner, profile, x, z);
         wolf.setNoAi(false);
         wolf.setNoGravity(false);
         wolf.removeAllGoals(RandomStrollGoal.class::isInstance);
         return wolf;
     }
 
-    /** Notes where the dog is. Always true, so that a step can wait for something else with it. */
+    /** Notes where the dogs are and what is heard of them. Always true, so that a step can wait for something else with it. */
     private boolean followed() {
         path.note(dog.position(), owner.player.position());
+        owner.listen();
+        besideDangers.follow();
         return true;
     }
 
@@ -181,6 +187,7 @@ final class QuirkChecks {
         owner.player.setGameMode(GameType.SPECTATOR);
         clinger = dog;
         missedOwner = owner;
+        besideDangers.clingerIsLeft();
         leftAt = stage.world.getGameTime();
     }
 
@@ -201,7 +208,7 @@ final class QuirkChecks {
                 "Small Prey Hunter pounces, lands one block short of the chicken and sneezes");
         dog.discard();
         ownerComes("quirk_orders");
-        obedient = lively(HUNTER, 1, 0);
+        obedient = lively(stage, owner.player, HUNTER, 1, 0);
         obedient.setOrderedToSit(true);
         owner.watch(obedient);
     }
@@ -215,6 +222,7 @@ final class QuirkChecks {
         dog.setBaby(true);
         PerkStage.stand(owner.player, 3, 3);
         setClock(SUNSET);
+        besideDangers.chickenComes();
     }
 
     private void satDown() {
@@ -235,6 +243,7 @@ final class QuirkChecks {
         stage.check(ticks > 80 && ticks < 120 && gap > CLOSEST && gap < BESIDE && owner.times("ambient") == 1,
                 "Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds");
         stage.check(!wasToldToSit && !savedAsSitting, "a dog that sits for a quirk is not told to sit, nor saved so");
+        besideDangers.hunted();
         dog.discard();
         setClock(MORNING);
         layFloor(Blocks.SNOW_BLOCK);
@@ -324,8 +333,9 @@ final class QuirkChecks {
         owner = missedOwner;
         dog = clinger;
         owner.player.setGameMode(GameType.SURVIVAL);
-        PerkStage.stand(owner.player, 0, 0);
-        PerkStage.put(dog, 5, 0);
+        PerkStage.stand(owner.player, 3, 3);
+        PerkStage.put(dog, 3, -2);
+        besideDangers.ownerComesBack();
         owner.forget();
         path = new Path();
     }
@@ -336,16 +346,17 @@ final class QuirkChecks {
         stage.check(owner.times("whine") == 2 && owner.times(QuirkWitness.THREE_HEARTS) == 1 && path.turned() > 280
                         && path.closest > CLOSEST && gap < BESIDE && dog.isInSittingPose(),
                 "Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them");
+        besideDangers.welcomed();
     }
 
     /** Where a dog went, as seen from its owner. */
-    private static final class Path {
-        private double closest = Double.MAX_VALUE;
-        private double highest;
+    static final class Path {
+        double closest = Double.MAX_VALUE;
+        double highest;
         private double radians;
         private double angle = Double.NaN;
 
-        private void note(Vec3 dog, Vec3 owner) {
+        void note(Vec3 dog, Vec3 owner) {
             var fromOwner = dog.subtract(owner);
             double now = Math.atan2(fromOwner.z, fromOwner.x);
             radians += Double.isNaN(angle) ? 0 : Math.IEEEremainder(now - angle, 2 * Math.PI);
@@ -355,7 +366,7 @@ final class QuirkChecks {
         }
 
         /** In degrees. */
-        private double turned() {
+        double turned() {
             return Math.abs(Math.toDegrees(radians));
         }
 

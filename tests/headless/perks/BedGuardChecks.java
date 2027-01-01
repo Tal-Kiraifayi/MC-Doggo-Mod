@@ -58,6 +58,8 @@ final class BedGuardChecks {
 
     private void ownerAwake() {
         guardian = stage.dog(owner, GUARDIAN, -5, 0);
+        // As in a quirk: it sits, and nobody told it to.
+        guardian.setInSittingPose(true);
         toldToSit = stage.dog(owner, GUARDIAN, -4, -1);
         toldToSit.setOrderedToSit(true);
         toldToSit.setInSittingPose(true);

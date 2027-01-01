@@ -41,8 +41,8 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
     private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
     private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
-    private final PaperDogQuirks quirks = new PaperDogQuirks(inventory::profile, new NamespacedKey(this, "quirk"),
-            new PaperSittingPose(getLogger()));
+    private final PaperSittingPose pose = new PaperSittingPose(getLogger());
+    private final PaperDogQuirks quirks = new PaperDogQuirks(inventory::profile, new NamespacedKey(this, "quirk"), pose);
 
     @Override
     public void onEnable() {
@@ -54,7 +54,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, looks::tick, 1, 1);
         getServer().getPluginManager().registerEvents(quirks, this);
         getServer().getScheduler().runTaskTimer(this, quirks::tick, 1, 1);
-        var bedGuard = new PaperBedGuard(inventory::profile);
+        var bedGuard = new PaperBedGuard(inventory::profile, pose::isToldToSit);
         getServer().getScheduler().runTaskTimer(this, bedGuard::look, BedGuard.LOOK_INTERVAL_TICKS,
                 BedGuard.LOOK_INTERVAL_TICKS);
         dogTag.enable();

@@ -55,8 +55,10 @@ public interface QuirkDog {
     /** The dog stops and is as before {@link #begin}: it sits only if it was told to. */
     void end();
 
-    /** With the game's own search for a way. */
-    void walkTo(Bite.Place place, double speed);
+    /** By the game's own search, as near as it gets. Empty when it finds none, and while the dog is in the air. */
+    Optional<Way> wayTo(Bite.Place place);
+
+    Terrain terrainAt(Spot spot);
 
     /** Ends its walk, and every movement sideways. */
     void stop();
@@ -84,6 +86,27 @@ public interface QuirkDog {
 
     /** @param isOnFoot awake and not riding */
     record Owner(UUID id, Bite.Place place, boolean isOnFoot, boolean isSprinting, boolean isInWater) {}
+
+    interface Way {
+        /** One after the other, from where the search began. The dog's feet are in each. */
+        List<Spot> spots();
+
+        /** From now on, and on no other way. */
+        void walk(double speed);
+    }
+
+    /** One block of the world. */
+    record Spot(int x, int y, int z) {
+        Spot above(int blocks) {
+            return new Spot(x, y + blocks, z);
+        }
+    }
+
+    /**
+     * What a block is for a dog. DANGER comes first: portals, lava, fire, campfires, magma, powder snow, and plants that
+     * hurt. SOLID is what bodies bump into, FREE is the rest.
+     */
+    enum Terrain { FREE, SOLID, WATER, DANGER }
 
     interface Prey {
         Bite.Place place();

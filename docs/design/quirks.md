@@ -13,6 +13,8 @@ Quirks are only to see and hear. They give no advantage, do no harm, and touch n
 - Both are asked again **in every tick** of a quirk. The first “no” ends it at once: an order to sit, a fight, a hit, a leash, a ride, an owner who is gone, an unloaded dog, a stopped plugin. A dog that was told to sit then sits.
 - Waiting times count per dog, from the start. If several dogs of one owner are due, one starts, and the next waits 20 seconds.
 - The dog stops one block away from its owner and from the chicken.
+- **No quirk leads into danger.** The dog keeps one block away from every portal, lava, fire, campfire (lit or not), magma, powder snow, cactus, berry bush and wither rose. It doesn't go into water, nor down more than three blocks. If the way isn't safe, it stays where it is and the quirk ends; a lap ends there, and the rest of the quirk goes on. Where the dog stands at the start doesn't count, so it may always get away.
+- The pounce leaves the spot only if each block up to the landing has a solid floor and free space, and is as far from danger. Otherwise the dog leaps on the spot. If it gets no closer than three blocks within 5 seconds, it gives up and doesn't leap.
 - Puppies do them too.
 
 ## 2. The quirks
@@ -35,17 +37,19 @@ All sounds have the volume of the game's own dogs, and the dog's own voice.
 | What | NeoForge | Paper |
 |---|---|---|
 | Hold follow, stroll and look | A goal with MOVE and LOOK at priority 5: `goalSelector.addGoal` | `Bukkit.getMobGoals().addGoal` |
-| Walk | `PathNavigation.moveTo` | `Pathfinder.findPath`, `moveTo` |
+| Walk | `PathNavigation.createPath`, `moveTo` | `Pathfinder.findPath`, `moveTo` |
+| What a block is | Block, tags, fluid, collision shape | Material, tags, `getFluidData`, `isPassable` |
 | Sit without an order | `setInSittingPose` | The same method by reflection (`PaperSittingPose`) |
 | Shake | Entity event 8, and 56 to stop | `EntityEffect.WOLF_SHAKE`, `WOLF_SHAKE_STOP` |
 | Falling snow | `Level.precipitationAt` | Storm, sky, height and temperature below 0.15 |
 | Sunset | `getDefaultClockTime`, `hasFixedTime` | `getFullTime`, `isFixedTime` |
 | Dog's voice | `WOLF_SOUND_VARIANT` | Sound by name from `getSoundVariant`; the classic one if there is none |
 
+- **Safe ground** (`SafeGround` in the core) is one rule for every walk and for the pounce. The game's own search counts portals as open, and goes past fire and magma when every other way is longer. So the platform hands over the way that the game found, block by block, and says of each block only whether it is free, solid, water or a danger. The game may look for another way by itself when a block beside the dog changes; the dog then goes back to the one that was asked about.
 - **Priority 5** is weaker than sitting (2) and attacking from a leap (4), and stronger than following (6). A target ends the quirk anyway.
 - **Sitting on Paper** goes by reflection: see [below](#sitting-on-paper).
 - **Two dogs with one UUID.** NeoForge tells of a dog before the game refuses it. So loaded dogs are told apart by the animal, not by its UUID. Which dog is gone and which is only skipped for now is asked of `NeoForgePlaces`, as for the perks.
-- **Splash Zone** starts no shake. A wet dog of the game doesn't shake while it walks a path. So the quirk gives it a path to its owner in the same tick in which following ends, and the game shakes it when it stops. A dog that stands still at the shore shakes there, as ever.
+- **Splash Zone** gets out of the water by the game alone, as it follows its owner. The quirk starts on the first tick on dry ground, and only its way from there has to be safe and dry. If it isn't, the dog shakes at the shore as ever. The quirk starts no shake. A wet dog of the game doesn't shake while it walks a path. So the quirk gives it a path to its owner in the same tick in which following ends, and the game shakes it when it stops. A dog that stands still at the shore shakes there, as ever.
 - **Snow Floofer** shows water drops too: each player's own game adds them to the shake.
 
 ### Sitting on Paper
@@ -67,27 +71,27 @@ Reflection stays. Its failure costs a pose, and the log tells. The other way fai
 |---|---|
 | A look: where the owner is, and the quirk's own question | Once a second per loaded dog, at most 100 dogs in a tick. Above 1,000 dogs each waits longer. |
 | Search for chickens, in a 13-block box | Once a second per Small Prey Hunter whose wait is over and whose owner is near. One line of sight, to the closest. |
-| A dog in the middle of a quirk | Every tick, and a path about once a second, or for each corner of a lap. At most one start per owner in 20 seconds. |
+| A dog in the middle of a quirk | Every tick, and a path about once a second, or for each corner of a lap. For each block of that path, 27 blocks are looked at, seldom more than 400 in all. At most one start per owner in 20 seconds. |
 | A Splash Zone dog in the water | Two flags per tick |
 
 What a dog has noticed stays in memory until the server stops, about 100 bytes per dog. It is not saved. Not measured yet (DOG-QUIRK-2).
 
 ## 5. The server checks, and their time
 
-`tests/headless/perks/QuirkChecks.java` has nine checks, in boot 1 of both platforms. A boot has 240 seconds.
+`tests/headless/perks/QuirkChecks.java` and `QuirkDangerChecks.java` have eleven checks, in boot 1 of both platforms. A boot has 240 seconds.
 
 | Part of boot 1 | Ticks | Seconds | Label |
 |---|---|---|---|
 | Start, the first 102 checks, stop | | 39 on NeoForge, 34 on Paper | Fact: logs of [run 53065167271](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53065167271) |
 | The 27 checks added after that run | about 730 | 37 | Estimate: counted from the steps |
 | **Left for the quirks** | | **about 164**, of which 60 % is 98 | Estimate |
-| Nine checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
-| Nine checks as they are now | about 6,350 | 318 at 20 ticks a second | Estimate: counted from the steps |
+| The checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
+| The checks as they are now | about 6,350 | 318 at 20 ticks a second | Estimate: counted from the steps |
 
-- **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other eight checks run one after the other (about 2,400 ticks). They share the clock, the floor and the place around the owner, so they can't overlap with each other.
+- **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other checks run one after the other (about 2,400 ticks). The two checks beside lava and beside a portal take no time of their own: they run in another corner, during Commander at Arms and during the other welcome. The rest share the clock, the floor and the place around the owner, so they can't overlap.
 - **Sprint:** the five minutes can't be shorter, so the server sprints (`/tick sprint`) during these checks and doesn't wait between ticks. Hypothesis: a tick then takes less than 15 ms, which is what 60 % allows. At 20 ticks a second the checks would not fit at all.
 - **The log tells:** `FIXTURE NOTE … the quirks took … ticks, … ms`. Put the measured numbers here after the first run.
-- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, and that dogs walk, hop and land as calculated.
+- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, that dogs walk, hop and land as calculated, and that the game finds the ways that the two checks beside dangers expect.
 
 ## 6. Standards
 

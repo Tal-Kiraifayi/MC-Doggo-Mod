@@ -98,22 +98,21 @@ final class Quirks {
             if (!prey.isThere()) {
                 return GIVES_UP;
             }
-            if (dog.place().distanceTo(prey.place()) <= POUNCE_RANGE || age >= LONGEST_CREEP_TICKS) {
+            if (dog.place().distanceTo(prey.place()) <= POUNCE_RANGE) {
                 dog.stop();
                 return DONE;
             }
-            dog.lookAt(prey.place());
-            if (age % 20 == 0) {
-                dog.walkTo(prey.place(), 0.5);
+            if (age >= LONGEST_CREEP_TICKS || age % 20 == 0 && !SafeGround.walkTo(dog, prey.place(), 0.5)) {
+                return GIVES_UP;
             }
+            dog.lookAt(prey.place());
             return GOES_ON;
         };
     }
 
-    /** Lands one block short, also when the chicken comes closer. */
+    /** Lands one block short, also when the chicken comes closer. Leaps on the spot where the way isn't good to land on. */
     private record Pounce(Prey prey) implements QuirkStep {
         private static final double UP = 0.4;
-        private static final double FASTEST = 0.5;
         /** How far this jump carries a dog, for each block per tick of its speed: friction on the ground, then in the air. */
         private static final double CARRIES = 4.5;
         private static final int LONGEST_JUMP_TICKS = 30;
@@ -124,9 +123,11 @@ final class Quirks {
             var to = prey.place();
             double gap = QuirkSteps.across(from, to);
             if (age == 0) {
-                double speed = Math.clamp((gap - ONE_BLOCK_AWAY) / CARRIES, 0, FASTEST);
-                double share = gap == 0 ? 0 : speed / gap;
-                dog.leap((to.x() - from.x()) * share, UP, (to.z() - from.z()) * share);
+                double share = Math.clamp((gap - ONE_BLOCK_AWAY) / gap, 0, 1);
+                var landing = new Bite.Place(from.x() + (to.x() - from.x()) * share, from.y(),
+                        from.z() + (to.z() - from.z()) * share);
+                double speed = share > 0 && SafeGround.allowsLeap(dog, landing) ? share / CARRIES : 0;
+                dog.leap((to.x() - from.x()) * speed, UP, (to.z() - from.z()) * speed);
             } else if (gap <= ONE_BLOCK_AWAY) {
                 dog.stop();
             }

@@ -6,7 +6,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,12 +18,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
 
 /** One dog of the game, as the quirks see and move it: docs/design/quirks.md, section 3. */
 final class NeoForgeQuirkDog implements QuirkDog {
@@ -30,10 +37,13 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private static final float VOLUME = 0.4F;
     private static final byte SHAKE = 8;
     private static final byte STOP_SHAKING = 56;
+    private static final Set<Block> DANGERS = Set.of(Blocks.NETHER_PORTAL, Blocks.END_PORTAL, Blocks.END_GATEWAY,
+            Blocks.MAGMA_BLOCK, Blocks.POWDER_SNOW, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH, Blocks.WITHER_ROSE);
 
     private final Wolf wolf;
     private final Goal goal = new QuirkGoal();
-    private Place destination;
+    /** Null while no quirk has it walk. */
+    private NeoForgeWay way;
     private double speed;
 
     NeoForgeQuirkDog(Wolf wolf) {
@@ -135,7 +145,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
     /** Leaves its speed alone: whoever hit the dog pushed it. */
     @Override
     public void end() {
-        if (destination != null) {
+        if (way != null) {
             wolf.getNavigation().stop();
         }
         wolf.goalSelector.removeGoal(goal);
@@ -143,15 +153,29 @@ final class NeoForgeQuirkDog implements QuirkDog {
     }
 
     @Override
-    public void walkTo(Place place, double atSpeed) {
-        destination = place;
-        speed = atSpeed;
-        wolf.getNavigation().moveTo(place.x(), place.y(), place.z(), 0, atSpeed);
+    public Optional<Way> wayTo(Place place) {
+        return Optional.ofNullable(wolf.getNavigation().createPath(place.x(), place.y(), place.z(), 0)).map(NeoForgeWay::new);
+    }
+
+    @Override
+    public Terrain terrainAt(Spot spot) {
+        var at = new BlockPos(spot.x(), spot.y(), spot.z());
+        var state = level().getBlockState(at);
+        if (state.getFluidState().is(FluidTags.LAVA)) {
+            return Terrain.DANGER;
+        }
+        if (DANGERS.contains(state.getBlock()) || state.is(BlockTags.FIRE) || state.is(BlockTags.CAMPFIRES)) {
+            return Terrain.DANGER;
+        }
+        if (!state.getCollisionShape(level(), at).isEmpty()) {
+            return Terrain.SOLID;
+        }
+        return state.getFluidState().is(FluidTags.WATER) ? Terrain.WATER : Terrain.FREE;
     }
 
     @Override
     public void stop() {
-        destination = null;
+        way = null;
         wolf.getNavigation().stop();
         wolf.setDeltaMovement(0, wolf.getDeltaMovement().y, 0);
     }
@@ -234,15 +258,44 @@ final class NeoForgeQuirkDog implements QuirkDog {
         /** The goal that had to stop for this one, following its owner, took the way along with it. */
         @Override
         public void start() {
-            if (destination != null) {
-                walkTo(destination, speed);
+            if (way != null) {
+                way.walk(speed);
+            }
+        }
+
+        /** The game looks for another way when a block beside this one changes, and nobody has asked whether that is safe. */
+        @Override
+        public void tick() {
+            if (way != null && isWalking() && !way.path.sameAs(wolf.getNavigation().getPath())) {
+                way.walk(speed);
             }
         }
 
         /** Something stronger moves the dog now. */
         @Override
         public void stop() {
-            destination = null;
+            way = null;
+        }
+    }
+
+    private final class NeoForgeWay implements Way {
+        private final Path path;
+
+        private NeoForgeWay(Path path) {
+            this.path = path;
+        }
+
+        @Override
+        public List<Spot> spots() {
+            return IntStream.range(0, path.getNodeCount()).mapToObj(path::getNodePos)
+                    .map(at -> new Spot(at.getX(), at.getY(), at.getZ())).toList();
+        }
+
+        @Override
+        public void walk(double atSpeed) {
+            way = this;
+            speed = atSpeed;
+            wolf.getNavigation().moveTo(path, atSpeed);
         }
     }
 

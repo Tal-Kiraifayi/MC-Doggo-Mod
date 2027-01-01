@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 /** An owner without a network, who remembers what their game would show and play of a quirk. */
 final class QuirkWitness {
@@ -26,6 +27,8 @@ final class QuirkWitness {
     static final String STOP_SHAKING = "event 56";
     static final String SNOWFLAKES = "snowflakes";
     static final String THREE_HEARTS = "3 hearts";
+    /** In blocks. Other dogs of the stage are further away from this one. */
+    private static final double BESIDE_THE_DOG = 3;
 
     final ServerPlayer player;
     private final EmbeddedChannel channel;
@@ -47,6 +50,11 @@ final class QuirkWitness {
     void watch(Wolf dog) {
         watched = dog;
         forget();
+    }
+
+    /** Call this in each tick in which the dog moves: what it did counts only if it is heard beside it. */
+    void listen() {
+        readAll();
     }
 
     void forget() {
@@ -80,19 +88,25 @@ final class QuirkWitness {
     }
 
     private void remember(Object packet) {
-        if (packet instanceof ClientboundSoundPacket sound && sound.getPitch() == 1) {
+        if (packet instanceof ClientboundSoundPacket sound && sound.getPitch() == 1
+                && isBesideTheDog(sound.getX(), sound.getY(), sound.getZ())) {
             // The game plays every sound of an animal by itself with a pitch by chance.
             var name = sound.getSound().value().location().getPath();
             noticed.add(name.substring(name.lastIndexOf('.') + 1));
         } else if (packet instanceof ClientboundEntityEventPacket event && watched != null
                 && event.getEntity(watched.level()) == watched) {
             noticed.add("event " + event.getEventId());
-        } else if (packet instanceof ClientboundLevelParticlesPacket particles) {
+        } else if (packet instanceof ClientboundLevelParticlesPacket particles
+                && isBesideTheDog(particles.x(), particles.y(), particles.z())) {
             if (particles.particle().getType() == ParticleTypes.SNOWFLAKE) {
                 noticed.add(SNOWFLAKES);
             } else if (particles.particle().getType() == ParticleTypes.HEART) {
                 noticed.add(particles.count() + " hearts");
             }
         }
+    }
+
+    private boolean isBesideTheDog(double x, double y, double z) {
+        return watched != null && watched.position().distanceTo(new Vec3(x, y, z)) < BESIDE_THE_DOG;
     }
 }

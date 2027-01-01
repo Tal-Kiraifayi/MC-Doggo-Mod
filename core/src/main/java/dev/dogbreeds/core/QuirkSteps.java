@@ -46,7 +46,7 @@ final class QuirkSteps {
         return Math.hypot(to.x() - from.x(), to.z() - from.z());
     }
 
-    /** Gives up when there is no way to the owner. */
+    /** Gives up when there is no way to the owner, or no safe one. */
     static QuirkStep walkToOwner(double gap, double speed) {
         return (dog, owner, age) -> {
             if (dog.place().distanceTo(owner.place()) <= gap) {
@@ -57,7 +57,7 @@ final class QuirkSteps {
                 if (age >= LONGEST_WALK_TICKS || age > 0 && !dog.isWalking()) {
                     return GIVES_UP;
                 }
-                dog.walkTo(owner.place(), speed);
+                return SafeGround.walkTo(dog, owner.place(), speed) ? GOES_ON : GIVES_UP;
             }
             return GOES_ON;
         };
@@ -87,7 +87,10 @@ final class QuirkSteps {
         return new Lap(radius, speed);
     }
 
-    /** One time around the owner, from corner to corner of an octagon. A corner that it can't reach is left out. */
+    /**
+     * One time around the owner, or up to the first danger: from corner to corner of an octagon. A corner that the dog can't
+     * reach is left out.
+     */
     private static final class Lap implements QuirkStep {
         private static final int CORNERS = 8;
         private static final int TICKS_PER_CORNER = 30;
@@ -119,8 +122,8 @@ final class QuirkSteps {
             corner = new Bite.Place(owner.place().x() + radius * Math.cos(towards), owner.place().y(),
                     owner.place().z() + radius * Math.sin(towards));
             cornerAge = 0;
-            dog.walkTo(corner, speed);
-            return GOES_ON;
+            // The next corner would lead it straight across, into its owner.
+            return SafeGround.walkTo(dog, corner, speed) ? GOES_ON : DONE;
         }
     }
 }
