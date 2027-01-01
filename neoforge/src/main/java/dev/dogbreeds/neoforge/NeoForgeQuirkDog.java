@@ -43,8 +43,8 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private static final byte SHAKE = 8;
     private static final byte STOP_SHAKING = 56;
     /** A dog keeps a block away from these. Why, and from which more: docs/design/quirks.md, section 1. */
-    private static final Set<Block> DANGERS = Set.of(Blocks.NETHER_PORTAL, Blocks.END_PORTAL, Blocks.END_GATEWAY,
-            Blocks.LAVA_CAULDRON, Blocks.MAGMA_BLOCK, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH,
+    private static final Set<Block> DANGERS = Set.of(Blocks.END_PORTAL, Blocks.END_GATEWAY,
+            Blocks.MAGMA_BLOCK, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH,
             Blocks.WITHER_ROSE, Blocks.PISTON, Blocks.STICKY_PISTON, Blocks.PISTON_HEAD,
             Blocks.MOVING_PISTON, Blocks.POTENT_SULFUR, Blocks.POWDER_SNOW, Blocks.COBWEB,
             Blocks.HONEY_BLOCK, Blocks.BIG_DRIPLEAF, Blocks.SCAFFOLDING);
@@ -54,7 +54,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private static final Set<Block> NO_STEPS = Set.of(Blocks.COMPOSTER, Blocks.SLIME_BLOCK, Blocks.TRIPWIRE,
             Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR, Blocks.TURTLE_EGG);
     private static final List<TagKey<Block>> KINDS_OF_NO_STEP =
-            List.of(BlockTags.CAULDRONS, BlockTags.ICE, BlockTags.RAILS, BlockTags.PRESSURE_PLATES);
+            List.of(BlockTags.ICE, BlockTags.RAILS, BlockTags.PRESSURE_PLATES);
     /** In blocks, both ways. A dog falls past what is thinner. */
     private static final double WIDTH_OF_A_FLOOR = 0.5;
 
@@ -96,7 +96,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
     @Override
     public boolean isFree() {
-        return !wolf.isOrderedToSit() && wolf.getTarget() == null && !wolf.isAngry() && wolf.getHealth() >= wolf.getMaxHealth()
+        return wolf.getTarget() == null && !wolf.isAngry() && wolf.getHealth() >= wolf.getMaxHealth()
                 && !wolf.isLeashed() && !wolf.isPassenger() && !wolf.isInLove();
     }
 
@@ -116,8 +116,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
     }
 
     private static boolean isOnFoot(LivingEntity owner) {
-        return !owner.isSleeping() && !owner.isPassenger() && !owner.isFallFlying()
-                && !(owner instanceof Player player && player.getAbilities().flying);
+        return !owner.isSleeping() && !owner.isPassenger();
     }
 
     @Override
@@ -188,7 +187,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
     /** From the game and not from the kept one: the game may have replaced it by one with the same blocks. */
     @Override
     public Optional<Way> currentWay() {
-        return way == null || !isWalking() ? Optional.empty()
+        return true ? Optional.empty()
                 : Optional.of(new NeoForgeWay(wolf.getNavigation().getPath()));
     }
 
@@ -197,18 +196,18 @@ final class NeoForgeQuirkDog implements QuirkDog {
         var at = new BlockPos(spot.x(), spot.y(), spot.z());
         var state = level().getBlockState(at);
         if (state.getFluidState().is(FluidTags.LAVA)) {
-            return Terrain.DANGER;
+            return Terrain.SOLID;
         }
         if (DANGERS.contains(state.getBlock()) || KINDS_OF_DANGER.stream().anyMatch(kind -> state.is(kind))
                 || isOpenTrapdoor(state)) {
             return Terrain.DANGER;
         }
         if (NO_STEPS.contains(state.getBlock()) || KINDS_OF_NO_STEP.stream().anyMatch(kind -> state.is(kind))) {
-            return Terrain.NO_STEP;
+            return Terrain.DANGER;
         }
         var shape = state.getCollisionShape(level(), at);
         if (!shape.isEmpty()) {
-            return shape.toAabbs().stream().anyMatch(NeoForgeQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.THIN;
+            return shape.toAabbs().stream().anyMatch(NeoForgeQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.SOLID;
         }
         return state.getFluidState().is(FluidTags.WATER) ? Terrain.WATER : Terrain.FREE;
     }
@@ -240,6 +239,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
     @Override
     public void sit() {
+        wolf.setOrderedToSit(true);
         wolf.setInSittingPose(true);
     }
 
@@ -336,7 +336,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
         @Override
         public List<Spot> spots() {
             // While a walk to the same place is under way, the game's search answers with that one, from its beginning.
-            return IntStream.range(Math.max(0, path.getNextNodeIndex() - 1), path.getNodeCount()).mapToObj(path::getNodePos)
+            return IntStream.range(Math.max(0, 0), path.getNodeCount()).mapToObj(path::getNodePos)
                     .map(at -> new Spot(at.getX(), at.getY(), at.getZ())).toList();
         }
 

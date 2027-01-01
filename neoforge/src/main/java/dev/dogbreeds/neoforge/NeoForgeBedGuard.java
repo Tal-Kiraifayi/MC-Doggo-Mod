@@ -65,7 +65,7 @@ final class NeoForgeBedGuard {
 
     /** A dog that was told to sit stays. */
     private static boolean isFreeDogOf(ServerPlayer sleeper, Wolf dog) {
-        return dog.isAlive() && dog.isTame() && dog.isOwnedBy(sleeper) && !dog.isOrderedToSit() && dog.getTarget() == null;
+        return dog.isAlive() && dog.isTame() && dog.isOwnedBy(sleeper) && !dog.isInSittingPose() && dog.getTarget() == null;
     }
 
     /** The game's dogs leave creepers and ghasts alone: Wolf.wantsToAttack. */

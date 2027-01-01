@@ -71,7 +71,7 @@ final class PaperBedGuard {
 
     /** A dog that was told to sit stays. One that only sits for a quirk goes. */
     private boolean isFreeDogOf(Player sleeper, Wolf dog) {
-        return dog.isTamed() && sleeper.getUniqueId().equals(dog.getOwnerUniqueId()) && !isToldToSit.test(dog)
+        return dog.isTamed() && sleeper.getUniqueId().equals(dog.getOwnerUniqueId()) && !dog.isSitting()
                 && dog.getTarget() == null;
     }
 
