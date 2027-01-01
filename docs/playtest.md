@@ -258,7 +258,7 @@ minutes (Splash Zone, step 6); and NeoForge, which was not played at all.
 | 4 Experience | Pass | No orb before the dog came; the spider died to the dog, and an orb was there. |
 | 5 Guard at the bed | Pass | Mastiff, Sleeping Guardian: 3 bites (7.9, 7.9, 4.3), dead. Border Collie: zero hits; it came as close as 1.07 blocks, so only "does not bite" is claimed. The player's sleep was staged by console. |
 | 6 Told to sit | Pass | Sitting Mastiff: no hit, nearest 8.94 blocks. Whether the zombie then wakes the player was not tried. |
-| 7 Who it leaves alone | Pass | A named, a leashed and a curing zombie villager: no bite, no harm. A calm enderman and a calm zombified piglin: no bite. A plain zombie: 3 bites. An angry mob (the player's damage staged by console): bites, 3 of them. The leashed case is the weakest (the lead kept the dog and the mob apart). |
+| 7 Who it leaves alone | Pass | A named, a leashed and a curing zombie villager: no bite, no harm. A calm enderman and a calm zombified piglin: no bite. A plain zombie: 3 bites. An angry zombified piglin (the player's damage staged by console): 3 bites. An angry enderman was not played here. The leashed case is the weakest (the lead kept the dog and the mob apart). |
 | 8 Player wakes | Partial | See below. |
 
 Step 8. Woken 5.7 and 4.5 blocks from the dog, it let go and stayed where it was, 5.9 and 4.4 blocks from the player:
@@ -277,11 +277,11 @@ drew no bite in three trials. The wake-up was a console teleport of the player a
 | 1 Bark | Pass | Seated Husky; the zombie flew 3.64 blocks in 25 ticks (the plan allowed 3.5 to 7.0; the server check asks 4.0 at least). The dog stayed seated. |
 | 2 Wait | Pass | The second bark 600 ticks after the first. |
 | 3 Cow | Pass | A cow 3 blocks away: no bark in 25 samples over 12 seconds. A second player was not tried. |
-| 4 Cuddle Buddy | Pass | Eight +1 heals, 46 to 54 ticks apart; the red heart icon was seen. |
-| 4 Two dogs | Pass | Same rate with a second dog, no doubling. |
+| 4 Cuddle Buddy | Pass | Eight +1 heals, 49 to 51 ticks apart; the red heart icon was seen. |
+| 4 Two dogs | Pass | Same rate with a second dog (eight +1 heals, 46 to 54 ticks apart), no doubling. |
 | 5 Walking away | Pass | Moved to over 10 blocks: the effect was gone 3.76 seconds later. |
 | 6 Water, with breathing | Pass | A Labrador stayed at 300 air and 40 health; its control lost air and health. |
-| 7 Water, up for air | Pass | Before the player surfaced, the dog's air followed the player's. After surfacing the dog's air fell away from the player's (up to 134 apart) while the dog's health stayed at 40; flagged for review. |
+| 7 Water, up for air | Pass | Before the player surfaced, the dog's air followed the player's. With the player's head out of the water the dog's own air went on falling (up to 134 apart), and it matched again after the player dived: the perk holds only while both are under water. The dog's health stayed at 40. |
 | 8 Held under | Pass | Owner out of the water: the dog lost its first 2 health at 16.5 seconds. Its health was then set back by console. |
 | 9 Wall | Pass | A wall between the dog and a zombie 3.85 blocks away: no bark. The bark came within 7 ticks of the wall coming down. A floor and a door were not played. |
 | 10 Left alone | Pass | A named, a leashed and a curing zombie villager: no bark. A plain zombie: a bark. |
@@ -295,13 +295,13 @@ drew no bite in three trials. The wake-up was a console teleport of the player a
 | 1 Agility Marathoner | Pass | 213.6 blocks at a run, then 1.94 laps at a median radius of 2.59 blocks; the player moved 0.3 blocks at most. The hop and the pant were not judged. |
 | 2 Commander at Arms | Pass | Movement: it came, faced the player (0 degrees off) and stood 1.67 blocks away for 4.8 seconds. A pose was seen in a still that is consistent with sitting; its timing was not measured. Bark and getting up: not judged. |
 | 3 Small Prey Hunter | Pass | The dog rose about 1 block and landed 1.6 blocks short of the chicken, which kept its 4 health in 161 samples. The chicken was free and moved from 2.25 seconds on. No contact was seen. The sneeze was not judged. |
-| 4 Snow Floofer | Pass | White flakes and the shake were seen together in stills, with blue drops beside them in some. How the drops look and when the shake began were not judged. |
+| 4 Snow Floofer | Pass | White flakes were seen on and around the dog in stills, with blue drops beside them in some. The shake itself, when it began and how the drops look were not judged. |
 | 5 Stage 5 Clinger | Pass | The dog sat out 6769 ticks (over 5 minutes) more than 100 blocks away; the player's return was staged by console. It then circled 0.93 laps, sat 1.63 blocks away for 6 seconds, and hearts and a lowered pose were seen. The number of hearts was not counted. |
 | 6 Splash Zone | Fail, then pass | Over a rim with a step down the dog stopped 4.35 blocks from the player for 22 samples in a row (DOG-QUIRK-6, mended in pull request 90 and shown by a server check, [run 53126270324](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53126270324); the mended build was not played by hand). On a level shore it came within 2.5 blocks in 9 seconds, and the splash was seen. The dog was put into the water by console. |
 | 7 Portal | Pass | The dog's circle led at a lit portal: it kept 1.6 blocks from it. The circle was short (0.30 laps), as expected there. |
 | 7 Chicken, lava between | Pass | Lava between them, the chicken 2.8 blocks away: it leapt on the spot (rise 1.1 blocks, from 2 seconds) and did not roam for 8 seconds. Roaming after that is the game's own and is not the quirk. |
 | 7 Chicken, a row between | Pass | A row of magma blocks stood in for the lava. The dog stood still for 5 seconds and then moved away, 3.0 blocks from the magma. |
-| 7 Trapdoor | Pass | Second run: it stopped 1.9 blocks before the trapdoor, stayed there 7 seconds and no seated pose was seen. In the first run the trapdoor opened under the dog, which proves nothing. The trapdoor opened at 1.0 second both times, so a better trigger comes before the dog enters. |
+| 7 Trapdoor | Pass | Second run: it stopped 1.85 blocks (centre to centre) before the trapdoor, stayed there 7 seconds and no seated pose was seen. In the first run the trapdoor opened under the dog, which proves nothing. The trapdoor opened at 1.0 second both times, so a better trigger comes before the dog enters. |
 | 8 Sit order | Pass | The order given as it started to walk: it stopped at X -2.8 and sat from 5 seconds on (141 of 141 samples). The fight alternative was not tried. |
 
 Step 6 of the quirks was changed by this play: its distance is now 11 blocks (see the step).
