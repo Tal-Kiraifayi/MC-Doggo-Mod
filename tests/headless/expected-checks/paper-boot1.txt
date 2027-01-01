@@ -134,6 +134,10 @@ Paper Water Dog breathes as in the game when its owner is not under water
 Paper Water Dog drowns as in the game while its owner has no air
 Paper Water Dog doesn't drown while its owner can breathe water
 Paper the time of the last Sonic Bark moves over from the other platform
+Paper a chunk that holds a dog unloads once nothing forces it
+Paper a dog comes back once when its chunk is loaded again
+Paper a dog comes back with its name, pose, health and profile
+Paper a dog that comes back with its chunk still has its perk
 Paper Small Prey Hunter pounces, lands one block short of the chicken and sneezes
 Paper a dog that is told to sit does no quirk
 Paper Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds
