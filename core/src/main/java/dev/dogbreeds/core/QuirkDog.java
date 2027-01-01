@@ -43,6 +43,9 @@ public interface QuirkDog {
 
     boolean isOnGround();
 
+    /** Within the last half second or so. Whoever hit it has pushed it too. */
+    boolean wasJustHit();
+
     /** The game still moves it along a path. */
     boolean isWalking();
 
@@ -57,6 +60,9 @@ public interface QuirkDog {
 
     /** By the game's own search, as near as it gets. Empty when it finds none, and while the dog is in the air. */
     Optional<Way> wayTo(Bite.Place place);
+
+    /** The one that {@link Way#walk} has it on now. Empty when the dog stands, or walks by itself. */
+    Optional<Way> currentWay();
 
     Terrain terrainAt(Spot spot);
 
@@ -84,7 +90,7 @@ public interface QuirkDog {
 
     void showThreeHearts();
 
-    /** @param isOnFoot awake and not riding */
+    /** @param isOnFoot awake, and neither riding, flying nor gliding */
     record Owner(UUID id, Bite.Place place, boolean isOnFoot, boolean isSprinting, boolean isInWater) {}
 
     interface Way {

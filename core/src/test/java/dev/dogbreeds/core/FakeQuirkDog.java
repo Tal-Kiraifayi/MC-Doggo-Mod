@@ -31,6 +31,7 @@ final class FakeQuirkDog implements QuirkDog {
     boolean isInWater;
     boolean isInRain;
     boolean isOnGround = true;
+    boolean wasJustHit;
     boolean knowsAWay = true;
     /** Instead of the straight one. */
     List<Spot> onlyWay;
@@ -145,6 +146,11 @@ final class FakeQuirkDog implements QuirkDog {
     }
 
     @Override
+    public boolean wasJustHit() {
+        return wasJustHit;
+    }
+
+    @Override
     public boolean isWalking() {
         return goal != null;
     }
@@ -168,6 +174,11 @@ final class FakeQuirkDog implements QuirkDog {
     @Override
     public Optional<Way> wayTo(Bite.Place to) {
         return knowsAWay ? Optional.of(new StraightWay(to)) : Optional.empty();
+    }
+
+    @Override
+    public Optional<Way> currentWay() {
+        return Optional.ofNullable(goal).map(StraightWay::new);
     }
 
     void walkTo(Bite.Place to, double atSpeed) {

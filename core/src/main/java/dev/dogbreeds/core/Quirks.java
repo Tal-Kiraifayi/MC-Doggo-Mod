@@ -20,12 +20,12 @@ import java.util.Optional;
 /** The six quirks: docs/design/quirks.md. Each says when it is due and what the dog does then. */
 final class Quirks {
     static final PerkHandlers<Quirk> ALL = new PerkHandlers<>(Map.of(
-            "agility_marathoner", new Quirk(12_000, false, Quirks::agilityMarathoner),
-            "commander_at_arms", new Quirk(0, false, Quirks::commanderAtArms),
-            "small_prey_hunter", new Quirk(6_000, false, Quirks::smallPreyHunter),
-            "snow_floofer", new Quirk(6_000, false, Quirks::snowFloofer),
-            "stage_5_clinger", new Quirk(12_000, false, Quirks::stage5Clinger),
-            "water_dog", new Quirk(3_600, true, Quirks::splashZone)));
+            "agility_marathoner", new Quirk(12_000, false, false, Quirks::agilityMarathoner),
+            "commander_at_arms", new Quirk(0, false, false, Quirks::commanderAtArms),
+            "small_prey_hunter", new Quirk(6_000, false, false, Quirks::smallPreyHunter),
+            "snow_floofer", new Quirk(6_000, false, true, Quirks::snowFloofer),
+            "stage_5_clinger", new Quirk(12_000, false, false, Quirks::stage5Clinger),
+            "water_dog", new Quirk(3_600, true, false, Quirks::splashZone)));
 
     private static final double RUN_BLOCKS = 200;
     private static final double HOP = 0.35;
@@ -133,10 +133,18 @@ final class Quirks {
             }
             return age > 2 && dog.isOnGround() || age >= LONGEST_JUMP_TICKS ? DONE : GOES_ON;
         }
+
+        /** It comes down where it is, on a floor that the leap was asked about. A push that somebody gave it stays. */
+        @Override
+        public void cutShort(QuirkDog dog) {
+            if (!dog.wasJustHit()) {
+                dog.stop();
+            }
+        }
     }
 
     private static Optional<QuirkAct> snowFloofer(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
-        return memory.inSnowFor(dog.isInSnow(), now) >= SNOW_TICKS
+        return memory.inSnowFor(now) >= SNOW_TICKS
                 ? Optional.of(new QuirkAct(shakeOffSnow())) : Optional.empty();
     }
 

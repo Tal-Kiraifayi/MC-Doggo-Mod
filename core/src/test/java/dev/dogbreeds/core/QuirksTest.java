@@ -95,6 +95,22 @@ public final class QuirksTest {
         assertEquals(List.of(), dog.seen);
     }
 
+    // Nobody has seen whether its owner rested meanwhile.
+    @Test
+    void theRunEndsWhenTheDogLosesSightOfItsOwner() {
+        List<Consumer<FakeQuirkDog>> reasons = List.of(lost -> lost.ownerIsThere = false, lost -> lost.isAwake = false);
+        quirks.add(MARATHONER, dog);
+        for (var reason : reasons) {
+            ownerSprints(AFTER_A_LONG_RUN);
+            reason.accept(dog);
+            pass(200);
+            dog.ownerIsThere = true;
+            dog.isAwake = true;
+            pass(LONG_ENOUGH);
+            assertEquals(List.of(), dog.seen);
+        }
+    }
+
     // "Sunset, you are standing still." "It walks up, sits straight, looks at you, one bark, and gets up after 5 seconds."
     @Test
     void atSunsetTheDogSitsBeforeItsOwnerAndBarksOnce() {
@@ -114,6 +130,22 @@ public final class QuirksTest {
         pass(LONG_ENOUGH);
         assertEquals(List.of("begin", "end"), dog.seen);
         assertEquals(5, dog.place.x(), 0.001);
+    }
+
+    // A trapdoor opens on its way, and it has asked about all of that already.
+    @Test
+    void theDogStopsBeforeANewDanger() {
+        var trapdoor = new Spot(2, 63, 0);
+        dog.clock = OptionalLong.of(12_000);
+        dog.place = new Bite.Place(8, 64, 0);
+        quirks.add(COMMANDER, dog);
+        pass(LONG_ENOUGH, walker -> {
+            if (walker.isWalking()) {
+                walker.terrain.put(trapdoor, Terrain.DANGER);
+            }
+        });
+        assertEquals(List.of("begin", "end"), dog.seen);
+        assertTrue(dog.place.x() > 4 && dog.place.x() < 8, "stopped at " + dog.place.x());
     }
 
     // "Once per game day."
@@ -162,6 +194,27 @@ public final class QuirksTest {
         pass(LONG_ENOUGH);
         assertEquals(1, times("leap"));
         assertEquals(5, dog.place.x(), 0.001);
+    }
+
+    // "The first “no” ends it at once": a dog in the air comes down where it is. It would have landed at 6.1.
+    @Test
+    void aPounceThatIsCutShortCarriesNoFurther() {
+        cutThePounceShort();
+        assertEquals(5.1, dog.place.x(), 0.05);
+    }
+
+    @Test
+    void aPushThatCutsAPounceShortStays() {
+        dog.wasJustHit = true;
+        cutThePounceShort();
+        assertEquals(6.1, dog.place.x(), 0.15);
+    }
+
+    private void cutThePounceShort() {
+        dog.chickenAt(7.9);
+        quirks.add(HUNTER, dog);
+        pass(LONG_ENOUGH, pouncer -> pouncer.isFree &= pouncer.isOnGround);
+        assertEquals(List.of("begin", "leap", "end"), dog.seen);
     }
 
     // A chicken behind lava, a hole, a ladder or a wall. The dog stands at 5, and would land at 6.1.
@@ -252,6 +305,28 @@ public final class QuirksTest {
         assertEquals(List.of("begin", "shake"), dog.seen.subList(0, 2));
         assertEquals(8, times("snowflakes"), 1);
         assertEquals("end", dog.seen.getLast());
+    }
+
+    // Its owner is too far away, or the dog has something else to do: it can't start, and feels its paws all the same.
+    @Test
+    void theFlooferNoticesInBetweenThatItLeftTheSnow() {
+        List<Consumer<FakeQuirkDog>> reasons = List.of(busy -> busy.ownerPlace = new Bite.Place(-12, 64, 0),
+                busy -> busy.isFree = false);
+        quirks.add(FLOOFER, dog);
+        for (var reason : reasons) {
+            dog.isInSnow = true;
+            pass(180);
+            reason.accept(dog);
+            dog.isInSnow = false;
+            pass(2 * A_LOOK);
+            dog.ownerPlace = FakeQuirkDog.OWNER_STANDS;
+            dog.isFree = true;
+            dog.isInSnow = true;
+            pass(180);
+            assertEquals(List.of(), dog.seen);
+            dog.isInSnow = false;
+            pass(A_LOOK);
+        }
     }
 
     // "You were away for 5 minutes or more and come back." "Whining, one circle around you, three hearts, then it sits one

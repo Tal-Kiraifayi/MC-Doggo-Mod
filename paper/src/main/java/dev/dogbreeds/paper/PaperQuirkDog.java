@@ -116,8 +116,12 @@ final class PaperQuirkDog implements QuirkDog {
     }
 
     private static Owner asOwner(Player owner) {
-        return new Owner(owner.getUniqueId(), PaperPlaces.placeOf(owner), !owner.isSleeping() && !owner.isInsideVehicle(),
+        return new Owner(owner.getUniqueId(), PaperPlaces.placeOf(owner), isOnFoot(owner),
                 owner.isSprinting(), owner.isInWater());
+    }
+
+    private static boolean isOnFoot(Player owner) {
+        return !owner.isSleeping() && !owner.isInsideVehicle() && !owner.isGliding() && !owner.isFlying();
     }
 
     @Override
@@ -156,6 +160,11 @@ final class PaperQuirkDog implements QuirkDog {
     }
 
     @Override
+    public boolean wasJustHit() {
+        return wolf.getNoDamageTicks() > 0;
+    }
+
+    @Override
     public boolean isWalking() {
         return wolf.getPathfinder().hasPath();
     }
@@ -185,6 +194,13 @@ final class PaperQuirkDog implements QuirkDog {
     public Optional<Way> wayTo(Place place) {
         var there = new Location(wolf.getWorld(), place.x(), place.y(), place.z());
         return Optional.ofNullable(wolf.getPathfinder().findPath(there, 0)).map(PaperWay::new);
+    }
+
+    /** From the game and not from the kept one: the game may have replaced it by one with the same blocks. */
+    @Override
+    public Optional<Way> currentWay() {
+        return way == null ? Optional.empty()
+                : Optional.ofNullable(wolf.getPathfinder().getCurrentPath()).map(PaperWay::new);
     }
 
     @Override

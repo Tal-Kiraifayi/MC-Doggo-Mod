@@ -134,6 +134,7 @@ NeoForge a dog that sits for a quirk is not told to sit, nor saved so
 NeoForge Snow Floofer shakes snowflakes off after 10 seconds on snow
 NeoForge an order to sit ends a quirk at once, and the dog sits
 NeoForge Agility Marathoner runs two laps around its owner after 200 blocks, and hops
+NeoForge Agility Marathoner runs no laps after its owner flew or glided as far
 NeoForge Splash Zone holds its shake until the dog stands beside its owner
 NeoForge Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them
 NeoForge Small Prey Hunter leaps on the spot when lava is before the chicken
@@ -141,3 +142,4 @@ NeoForge Small Prey Hunter leaps on the spot when a ladder shaft is before the c
 NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the chicken
 NeoForge Stage 5 Clinger ends its circle before a portal
 NeoForge a quirk goes on past a pressure plate beside the way
+NeoForge a quirk stops before a trapdoor that opens on its way

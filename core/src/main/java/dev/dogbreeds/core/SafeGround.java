@@ -18,6 +18,8 @@ import java.util.stream.IntStream;
 final class SafeGround {
     private static final int DEEPEST_DROP = 3;
     private static final double PIECE_OF_A_LEAP = 0.25;
+    /** A running dog takes more than two ticks for one. */
+    private static final int STEPS_AHEAD = 2;
 
     private SafeGround() {}
 
@@ -30,6 +32,13 @@ final class SafeGround {
         }
         way.ifPresent(safe -> safe.walk(speed));
         return true;
+    }
+
+    /** A block may have changed since the dog set off: a trapdoor opens, or a fire starts. */
+    static void stopBeforeNewDanger(QuirkDog dog) {
+        dog.currentWay().map(QuirkDog.Way::spots)
+                .filter(way -> !allowsWay(dog, way.subList(0, Math.min(STEPS_AHEAD + 1, way.size()))))
+                .ifPresent(unsafe -> dog.stop());
     }
 
     /** The first spot is where the dog comes from. It doesn't count, as a dog may always get away from a danger. */

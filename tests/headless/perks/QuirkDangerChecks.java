@@ -9,6 +9,8 @@ import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,6 +31,7 @@ final class QuirkDangerChecks {
     private QuirkWitness plateOwner;
     private Wolf passer;
     private boolean pressedThePlate;
+    private Trapdoor trapdoor;
     private QuirkWitness clingerOwner;
     private Wolf clinger;
     private QuirkChecks.Path clingerPath;
@@ -74,6 +77,15 @@ final class QuirkDangerChecks {
         PerkStage.stand(plateOwner.player, QuirkChecks.REACH, QuirkChecks.REACH);
     }
 
+    void trapdoorOnTheWay() {
+        trapdoor = new Trapdoor();
+    }
+
+    void stoppedBeforeTheTrapdoor() {
+        trapdoor.end();
+        trapdoor = null;
+    }
+
     void chickensBehindALadderAndACauldron() {
         hunts.add(new Hunt("a ladder shaft", Blocks.LADDER, -6, 6));
         hunts.add(new Hunt("a lava cauldron", Blocks.LAVA_CAULDRON, 3, 5));
@@ -82,6 +94,9 @@ final class QuirkDangerChecks {
     /** Call this in each tick. */
     void follow() {
         hunts.forEach(Hunt::follow);
+        if (trapdoor != null) {
+            trapdoor.follow();
+        }
         if (passer != null) {
             pressedThePlate |= stage.world.getBlockState(plate()) != Blocks.OAK_PRESSURE_PLATE.defaultBlockState();
         }
@@ -132,6 +147,45 @@ final class QuirkDangerChecks {
         hunts.forEach(Hunt::fillUp);
         put(plate(), Blocks.AIR);
         put(stage.block(PORTAL_X, 0, OWNER), Blocks.AIR);
+    }
+
+    /**
+     * In the floor, on the way of a Commander at Arms. It opens as soon as the dog has set off. The game looks for a way anew
+     * then, and finds the same one.
+     */
+    private final class Trapdoor {
+        private final BlockPos place = stage.block(2, -1, 6);
+        private final QuirkWitness owner = witness("quirk_trapdoor", 6, 6);
+        private final Wolf dog = QuirkChecks.lively(stage, owner.player, QuirkChecks.COMMANDER, -1, 6);
+        private boolean isOpen;
+        private double closest = Double.MAX_VALUE;
+
+        private Trapdoor() {
+            swing(false);
+        }
+
+        /** With updates, as when a player opens it. */
+        private void swing(boolean open) {
+            stage.world.setBlockAndUpdate(place, Blocks.OAK_TRAPDOOR.defaultBlockState()
+                    .setValue(TrapDoorBlock.HALF, Half.TOP).setValue(TrapDoorBlock.OPEN, open));
+        }
+
+        private void follow() {
+            if (!isOpen && !dog.getNavigation().isDone()) {
+                isOpen = true;
+                swing(true);
+            }
+            if (isOpen) {
+                closest = Math.min(closest, dog.position().distanceTo(Vec3.atBottomCenterOf(place.above())));
+            }
+        }
+
+        private void end() {
+            stage.note("the trapdoor opened: " + isOpen + ", and the dog came as close as " + closest + " blocks");
+            stage.check(isOpen && closest > ROOM && isUnhurt(dog), "a quirk stops before a trapdoor that opens on its way");
+            dog.discard();
+            PerkStage.stand(owner.player, QuirkChecks.REACH, QuirkChecks.REACH);
+        }
     }
 
     /** The chicken is near enough for a pounce at once, and the dog would land on a block of the floor that is none. */

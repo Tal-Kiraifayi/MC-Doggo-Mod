@@ -21,6 +21,8 @@ public final class DogQuirks {
     private static final int NEXT_DOG_TICKS = 400;
     /** With the interval of {@link LookRound}, one look at each dog in 20 ticks. */
     private static final int ROUND_TICKS = 2;
+    /** Between two looks at the next steps of a dog that walks. */
+    private static final int STEP_TICKS = 2;
 
     private final LookRound<Performer> round = new LookRound<>();
     /** By {@link QuirkDog#animal}, and not by ID: a dog that the game refuses must not push out the one it has. */
@@ -68,7 +70,12 @@ public final class DogQuirks {
         var owner = dog.isGone() || !dog.isAwake() || !dog.isFree() ? Optional.<QuirkDog.Owner>empty() : ownerNear(dog);
         if (owner.isEmpty()) {
             endEarly(performer);
-        } else if (!acts.get(performer).goOn(dog, owner.get())) {
+            return;
+        }
+        if (now % STEP_TICKS == 0) {
+            SafeGround.stopBeforeNewDanger(dog);
+        }
+        if (!acts.get(performer).goOn(dog, owner.get())) {
             acts.remove(performer);
             dog.end();
         }
@@ -113,6 +120,9 @@ public final class DogQuirks {
         var owner = dog.owner();
         boolean isNear = owner.filter(there -> isNear(dog, there)).isPresent();
         performer.memory().notice(owner, isNear, now);
+        if (performer.quirk().countsSnow()) {
+            performer.memory().noticeSnow(dog.isInSnow(), now);
+        }
         if (!isNear || acts.containsKey(performer)) {
             return;
         }

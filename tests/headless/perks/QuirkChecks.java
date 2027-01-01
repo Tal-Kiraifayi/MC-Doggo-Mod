@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * dog that misses its owner does so in a corner, while the others have their turns one after the other.
  */
 final class QuirkChecks {
-    private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
+    static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
     static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
     static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
@@ -51,6 +51,7 @@ final class QuirkChecks {
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
     private final QuirkDangerChecks besideDangers;
+    private final QuirkFlightChecks inTheAir;
     private QuirkWitness owner;
     private Wolf dog;
     private QuirkWitness missedOwner;
@@ -71,6 +72,7 @@ final class QuirkChecks {
         this.stage = stage;
         this.platformPart = platformPart;
         besideDangers = new QuirkDangerChecks(stage, platformPart);
+        inTheAir = new QuirkFlightChecks(stage);
     }
 
     void addTo(WaitingSteps steps) {
@@ -179,6 +181,7 @@ final class QuirkChecks {
         path.note(dog.position(), owner.player.position());
         owner.listen();
         besideDangers.follow();
+        inTheAir.follow();
         return true;
     }
 
@@ -224,6 +227,7 @@ final class QuirkChecks {
         setClock(SUNSET);
         besideDangers.chickenBehindLava();
         besideDangers.plateBesideTheWay();
+        besideDangers.trapdoorOnTheWay();
     }
 
     private void satDown() {
@@ -235,6 +239,7 @@ final class QuirkChecks {
     private boolean satUntilItGotUp() {
         ticks++;
         wasToldToSit |= dog.isOrderedToSit();
+        besideDangers.follow();
         return !dog.isInSittingPose();
     }
 
@@ -246,6 +251,7 @@ final class QuirkChecks {
         stage.check(!wasToldToSit && !savedAsSitting, "a dog that sits for a quirk is not told to sit, nor saved so");
         besideDangers.hunted();
         besideDangers.passedThePlate();
+        besideDangers.stoppedBeforeTheTrapdoor();
         dog.discard();
         setClock(MORNING);
         layFloor(Blocks.SNOW_BLOCK);
@@ -269,6 +275,7 @@ final class QuirkChecks {
         dog.discard();
         layFloor(Blocks.STONE);
         meet("quirk_marathoner", MARATHONER, 0, 0);
+        inTheAir.takeOff();
     }
 
     /** In a circle around the middle, where the dog is. */
@@ -276,6 +283,7 @@ final class QuirkChecks {
         double angle = ++ticks * RUN / TRACK;
         owner.player.setSprinting(true);
         PerkStage.stand(owner.player, TRACK * Math.cos(angle), TRACK * Math.sin(angle));
+        inTheAir.fly(ticks * RUN);
         return ticks >= ONE_STEP;
     }
 
@@ -283,6 +291,7 @@ final class QuirkChecks {
         owner.player.setSprinting(false);
         PerkStage.stand(owner.player, 0, 0);
         PerkStage.put(dog, 2, 0);
+        inTheAir.land();
         owner.forget();
         path = new Path();
     }
@@ -291,6 +300,7 @@ final class QuirkChecks {
         stage.note("the laps, " + path);
         stage.check(owner.times("pant") == 3 && path.turned() > 600 && path.closest > CLOSEST && path.highest > 0.2,
                 "Agility Marathoner runs two laps around its owner after 200 blocks, and hops");
+        inTheAir.end();
         dog.discard();
         for (BlockPos pool : BlockPos.betweenClosed(stage.block(-6, -1, -1), stage.block(-4, -1, 1))) {
             stage.world.setBlock(pool.below(), Blocks.STONE.defaultBlockState(), WITHOUT_UPDATES);

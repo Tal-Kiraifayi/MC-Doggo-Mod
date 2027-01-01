@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -110,8 +111,13 @@ final class NeoForgeQuirkDog implements QuirkDog {
     }
 
     private static Owner asOwner(LivingEntity owner) {
-        return new Owner(owner.getUUID(), NeoForgePlaces.placeOf(owner), !owner.isSleeping() && !owner.isPassenger(),
+        return new Owner(owner.getUUID(), NeoForgePlaces.placeOf(owner), isOnFoot(owner),
                 owner.isSprinting(), owner.isInWater());
+    }
+
+    private static boolean isOnFoot(LivingEntity owner) {
+        return !owner.isSleeping() && !owner.isPassenger() && !owner.isFallFlying()
+                && !(owner instanceof Player player && player.getAbilities().flying);
     }
 
     @Override
@@ -144,6 +150,11 @@ final class NeoForgeQuirkDog implements QuirkDog {
     }
 
     @Override
+    public boolean wasJustHit() {
+        return wolf.wasHurtRecently();
+    }
+
+    @Override
     public boolean isWalking() {
         return !wolf.getNavigation().isDone();
     }
@@ -172,6 +183,13 @@ final class NeoForgeQuirkDog implements QuirkDog {
     @Override
     public Optional<Way> wayTo(Place place) {
         return Optional.ofNullable(wolf.getNavigation().createPath(place.x(), place.y(), place.z(), 0)).map(NeoForgeWay::new);
+    }
+
+    /** From the game and not from the kept one: the game may have replaced it by one with the same blocks. */
+    @Override
+    public Optional<Way> currentWay() {
+        return way == null || !isWalking() ? Optional.empty()
+                : Optional.of(new NeoForgeWay(wolf.getNavigation().getPath()));
     }
 
     @Override

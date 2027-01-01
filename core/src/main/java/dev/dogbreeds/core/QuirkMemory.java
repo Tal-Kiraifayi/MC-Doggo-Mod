@@ -11,6 +11,7 @@ final class QuirkMemory {
     /** In blocks per tick. Whoever is faster flies or was teleported. */
     private static final double FASTEST_RUN = 0.6;
     private static final double STANDS_STILL = 0.1;
+    /** Nobody knows what happened in a longer one. */
     private static final int LONGEST_GAP_TICKS = 100;
     private static final long DAY_TICKS = 24_000;
 
@@ -40,7 +41,11 @@ final class QuirkMemory {
             }
             ownerLastNear = now;
         }
-        owner.ifPresentOrElse(there -> noticeSteps(there, isNear, now), () -> ownerStood = null);
+        if (owner.isEmpty() || now - lastNotice > LONGEST_GAP_TICKS) {
+            ownerStood = null;
+            blocksRun = 0;
+        }
+        owner.ifPresent(there -> noticeSteps(there, isNear, now));
         lastNotice = now;
     }
 
@@ -88,21 +93,21 @@ final class QuirkMemory {
         return now - ownerStoodSince;
     }
 
-    /** Since the owner's last rest. */
+    /** Since the owner's last rest, or since the dog lost sight of them. */
     double blocksRunTogether() {
         return blocksRun;
     }
 
-    /** How long the dog has been in snow now. */
-    long inSnowFor(boolean isInSnow, long now) {
-        if (!isInSnow) {
-            lastInSnow = NEVER;
-            return 0;
-        }
+    /** Call this at each look at a dog whose quirk counts snow. */
+    void noticeSnow(boolean isInSnow, long now) {
         if (now - lastInSnow > LONGEST_GAP_TICKS) {
             inSnowSince = now;
         }
-        lastInSnow = now;
-        return now - inSnowSince;
+        lastInSnow = isInSnow ? now : NEVER;
+    }
+
+    /** How long the dog has been in snow now. */
+    long inSnowFor(long now) {
+        return lastInSnow == NEVER ? 0 : now - inSnowSince;
     }
 }
