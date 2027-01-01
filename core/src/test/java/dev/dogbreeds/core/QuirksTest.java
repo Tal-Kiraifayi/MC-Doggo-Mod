@@ -1,22 +1,28 @@
 package dev.dogbreeds.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** Rows of the table in docs/design/quirks.md, section 2. */
+/** The six rows of the table in docs/design/quirks.md, section 2. */
 public final class QuirksTest {
+    private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
     private static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
     private static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
+    private static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
+    private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
 
     private static final double RUN = 0.28;
     /** A dog gets its look once in this time. */
     private static final int A_LOOK = 20;
     private static final int LONG_ENOUGH = 600;
+    private static final int AFTER_A_LONG_RUN = 900;
 
     private final DogQuirks quirks = new DogQuirks();
     private final FakeQuirkDog dog = new FakeQuirkDog();
@@ -40,6 +46,50 @@ public final class QuirksTest {
             runner.ownerPlace = new Bite.Place(from.x(), from.y(), from.z() + blocksPerTick);
             runner.place = new Bite.Place(from.x() + 2, from.y(), from.z() + blocksPerTick);
         });
+    }
+
+    private void ownerSprints(int ticks) {
+        dog.ownerSprints = true;
+        ownerMoves(ticks, RUN);
+        dog.ownerSprints = false;
+    }
+
+    // "You ran 200 blocks with the dog, then stand still for 5 seconds." "Two quick laps around you, 3 blocks out, a small
+    // hop, happy panting."
+    @Test
+    void afterALongRunTheDogRunsTwoLapsAndHops() {
+        quirks.add(MARATHONER, dog);
+        ownerSprints(AFTER_A_LONG_RUN);
+        pass(90);
+        assertEquals(List.of(), dog.seen);
+        dog.turnedAroundOwner = 0;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "PANT", "PANT", "leap", "PANT", "end"), dog.seen);
+        assertEquals(720, Math.toDegrees(dog.turnedAroundOwner), 60);
+        assertTrue(dog.closestToOwner > 1.6, "closest: " + dog.closestToOwner);
+    }
+
+    @Test
+    void aShortRunAWalkAndAFlightEarnNoLaps() {
+        quirks.add(MARATHONER, dog);
+        ownerSprints(600);
+        pass(LONG_ENOUGH);
+        ownerMoves(AFTER_A_LONG_RUN, RUN);
+        pass(LONG_ENOUGH);
+        dog.ownerSprints = true;
+        ownerMoves(AFTER_A_LONG_RUN, 1.5);
+        pass(LONG_ENOUGH);
+        assertEquals(List.of(), dog.seen);
+    }
+
+    @Test
+    void aRestEndsTheRun() {
+        quirks.add(MARATHONER, dog);
+        ownerSprints(500);
+        pass(200);
+        ownerSprints(500);
+        pass(LONG_ENOUGH);
+        assertEquals(List.of(), dog.seen);
     }
 
     // "Sunset, you are standing still." "It walks up, sits straight, looks at you, one bark, and gets up after 5 seconds."
@@ -145,6 +195,93 @@ public final class QuirksTest {
         assertEquals(List.of("begin", "shake"), dog.seen.subList(0, 2));
         assertEquals(8, times("snowflakes"), 1);
         assertEquals("end", dog.seen.getLast());
+    }
+
+    // "You were away for 5 minutes or more and come back." "Whining, one circle around you, three hearts, then it sits one
+    // block away."
+    @Test
+    void theClingerWelcomesItsOwnerAfterFiveMinutes() {
+        quirks.add(CLINGER, dog);
+        pass(A_LOOK);
+        dog.ownerIsThere = false;
+        pass(6_000);
+        dog.ownerIsThere = true;
+        dog.turnedAroundOwner = 0;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "WHINE", "WHINE", "hearts", "sit", "stand up", "end"), dog.seen);
+        assertEquals(360, Math.toDegrees(dog.turnedAroundOwner), 40);
+        assertTrue(dog.closestToOwner > 1.5, "closest: " + dog.closestToOwner);
+        pass(12_000);
+        assertEquals(1, times("hearts"));
+    }
+
+    @Test
+    void theClingerDoesNotMissAnOwnerWhoWasAwayForLess() {
+        quirks.add(CLINGER, dog);
+        pass(A_LOOK);
+        dog.ownerPlace = new Bite.Place(30, 64, 0);
+        pass(5_900);
+        dog.ownerPlace = FakeQuirkDog.OWNER_STANDS;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of(), dog.seen);
+    }
+
+    // The usual case: nobody is near, so the dog is unloaded.
+    @Test
+    void theClingerRemembersWhileItIsUnloaded() {
+        quirks.add(CLINGER, dog);
+        pass(A_LOOK);
+        dog.isGone = true;
+        pass(6_000);
+        var again = new FakeQuirkDog();
+        again.id = dog.id;
+        quirks.add(CLINGER, again);
+        pass(2 * A_LOOK);
+        assertEquals(List.of(), dog.seen);
+        assertEquals("begin", again.seen.getFirst());
+    }
+
+    // "It leaves the water and you are within 16 blocks." "It holds its shake, trots up to you, and shakes there."
+    @Test
+    void aWetDogWalksToItsOwnerAndStopsThere() {
+        leaveTheWater();
+        assertEquals(List.of("begin"), dog.seen);
+        assertTrue(dog.isWalking());
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "SPLASH", "end"), dog.seen);
+        assertFalse(dog.isWalking());
+        assertEquals(QuirkSteps.ONE_BLOCK_AWAY, dog.closestToOwner, 0.3);
+    }
+
+    // "Otherwise the normal shake."
+    @Test
+    void theGameShakesADogThatCannotHoldIt() {
+        List<Consumer<FakeQuirkDog>> reasons = List.of(wet -> wet.stop(), wet -> wet.isInRain = true,
+                wet -> wet.ownerIsInWater = true, wet -> wet.ownerPlace = new Bite.Place(-12, 64, 0));
+        quirks.add(SPLASH_ZONE, dog);
+        for (var reason : reasons) {
+            dog.isInRain = false;
+            dog.ownerIsInWater = false;
+            dog.ownerPlace = FakeQuirkDog.OWNER_STANDS;
+            dog.place = new Bite.Place(5, 64, 0);
+            swim();
+            reason.accept(dog);
+            pass(LONG_ENOUGH);
+            assertEquals(List.of(), dog.seen);
+        }
+    }
+
+    private void leaveTheWater() {
+        quirks.add(SPLASH_ZONE, dog);
+        swim();
+        pass(1);
+    }
+
+    private void swim() {
+        dog.isInWater = true;
+        pass(2 * A_LOOK);
+        dog.isInWater = false;
+        dog.walkTo(new Bite.Place(4, 64, 0), 1);
     }
 
     private long times(String deed) {

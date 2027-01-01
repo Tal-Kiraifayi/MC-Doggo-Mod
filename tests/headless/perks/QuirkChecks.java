@@ -6,29 +6,39 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The quirks on a real server (docs/design/quirks.md). The dogs move by themselves here. Nobody waits for a
- * sunset: the checks set the clock, and the server sprints, so that each tick takes only the time it needs.
+ * The six quirks on a real server (docs/design/quirks.md). The dogs move by themselves here. Nobody waits for a sunset or
+ * for five minutes: the checks set the clock, and the server sprints, so that each tick takes only the time it needs.
  */
 final class QuirkChecks {
+    private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
     private static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
     private static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
+    private static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
+    private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
 
     private static final int REACH = 7;
     private static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** More than all steps need together. */
-    private static final int SPRINT_TICKS = 10_000;
+    private static final int SPRINT_TICKS = 40_000;
+    /** Less than the patience of one step. */
+    private static final int ONE_STEP = 390;
     private static final long MORNING = 1_000;
     private static final long SUNSET = 12_000;
 
     private static final int SNOW_TICKS = 200;
     private static final int SOME_TICKS = 20;
     private static final int FIVE_LOOKS = 100;
+    private static final int STEPS_OF_THE_RUN = 3;
+    private static final double RUN = 0.28;
+    private static final double TRACK = 5;
+    private static final int STEPS_AWAY = 16;
     /** From middle to middle. The bodies touch below 0.6, or 0.85 from corner to corner. */
     private static final double CLOSEST = 1.1;
     private static final double BESIDE = 2.6;
@@ -44,6 +54,7 @@ final class QuirkChecks {
     private int ticks;
     private boolean wasToldToSit;
     private boolean savedAsSitting;
+    private double shookAt;
 
     QuirkChecks(PerkStage stage, BringItScreenChecks platformPart) {
         this.stage = stage;
@@ -59,6 +70,19 @@ final class QuirkChecks {
         then(steps, this::satUntilItGotUp, this::gotUp);
         then(steps, () -> ++ticks > 0 && owner.has(QuirkWitness.SNOWFLAKES), this::shookOffSnow);
         then(steps, PerkStage.after(SOME_TICKS), this::shakeEnded);
+        for (int step = 0; step < STEPS_OF_THE_RUN; step++) {
+            then(steps, this::runsFor, () -> ticks = 0);
+        }
+        then(steps, () -> true, this::ownerRests);
+        then(steps, () -> followed() && owner.times("pant") == 3, this::ranLaps);
+        then(steps, this::swims, this::ownerCalls);
+        then(steps, this::shakesOnLand, this::splashed);
+        for (int step = 0; step < STEPS_AWAY; step++) {
+            then(steps, PerkStage.after(ONE_STEP), () -> {});
+        }
+        then(steps, () -> true, this::ownerComesBack);
+        then(steps, () -> followed() && dog.isInSittingPose(), this::welcomed);
+        then(steps, () -> !dog.isInSittingPose(), this::close);
     }
 
     /** A failed step ends the run, so it has to clean up as the last one does. */
@@ -196,23 +220,116 @@ final class QuirkChecks {
     private void shakeEnded() {
         stage.check(owner.has(QuirkWitness.STOP_SHAKING) && dog.isOrderedToSit() && dog.isInSittingPose(),
                 "an order to sit ends a quirk at once, and the dog sits");
-        close();
+        stage.clear();
+        layFloor(Blocks.STONE);
+        meet("quirk_marathoner", MARATHONER, 0, 0);
+    }
+
+    /** In a circle around the middle, where the dog is. */
+    private boolean runsFor() {
+        double angle = ++ticks * RUN / TRACK;
+        owner.player.setSprinting(true);
+        PerkStage.stand(owner.player, TRACK * Math.cos(angle), TRACK * Math.sin(angle));
+        return ticks >= ONE_STEP;
+    }
+
+    private void ownerRests() {
+        owner.player.setSprinting(false);
+        PerkStage.stand(owner.player, 0, 0);
+        PerkStage.put(dog, 2, 0);
+        owner.forget();
+        path = new Path();
+    }
+
+    private void ranLaps() {
+        stage.note("the laps, " + path);
+        stage.check(owner.times("pant") == 3 && path.turned() > 600 && path.closest > CLOSEST && path.highest > 0.2,
+                "Agility Marathoner runs two laps around its owner after 200 blocks, and hops");
+        stage.clear();
+        for (BlockPos pool : BlockPos.betweenClosed(stage.block(-6, -1, -1), stage.block(-4, -1, 1))) {
+            stage.world.setBlock(pool.below(), Blocks.STONE.defaultBlockState(), WITHOUT_UPDATES);
+            stage.world.setBlock(pool, Blocks.WATER.defaultBlockState(), WITHOUT_UPDATES);
+        }
+        meet("quirk_splash", SPLASH_ZONE, -5, 0);
+        PerkStage.stand(owner.player, -1, 0);
+    }
+
+    /** Long enough for the dog's turn. A dog that gets out is put back. */
+    private boolean swims() {
+        if (!dog.isInWater()) {
+            dog.setPos(Vec3.atBottomCenterOf(stage.block(-5, -1, 0)));
+        }
+        return ++ticks >= 2 * SOME_TICKS;
+    }
+
+    /** Further away than a dog lets its owner go, and not so far that it teleports. */
+    private void ownerCalls() {
+        PerkStage.stand(owner.player, 6, 0);
+        owner.forget();
+    }
+
+    /** In shallow water, the game starts and stops a shake all the time. */
+    private boolean shakesOnLand() {
+        if (dog.isInWater()) {
+            owner.forget();
+        }
+        shookAt = dog.position().distanceTo(owner.player.position());
+        return owner.has(QuirkWitness.SHAKE);
+    }
+
+    private void splashed() {
+        stage.note("the wet dog shakes " + shookAt + " blocks from its owner, heard: " + owner.all());
+        stage.check(owner.has(QuirkWitness.SHAKE) && owner.has("splash") && shookAt > CLOSEST && shookAt < BESIDE,
+                "Splash Zone holds its shake until the dog stands beside its owner");
+        stage.clear();
+        layFloor(Blocks.STONE);
+        for (BlockPos ground : BlockPos.betweenClosed(stage.block(-6, -2, -1), stage.block(-4, -2, 1))) {
+            stage.world.setBlock(ground, Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
+        }
+        meet("quirk_clinger", CLINGER, 3, 0);
+        owner.player.setGameMode(GameType.SPECTATOR);
+    }
+
+    private void ownerComesBack() {
+        owner.player.setGameMode(GameType.SURVIVAL);
+        PerkStage.stand(owner.player, 0, 0);
+        PerkStage.put(dog, 5, 0);
+        owner.forget();
+        path = new Path();
+    }
+
+    private void welcomed() {
+        double gap = dog.position().distanceTo(owner.player.position());
+        stage.note("the welcome, " + path);
+        stage.check(owner.times("whine") == 2 && owner.times(QuirkWitness.THREE_HEARTS) == 1 && path.turned() > 280
+                        && path.closest > CLOSEST && gap < BESIDE && dog.isInSittingPose(),
+                "Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them");
     }
 
     /** Where a dog went, as seen from its owner. */
     private static final class Path {
         private double closest = Double.MAX_VALUE;
         private double highest;
+        private double radians;
+        private double angle = Double.NaN;
 
         private void note(Vec3 dog, Vec3 owner) {
             var fromOwner = dog.subtract(owner);
+            double now = Math.atan2(fromOwner.z, fromOwner.x);
+            radians += Double.isNaN(angle) ? 0 : Math.IEEEremainder(now - angle, 2 * Math.PI);
+            angle = now;
             closest = Math.min(closest, fromOwner.length());
             highest = Math.max(highest, fromOwner.y);
         }
 
+        /** In degrees. */
+        private double turned() {
+            return Math.abs(Math.toDegrees(radians));
+        }
+
         @Override
         public String toString() {
-            return "closest " + closest + ", highest " + highest;
+            return "closest " + closest + ", highest " + highest + ", turned " + turned();
         }
     }
 }

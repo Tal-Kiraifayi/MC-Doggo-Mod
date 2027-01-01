@@ -82,4 +82,45 @@ final class QuirkSteps {
             }
         };
     }
+
+    static QuirkStep runAround(double radius, double speed) {
+        return new Lap(radius, speed);
+    }
+
+    /** One time around the owner, from corner to corner of an octagon. A corner that it can't reach is left out. */
+    private static final class Lap implements QuirkStep {
+        private static final int CORNERS = 8;
+        private static final int TICKS_PER_CORNER = 30;
+        private static final double NEAR_CORNER = 1;
+
+        private final double radius;
+        private final double speed;
+        private double angle;
+        private int cornersReached = -1;
+        private int cornerAge;
+        private Bite.Place corner;
+
+        private Lap(double radius, double speed) {
+            this.radius = radius;
+            this.speed = speed;
+        }
+
+        @Override
+        public Progress tick(QuirkDog dog, QuirkDog.Owner owner, int age) {
+            if (age == 0) {
+                angle = Math.atan2(dog.place().z() - owner.place().z(), dog.place().x() - owner.place().x());
+            } else if (across(dog.place(), corner) > NEAR_CORNER && dog.isWalking() && ++cornerAge < TICKS_PER_CORNER) {
+                return GOES_ON;
+            }
+            if (++cornersReached > CORNERS) {
+                return DONE;
+            }
+            double towards = angle + 2 * Math.PI * cornersReached / CORNERS;
+            corner = new Bite.Place(owner.place().x() + radius * Math.cos(towards), owner.place().y(),
+                    owner.place().z() + radius * Math.sin(towards));
+            cornerAge = 0;
+            dog.walkTo(corner, speed);
+            return GOES_ON;
+        }
+    }
 }

@@ -2,14 +2,16 @@ package dev.dogbreeds.core;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * The quirks of all loaded dogs of one running server: docs/design/quirks.md. A dog gets a look about once a second. Only a
- * dog that is in the middle of its quirk costs something in every tick.
+ * dog that is in the middle of its quirk, or swims and may start one at the shore, costs something in every tick.
  * <p>
  * Not thread-safe. Each platform calls it from its server thread only.
  */
@@ -22,9 +24,10 @@ public final class DogQuirks {
 
     private final LookRound<Performer> round = new LookRound<>();
     private final Map<UUID, Performer> loaded = new HashMap<>();
-    /** Kept when a dog is unloaded, so that its wait goes on. */
+    /** Kept when a dog is unloaded: its owner goes away and comes back. */
     private final Map<UUID, QuirkMemory> memories = new HashMap<>();
     private final Map<UUID, Long> lastStartByOwner = new HashMap<>();
+    private final Set<Performer> swimmers = new LinkedHashSet<>();
     private final Map<Performer, QuirkAct> acts = new LinkedHashMap<>();
     private long now;
 
@@ -35,7 +38,7 @@ public final class DogQuirks {
      */
     public void add(String savedProfile, QuirkDog dog) {
         KnownProfile.read(savedProfile).map(DogTraits::idsOf).map(Quirks.ALL::of).orElse(List.of()).forEach(quirk -> {
-            var performer = new Performer(dog, quirk, memories.computeIfAbsent(dog.id(), unused -> new QuirkMemory()));
+            var performer = new Performer(dog, quirk, memories.computeIfAbsent(dog.id(), unused -> new QuirkMemory(now)));
             var former = loaded.put(dog.id(), performer);
             if (former != null) {
                 leave(former);
@@ -48,6 +51,7 @@ public final class DogQuirks {
     public void tick() {
         now++;
         List.copyOf(acts.keySet()).forEach(this::goOn);
+        List.copyOf(swimmers).forEach(this::lookForTheShore);
         if (now % ROUND_TICKS == 0) {
             round.next().forEach(this::look);
         }
@@ -85,6 +89,16 @@ public final class DogQuirks {
         return owner.place().distanceTo(dog.place()) <= OWNER_RANGE;
     }
 
+    private void lookForTheShore(Performer performer) {
+        var dog = performer.dog();
+        if (dog.isGone() || !dog.isAwake()) {
+            swimmers.remove(performer);
+        } else if (!dog.isInWater() && dog.isOnGround()) {
+            swimmers.remove(performer);
+            ownerNear(dog).ifPresent(owner -> startIfDue(performer, owner));
+        }
+    }
+
     private void look(Performer performer) {
         var dog = performer.dog();
         if (dog.isGone()) {
@@ -97,14 +111,20 @@ public final class DogQuirks {
         }
         var owner = dog.owner();
         boolean isNear = owner.filter(there -> isNear(dog, there)).isPresent();
-        performer.memory().notice(owner, now);
-        if (isNear && !acts.containsKey(performer)) {
+        performer.memory().notice(owner, isNear, now);
+        if (!isNear || acts.containsKey(performer)) {
+            return;
+        }
+        if (!performer.quirk().startsAtTheShore()) {
             startIfDue(performer, owner.get());
+        } else if (dog.isInWater() && performer.hasWaited(now)) {
+            swimmers.add(performer);
         }
     }
 
     private void leave(Performer performer) {
         endEarly(performer);
+        swimmers.remove(performer);
         round.remove(performer);
     }
 

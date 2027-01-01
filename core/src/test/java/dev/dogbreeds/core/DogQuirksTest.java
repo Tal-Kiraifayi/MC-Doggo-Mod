@@ -33,7 +33,8 @@ public final class DogQuirksTest {
     // The column "How often" of the table, in ticks. The commander counts days instead.
     @Test
     void everyQuirkHasItsWait() {
-        Map.of("commander_at_arms", 0, "small_prey_hunter", 6_000, "snow_floofer", 6_000).forEach((quirk, ticks) ->
+        Map.of("agility_marathoner", 12_000, "commander_at_arms", 0, "small_prey_hunter", 6_000, "snow_floofer", 6_000,
+                "stage_5_clinger", 12_000, "water_dog", 3_600).forEach((quirk, ticks) ->
                 assertEquals(List.of((long) ticks), Quirks.ALL.of(List.of(quirk)).stream().map(Quirk::waitTicks).toList(),
                         quirk));
     }

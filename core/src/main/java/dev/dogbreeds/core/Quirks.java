@@ -6,6 +6,7 @@ import static dev.dogbreeds.core.QuirkStep.Progress.GOES_ON;
 import static dev.dogbreeds.core.QuirkSteps.ONE_BLOCK_AWAY;
 import static dev.dogbreeds.core.QuirkSteps.once;
 import static dev.dogbreeds.core.QuirkSteps.play;
+import static dev.dogbreeds.core.QuirkSteps.runAround;
 import static dev.dogbreeds.core.QuirkSteps.shakeOffSnow;
 import static dev.dogbreeds.core.QuirkSteps.walkToOwner;
 import static dev.dogbreeds.core.QuirkSteps.watchOwner;
@@ -16,12 +17,18 @@ import dev.dogbreeds.core.QuirkDog.Prey;
 import java.util.Map;
 import java.util.Optional;
 
-/** The quirks that are built: docs/design/quirks.md. Each says when it is due and what the dog does then. */
+/** The six quirks: docs/design/quirks.md. Each says when it is due and what the dog does then. */
 final class Quirks {
     static final PerkHandlers<Quirk> ALL = new PerkHandlers<>(Map.of(
-            "commander_at_arms", new Quirk(0, Quirks::commanderAtArms),
-            "small_prey_hunter", new Quirk(6_000, Quirks::smallPreyHunter),
-            "snow_floofer", new Quirk(6_000, Quirks::snowFloofer)));
+            "agility_marathoner", new Quirk(12_000, false, Quirks::agilityMarathoner),
+            "commander_at_arms", new Quirk(0, false, Quirks::commanderAtArms),
+            "small_prey_hunter", new Quirk(6_000, false, Quirks::smallPreyHunter),
+            "snow_floofer", new Quirk(6_000, false, Quirks::snowFloofer),
+            "stage_5_clinger", new Quirk(12_000, false, Quirks::stage5Clinger),
+            "water_dog", new Quirk(3_600, true, Quirks::splashZone)));
+
+    private static final double RUN_BLOCKS = 200;
+    private static final double HOP = 0.35;
 
     private static final long SUNSET_STARTS = 12_000;
     private static final long SUNSET_ENDS = 13_000;
@@ -35,8 +42,18 @@ final class Quirks {
     private static final int LONGEST_CREEP_TICKS = 100;
 
     private static final int SNOW_TICKS = 200;
+    private static final int WELCOME_TICKS = 1_200;
 
     private Quirks() {}
+
+    private static Optional<QuirkAct> agilityMarathoner(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
+        if (memory.blocksRunTogether() < RUN_BLOCKS || !stands(owner, memory, now)) {
+            return Optional.empty();
+        }
+        return Optional.of(new QuirkAct(walkToOwner(4, 1.2), play(Noise.PANT), runAround(3, 1.4), play(Noise.PANT),
+                runAround(3, 1.4), once(QuirkDog::stop), once(happy -> happy.leap(0, HOP, 0)), watchOwner(15),
+                play(Noise.PANT)));
+    }
 
     private static boolean stands(Owner owner, QuirkMemory memory, long now) {
         return owner.isOnFoot() && memory.ownerStoodFor(now) >= QuirkMemory.REST_TICKS;
@@ -120,5 +137,26 @@ final class Quirks {
     private static Optional<QuirkAct> snowFloofer(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
         return memory.inSnowFor(dog.isInSnow(), now) >= SNOW_TICKS
                 ? Optional.of(new QuirkAct(shakeOffSnow())) : Optional.empty();
+    }
+
+    private static Optional<QuirkAct> stage5Clinger(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
+        if (memory.sinceReturn(now) >= WELCOME_TICKS) {
+            return Optional.empty();
+        }
+        return Optional.of(new QuirkAct(play(Noise.WHINE), walkToOwner(4, 1.2), play(Noise.WHINE), runAround(2.5, 1.1),
+                once(QuirkDog::showThreeHearts), walkToOwner(ONE_BLOCK_AWAY, 1), once(QuirkDog::sit),
+                watchOwner(SIT_TICKS), once(QuirkDog::standUp)));
+    }
+
+    /**
+     * The game's dog holds its shake while it walks, and shakes as soon as it stops. So it has to walk already, and nothing
+     * here starts the shake.
+     */
+    private static Optional<QuirkAct> splashZone(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
+        if (!dog.isWalking() || dog.isInRain() || owner.isInWater()) {
+            return Optional.empty();
+        }
+        return Optional.of(new QuirkAct(walkToOwner(ONE_BLOCK_AWAY, 1), play(Noise.SPLASH),
+                watchOwner(QuirkSteps.SHAKE_TICKS)));
     }
 }

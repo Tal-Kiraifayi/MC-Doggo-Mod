@@ -7,6 +7,9 @@ import java.util.OptionalLong;
 final class QuirkMemory {
     static final long NEVER = Long.MIN_VALUE / 2;
     static final int REST_TICKS = 100;
+    static final int AWAY_TICKS = 6_000;
+    /** In blocks per tick. Whoever is faster flies or was teleported. */
+    private static final double FASTEST_RUN = 0.6;
     private static final double STANDS_STILL = 0.1;
     private static final int LONGEST_GAP_TICKS = 100;
     private static final long DAY_TICKS = 24_000;
@@ -14,20 +17,47 @@ final class QuirkMemory {
     private long lastStart = NEVER;
     private OptionalLong lastDay = OptionalLong.empty();
 
+    private long ownerLastNear;
+    private long ownerReturned = NEVER;
+
     private Bite.Place ownerStood;
     private long ownerStoodSince;
+    private long lastNotice;
+    private double blocksRun;
 
     private long inSnowSince;
     private long lastInSnow = NEVER;
 
-    /** Call this at each look, with the owner in this world if there is one. */
-    void notice(Optional<QuirkDog.Owner> owner, long now) {
-        owner.ifPresentOrElse(there -> noticeSteps(there, now), () -> ownerStood = null);
+    QuirkMemory(long now) {
+        ownerLastNear = now;
     }
 
-    private void noticeSteps(QuirkDog.Owner owner, long now) {
-        if (ownerStood == null || owner.place().distanceTo(ownerStood) > STANDS_STILL) {
+    /** Call this at each look, with the owner in this world if there is one. */
+    void notice(Optional<QuirkDog.Owner> owner, boolean isNear, long now) {
+        if (isNear) {
+            if (now - ownerLastNear >= AWAY_TICKS) {
+                ownerReturned = now;
+            }
+            ownerLastNear = now;
+        }
+        owner.ifPresentOrElse(there -> noticeSteps(there, isNear, now), () -> ownerStood = null);
+        lastNotice = now;
+    }
+
+    private void noticeSteps(QuirkDog.Owner owner, boolean isNear, long now) {
+        if (ownerStood == null) {
             ownerStoodSince = now;
+        } else {
+            double moved = owner.place().distanceTo(ownerStood);
+            if (moved > STANDS_STILL) {
+                if (ownerStoodFor(now) >= REST_TICKS) {
+                    blocksRun = 0;
+                }
+                if (isNear && owner.isSprinting() && owner.isOnFoot() && moved <= FASTEST_RUN * (now - lastNotice)) {
+                    blocksRun += moved;
+                }
+                ownerStoodSince = now;
+            }
         }
         ownerStood = owner.place();
     }
@@ -35,6 +65,7 @@ final class QuirkMemory {
     void start(OptionalLong sunClock, long now) {
         lastStart = now;
         lastDay = dayOf(sunClock);
+        blocksRun = 0;
     }
 
     long sinceLastStart(long now) {
@@ -49,8 +80,17 @@ final class QuirkMemory {
         return sunClock.isPresent() ? OptionalLong.of(Math.floorDiv(sunClock.getAsLong(), DAY_TICKS)) : sunClock;
     }
 
+    long sinceReturn(long now) {
+        return now - ownerReturned;
+    }
+
     long ownerStoodFor(long now) {
         return now - ownerStoodSince;
+    }
+
+    /** Since the owner's last rest. */
+    double blocksRunTogether() {
+        return blocksRun;
     }
 
     /** How long the dog has been in snow now. */

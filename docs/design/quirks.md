@@ -1,6 +1,6 @@
 # The six quirks
 
-- **Status:** Written in two slices, and this is the first: what all quirks share, with Commander at Arms, Small Prey Hunter and Snow Floofer. Agility Marathoner, Stage 5 Clinger and Splash Zone follow. It is a hypothesis until the core tests and the server checks have run on GitHub. Nobody has played it yet.
+- **Status:** Written, in two slices: first what all quirks share, with Commander at Arms, Small Prey Hunter and Snow Floofer, then Agility Marathoner, Stage 5 Clinger and Splash Zone. It is a hypothesis until the core tests and the server checks have run on GitHub. Nobody has played it yet.
 - **Rules:** approved by the owner on 2026-12-31, all six. Names come from the [breed planner](Minecraft%20Dog%20Breed%20Planner%20-%20Companion%20Perks.xlsx), but for one: the quirk “Water Dog” is now “Splash Zone”. The perk “Water Dog” keeps its name, and the quirk keeps the ID `water_dog`. A save holds breeds and no names, so saved dogs keep working.
 - **Platform facts** are read from the code of Minecraft 26.3, NeoForge 26.3.0.119 and Paper 26.3 build 273. They are not seen in a running game.
 

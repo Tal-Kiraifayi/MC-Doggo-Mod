@@ -132,3 +132,6 @@ NeoForge Commander at Arms sits beside its owner at sunset, a puppy too, barks o
 NeoForge a dog that sits for a quirk is not told to sit, nor saved so
 NeoForge Snow Floofer shakes snowflakes off after 10 seconds on snow
 NeoForge an order to sit ends a quirk at once, and the dog sits
+NeoForge Agility Marathoner runs two laps around its owner after 200 blocks, and hops
+NeoForge Splash Zone holds its shake until the dog stands beside its owner
+NeoForge Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them
