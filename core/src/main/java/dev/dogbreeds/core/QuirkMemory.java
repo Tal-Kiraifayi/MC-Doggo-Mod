@@ -64,7 +64,7 @@ final class QuirkMemory {
             ownerStoodSince = now;
         } else {
             double moved = owner.place().distanceTo(ownerStood);
-            if (moved > STANDS_STILL) {
+            if (moved > STANDS_STILL || !owner.isOnFoot()) {
                 if (ownerStoodFor(now) >= REST_TICKS) {
                     blocksRun = 0;
                 }

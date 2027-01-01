@@ -211,6 +211,20 @@ public final class QuirksTest {
         assertEquals(List.of(), dog.seen);
     }
 
+    // "Stood still for 5 seconds": the time in a boat or a bed doesn't count.
+    @Test
+    void theOwnersRestStartsWhenTheyAreOnFoot() {
+        dog.clock = OptionalLong.of(12_000);
+        dog.ownerIsOnFoot = false;
+        quirks.add(COMMANDER, dog);
+        pass(LONG_ENOUGH);
+        dog.ownerIsOnFoot = true;
+        pass((int) QuirkMemory.REST_TICKS - 40);
+        assertEquals(List.of(), dog.seen);
+        pass(LONG_ENOUGH);
+        assertEquals(1, times("BARK"));
+    }
+
     // "A chicken within 6 blocks." "It freezes, creeps forward, pounces, lands one block short, and sneezes."
     @Test
     void theHunterLandsOneBlockShortAndSneezes() {
