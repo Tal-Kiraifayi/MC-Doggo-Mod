@@ -15,6 +15,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The size of a dog on NeoForge: docs/design/companion-perks.md, section 3. The rule is {@link DogSize}. The size is one
  * transient modifier on the game's scale attribute, which the game sends to every client, modded or not. It is set in
  * {@link #sync} only, from the dog's state, and each dog is looked at again and again, so growing up and a lost perk show.
+ * <p>
+ * The game refreshes a changed attribute, and with it the dog's box, only at the end of the dog's tick, after its check for
+ * a wall. A dog that loads sitting against a block would take a point of damage in its first tick and stand up. So after a
+ * change the box is refreshed at once.
  */
 final class NeoForgeDogSize {
     static final Identifier MODIFIER = Identifier.fromNamespaceAndPath(DoggoMod.MOD_ID, "ankle_biter_size");
@@ -59,6 +63,7 @@ final class NeoForgeDogSize {
         if (factor == 1) {
             if (current != null) {
                 scale.removeModifier(MODIFIER);
+                dog.refreshDimensions();
             }
             return;
         }
@@ -68,5 +73,6 @@ final class NeoForgeDogSize {
             return;
         }
         scale.addOrUpdateTransientModifier(new AttributeModifier(MODIFIER, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        dog.refreshDimensions();
     }
 }

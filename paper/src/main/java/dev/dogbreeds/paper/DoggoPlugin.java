@@ -41,7 +41,8 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
     private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
     private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
-    private final PaperDogSize size = new PaperDogSize(inventory::profile, new NamespacedKey(this, "ankle_biter_size"));
+    private final PaperDogSize size = new PaperDogSize(inventory::profile, new NamespacedKey(this, "ankle_biter_size"),
+            getLogger());
     private final PaperSittingPose pose = new PaperSittingPose(getLogger());
     private final PaperDogQuirks quirks = new PaperDogQuirks(inventory::profile, new NamespacedKey(this, "quirk"), pose);
 
