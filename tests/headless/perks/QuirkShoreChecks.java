@@ -14,24 +14,26 @@ import net.minecraft.world.level.block.Blocks;
  * Splash Zone over a rim with a step down behind it, as in the play test of 2027-01-01: five blocks of water, a rim one block
  * above the ground, and the owner eleven blocks away. docs/design/quirks.md, section 3.
  * <p>
- * The game gives up a walk on the first tick after the step, if the dog comes down short of the middle of a block. That is
- * left to chance, in about two of three cases. So three dogs swim side by side, and all of them have to arrive. Between them
- * swim two without the quirk, which only show what the game does alone.
+ * The game gives up a walk on the first tick after the step, if the dog comes down short of the middle of a block. Where it
+ * comes down is partly left to chance. So three dogs swim side by side, and all of them have to arrive. Between them swim two
+ * without the quirk, which only show what the game does alone.
+ * <p>
+ * The tank leaves out the row at z = -5: the dog of LookPerkChecks waits there for the restart, and would suffocate in a wall.
  */
 final class QuirkShoreChecks {
-    private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
     /** Its own quirk needs a run of 200 blocks first. */
     private static final String ANOTHER_QUIRK = QuirkChecks.MARATHONER;
 
     private static final int WALL = -7;
     private static final int RIM = -1;
     private static final int BOTTOM = -3;
-    private static final int SIDE = 5;
+    private static final int NORTH_WALL = -4;
+    private static final int SOUTH_WALL = 6;
     private static final int START = -6;
     private static final int OWNER = 5;
     /** An owner hears the splash of a dog that is less than three blocks from their own. */
-    private static final List<Integer> LANES_WITH_THE_QUIRK = List.of(-4, 0, 4);
-    private static final List<Integer> LANES_WITHOUT = List.of(-2, 2);
+    private static final List<Integer> LANES_WITH_THE_QUIRK = List.of(-3, 1, 5);
+    private static final List<Integer> LANES_WITHOUT = List.of(-1, 3);
     private static final int TICKS_AFTER_THE_LAST_SHAKE = 20;
 
     private final PerkStage stage;
@@ -47,10 +49,11 @@ final class QuirkShoreChecks {
     }
 
     void swim() {
-        fill(WALL, RIM, BOTTOM, -SIDE, SIDE, Blocks.STONE);
+        fill(WALL, RIM, BOTTOM, NORTH_WALL, SOUTH_WALL, Blocks.STONE);
         Stream.concat(LANES_WITH_THE_QUIRK.stream(), LANES_WITHOUT.stream())
                 .forEach(lane -> fill(START, RIM - 1, BOTTOM + 1, lane, lane, Blocks.WATER));
-        withTheQuirk = LANES_WITH_THE_QUIRK.stream().map(lane -> new Swimmer("with the quirk", SPLASH_ZONE, lane)).toList();
+        withTheQuirk = LANES_WITH_THE_QUIRK.stream()
+                .map(lane -> new Swimmer("with the quirk", QuirkChecks.SPLASH_ZONE, lane)).toList();
         without = LANES_WITHOUT.stream().map(lane -> new Swimmer("without it", ANOTHER_QUIRK, lane)).toList();
     }
 
@@ -82,7 +85,7 @@ final class QuirkShoreChecks {
 
     /** The floor itself is laid again by QuirkChecks. */
     void cleanUp() {
-        fill(WALL, RIM, BOTTOM, -SIDE, SIDE, Blocks.AIR);
+        fill(WALL, RIM, BOTTOM, NORTH_WALL, SOUTH_WALL, Blocks.AIR);
     }
 
     private final class Swimmer {
@@ -102,7 +105,7 @@ final class QuirkShoreChecks {
 
         private Swimmer(String kind, String profile, int lane) {
             this.kind = kind + ", lane " + lane;
-            owner = new QuirkWitness(stage.world, platformPart, stage.block(0, 0, 0), "quirk_rim_" + (lane + SIDE));
+            owner = new QuirkWitness(stage.world, platformPart, stage.block(0, 0, 0), "quirk_rim_" + (lane - NORTH_WALL));
             PerkStage.stand(owner.player, OWNER, lane);
             dog = QuirkChecks.lively(stage, owner.player, profile, START, lane);
             owner.watch(dog);

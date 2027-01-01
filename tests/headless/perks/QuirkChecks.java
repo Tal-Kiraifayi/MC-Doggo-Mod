@@ -23,7 +23,7 @@ final class QuirkChecks {
     static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
     static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
-    private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
+    static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
 
     static final int REACH = 7;
     static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;

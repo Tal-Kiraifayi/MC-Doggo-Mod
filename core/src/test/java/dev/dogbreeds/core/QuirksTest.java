@@ -464,6 +464,20 @@ public final class QuirksTest {
         assertEquals(QuirkSteps.ONE_BLOCK_AWAY, dog.closestToOwner, 0.3);
     }
 
+    // The same for a dog that was on its way to its owner when another quirk starts.
+    @Test
+    void aQuirkDoesNotGoOnWithAnOldWalk() {
+        dog.clock = OptionalLong.of(12_000);
+        dog.walkTo(FakeQuirkDog.OWNER_STANDS, 0.01);
+        quirks.add(COMMANDER, dog);
+        pass(LONG_ENOUGH, walking -> {
+            if (walking.seen.isEmpty()) {
+                walking.ticksToWalk = 5;
+            }
+        });
+        assertEquals(1, times("sit"));
+    }
+
     // "Otherwise the normal shake."
     @Test
     void theGameShakesADogThatCannotHoldIt() {
