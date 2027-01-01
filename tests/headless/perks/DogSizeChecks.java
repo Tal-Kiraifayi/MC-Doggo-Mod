@@ -49,6 +49,7 @@ final class DogSizeChecks {
     /** Full size, and no perk: the same bite as in the game. */
     private Wolf control;
     private Mob zombie;
+    private java.util.List<AttributeModifier> keptModifiers;
 
     DogSizeChecks(PerkStage stage) {
         this.stage = stage;
@@ -93,6 +94,7 @@ final class DogSizeChecks {
 
     private void secondLook() {
         stage.check(sizeIs(wild, SMALL), "a wolf that is tamed while it is in the world becomes 75%, once");
+        keptModifiers = java.util.List.copyOf(wild.getAttribute(Attributes.SCALE).getModifiers());
         stage.check(sizeIs(puppy, SMALL), "a puppy with Ankle Biter becomes 75% when it grows up, once");
         stage.check(sizeIs(grown, AS_IN_THE_GAME), "a dog that loses Ankle Biter gets the game's size back");
         puppy.getAttribute(Attributes.SCALE).addTransientModifier(
@@ -100,6 +102,10 @@ final class DogSizeChecks {
     }
 
     private void thirdLook() {
+        var now = wild.getAttribute(Attributes.SCALE).getModifiers();
+        stage.check(!keptModifiers.isEmpty() && now.size() == keptModifiers.size()
+                        && now.stream().allMatch(modifier -> keptModifiers.stream().anyMatch(kept -> kept == modifier)),
+                "a second look at a dog that has its size leaves its modifier as it was");
         stage.check(sizeIs(puppy, SMALL * ANOTHER_SHARE),
                 "a scale modifier of another mod stays beside the size of Ankle Biter, and the size is not added twice");
         stage.giveProfile(puppy, ANOTHER_PERK);
@@ -111,7 +117,7 @@ final class DogSizeChecks {
         biter = stage.dog(owner, ANKLE_BITER, -5, 3);
         victim = stage.dog(owner, ANOTHER_PERK, -5, 1);
         toughen(victim);
-        // A husk: a zombie that doesn't burn in daylight. A burning zombie is at 1 fire damage when the bite comes, and the game then lets through only the 3 that the bite adds.
+        // A husk: a zombie that doesn't burn in daylight. Probably (not proven): a burning zombie is at 1 fire damage when the bite comes, and the game then lets through only the 3 that the bite adds; a zombie bit for 3.0 of 4.0 on one run on each platform.
         zombie = stage.statue(EntityTypes.HUSK, -5 + NEXT_TO, 3);
         toughen(zombie);
         armored = stage.dog(owner, ANKLE_BITER, 3, 3);
@@ -140,7 +146,7 @@ final class DogSizeChecks {
                 "the bite of a dog at 75% still hurts a zombie as in the game and a spider three times as hard");
         stage.check(small && Math.abs(lossFromBite(victim) - PLAIN) < BITE_TOLERANCE,
                 "the bite of a dog at 75% still hurts another dog as in the game");
-        stage.check(reaches, "a dog at 75% still reaches a zombie that stands next to it");
+        stage.check(small && reaches, "a dog at 75% still reaches a zombie that stands next to it");
 
         double armoredLoss = lossFromHit(armored);
         double bareLoss = lossFromHit(bare);

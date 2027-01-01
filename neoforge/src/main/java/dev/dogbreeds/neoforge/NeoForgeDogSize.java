@@ -55,10 +55,18 @@ final class NeoForgeDogSize {
             return;
         }
         double factor = DogSize.factor(savedProfile.apply(dog), !dog.isBaby());
+        var current = scale.getModifier(MODIFIER);
         if (factor == 1) {
-            scale.removeModifier(MODIFIER);
+            if (current != null) {
+                scale.removeModifier(MODIFIER);
+            }
             return;
         }
-        scale.addOrUpdateTransientModifier(new AttributeModifier(MODIFIER, factor - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        double amount = factor - 1;
+        // addOrUpdateTransientModifier compares by reference: without this every look would mark the scale dirty and send a packet.
+        if (current != null && current.amount() == amount) {
+            return;
+        }
+        scale.addOrUpdateTransientModifier(new AttributeModifier(MODIFIER, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 }

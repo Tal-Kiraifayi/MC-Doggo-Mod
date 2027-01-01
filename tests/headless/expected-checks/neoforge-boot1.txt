@@ -168,3 +168,6 @@ NeoForge the bite of a dog at 75% still hurts another dog as in the game
 NeoForge a dog at 75% still reaches a zombie that stands next to it
 NeoForge wolf armor stays on a dog at 75% and protects it
 NeoForge a grown dog with Ankle Biter that comes back with its chunk is 75% once
+NeoForge a second look at a dog that has its size leaves its modifier as it was
+NeoForge a dog that comes back with its chunk has no size in its save
+NeoForge a dog at 75% that sits against a full block comes back with its health and still sitting

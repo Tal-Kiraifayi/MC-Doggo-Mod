@@ -3,6 +3,7 @@ package doggofixture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityReference;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -35,14 +37,21 @@ final class LifecycleDog {
     private final ServerLevel world;
     private final BringItScreenChecks platformPart;
     private final int chunk;
+    /** A dog at 75% that sits flush against a full block: at the game's full size its eyes would be in the wall. */
+    private final boolean besideAWall;
     private UUID id;
     private Wolf original;
     private State before;
 
     LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk) {
+        this(world, platformPart, chunk, false);
+    }
+
+    LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk, boolean besideAWall) {
         this.world = world;
         this.platformPart = platformPart;
         this.chunk = chunk;
+        this.besideAWall = besideAWall;
     }
 
     void spawn() {
@@ -59,7 +68,15 @@ final class LifecycleDog {
         dog.setOrderedToSit(true);
         dog.setHealth(HEALTH);
         platformPart.giveProfile(dog, ANKLE_BITER);
-        dog.setPos(chunkX() + 8.5, BringItScreenChecks.HEIGHT, 8.5);
+        double x = chunkX() + 8.5;
+        if (besideAWall) {
+            // Two blocks, as high as the dog's eyes, with the dog's 75% body (0.225 to its side) touching them.
+            for (int up = 0; up < 2; up++) {
+                world.setBlockAndUpdate(new BlockPos(chunkX() + 9, BringItScreenChecks.HEIGHT + up, 8), Blocks.STONE.defaultBlockState());
+            }
+            x = chunkX() + 9 - THREE_QUARTERS * 0.3;
+        }
+        dog.setPos(x, BringItScreenChecks.HEIGHT, 8.5);
         if (!world.addFreshEntity(dog)) {
             throw new IllegalStateException("The dog of the lifecycle checks failed to spawn");
         }
@@ -162,6 +179,12 @@ final class LifecycleDog {
 
     boolean bitesThreeTimesAsHard() {
         return Math.abs(lossWhenItBitesASpider() - TRIPLE) < TOLERANCE;
+    }
+
+    /** The size is a transient modifier, so the save must not hold it: a saved one would make the dog small without the mod. */
+    boolean savesNoSize() {
+        var dog = dog();
+        return dog != null && !DogTagChecks.saved(dog).toString().contains("ankle_biter_size");
     }
 
     /** Ankle Biter's size, set once: a second modifier would make it smaller. Owner's ruling of 2027-01-01. */
