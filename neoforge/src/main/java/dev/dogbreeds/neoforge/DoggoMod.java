@@ -76,6 +76,7 @@ public final class DoggoMod {
     private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile,
             DoggoMod::savedOriginMoment);
     private final NeoForgeDogLooks looks = new NeoForgeDogLooks(DoggoMod::savedProfile, SONIC_BARK_LAST);
+    private final NeoForgeDogQuirks quirks = new NeoForgeDogQuirks(DoggoMod::savedProfile);
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -90,6 +91,9 @@ public final class DoggoMod {
         // Last, so that a dog that a mod keeps out of the world is not on the list.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, looks::onJoin);
         NeoForge.EVENT_BUS.addListener(looks::afterTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, quirks::onJoin);
+        NeoForge.EVENT_BUS.addListener(quirks::afterTick);
+        NeoForge.EVENT_BUS.addListener(quirks::onStopped);
         NeoForge.EVENT_BUS.addListener(new NeoForgeBedGuard(DoggoMod::savedProfile)::afterTick);
         // Last, so that a mod that protects dogs has cancelled the interaction before a tag is used up.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onInteract);
@@ -241,6 +245,7 @@ public final class DoggoMod {
                         wolf.setData(ORIGIN_MOMENT, momentOf(wolf).encode());
                     }
                     looks.add(wolf);
+                    quirks.add(wolf);
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

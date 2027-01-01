@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Creeper;
@@ -21,11 +22,13 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 /** Sends Sleeping Guardians at hostile mobs near the bed, on Paper: docs/design/companion-perks.md, section 3. */
 final class PaperBedGuard {
     private final Function<Wolf, String> savedProfile;
+    private final Predicate<Wolf> isToldToSit;
     /** The game lets go of a target that is too far away only if the dog found it by itself. So these are remembered. */
     private final Map<Wolf, LivingEntity> sent = new HashMap<>();
 
-    PaperBedGuard(Function<Wolf, String> savedProfile) {
+    PaperBedGuard(Function<Wolf, String> savedProfile, Predicate<Wolf> isToldToSit) {
         this.savedProfile = savedProfile;
+        this.isToldToSit = isToldToSit;
     }
 
     void look() {
@@ -66,9 +69,9 @@ final class PaperBedGuard {
                 && !(mob instanceof PigZombie piglin && !piglin.isAngry());
     }
 
-    /** A dog that was told to sit stays. */
-    private static boolean isFreeDogOf(Player sleeper, Wolf dog) {
-        return dog.isTamed() && sleeper.getUniqueId().equals(dog.getOwnerUniqueId()) && !dog.isSitting()
+    /** A dog that was told to sit stays. One that only sits for a quirk goes. */
+    private boolean isFreeDogOf(Player sleeper, Wolf dog) {
+        return dog.isTamed() && sleeper.getUniqueId().equals(dog.getOwnerUniqueId()) && !isToldToSit.test(dog)
                 && dog.getTarget() == null;
     }
 
