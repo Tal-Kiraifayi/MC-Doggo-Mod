@@ -1,7 +1,9 @@
 package dev.dogbreeds.core;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** The names players see for the quirks and perks of breeds.tsv, as the breed planner and docs/dog-system.md write them. */
 final class DogTraits {
@@ -29,6 +31,16 @@ final class DogTraits {
     /** From the same breeds. Empty when that breed's perk for the tier is not designed yet. */
     static Optional<String> perk(DogProfile dog, PerkTier tier) {
         return BreedCatalog.standard().perkId(dog, tier).map(DogTraits::nameOf);
+    }
+
+    /** The quirk, then the perk of each level that the role grants and a breed defines. */
+    static List<String> idsOf(DogProfile dog) {
+        return idsOf(BreedCatalog.standard(), dog);
+    }
+
+    static List<String> idsOf(BreedCatalog catalog, DogProfile dog) {
+        var perks = dog.role().perkTiers().stream().flatMap(tier -> catalog.perkId(dog, tier).stream());
+        return Stream.concat(Stream.of(catalog.quirkId(dog)), perks).toList();
     }
 
     static String nameOf(String traitId) {

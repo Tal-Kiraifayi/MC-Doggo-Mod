@@ -169,6 +169,21 @@ Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on Ne
 | NeoForge 26.3.0.119, client with the mod | | | pending |
 | NeoForge 26.3.0.119, client without the mod | | | pending |
 
+## Ankle Biter and Sleeping Guardian
+
+Covers DOG-PERK-1 ([design](design/companion-perks.md)). Play it on Paper and on NeoForge. Chihuahua, Pomeranian, Dachshund and Terrier have Ankle Biter; Belgian Malinois, German Shepherd, Mastiff and Great Pyrenees have Sleeping Guardian. You need one of each, and a dog with another perk. The server checks in `tests/headless/perks` measure the damage; these steps are about what a person sees. Use normal difficulty, and hit each mob once yourself with an empty hand so that the dog joins in.
+
+1. Take the dog with Ankle Biter to a spider. Expect: dead after 2 bites (16 health, 12 a bite). The dog with another perk needs 4.
+2. The same with a baby zombie. Expect: 2 bites.
+3. The same with a grown zombie. Expect: no faster than with the other dog, 5 or 6 bites.
+4. Let the dog with Ankle Biter kill a spider. Expect: experience drops, as after any kill by your dog.
+5. Stand both other dogs up beside a bed at night, with a second player who stays awake. Hit a zombie that has armor, lie down when the game lets you, and let the second player lead it to the bed. Expect: the Sleeping Guardian, once it bites within two blocks of the bed, kills it in about half the bites. If you don't get that far, write “not tried”: see DOG-PERK-3.
+
+| Platform and build | Steps passed | What was different | Result |
+|---|---|---|---|
+| Paper 26.3 | | | pending |
+| NeoForge 26.3.0.119 | | | pending |
+
 ## Moving a world between Paper and NeoForge
 
 Optional. Stop both servers and work on a copy. Use the same Minecraft version. Copy the world including `doggo-transfer-backups/`. Moving from Paper to NeoForge also needs six world files moved first: see [Moving a world from Paper 26.3 back to NeoForge](dog-system.md#platform-integration).

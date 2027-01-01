@@ -79,3 +79,20 @@ NeoForge somebody who isn't the owner is refused, hears why, and keeps the dog t
 NeoForge the dog tag and the moment of birth move over from the other platform
 NeoForge the owner's shears take the dog tag off, wear by one, and leave a blank dog tag
 NeoForge the shears of somebody else leave the dog tag on
+NeoForge Ankle Biter bites a spider three times as hard and a grown zombie as in the game
+NeoForge Ankle Biter bites a baby zombie on a chicken three times as hard, and the chicken as in the game
+NeoForge an All American Dog bites with the perk it drew from another breed
+NeoForge a dog with another perk or an unreadable profile bites as in the game
+NeoForge Ankle Biter bites a player who swims as in the game
+NeoForge Ankle Biter bites a small pet as in the game
+NeoForge armor is reckoned with the stronger bite
+NeoForge a kill with the stronger bite is the owner's
+NeoForge a bite that somebody else cancels hurts nobody
+NeoForge what somebody else adds to the bite is not multiplied
+NeoForge Sleeping Guardian bites twice as hard within two blocks of either end of the owner's bed
+NeoForge Sleeping Guardian bites as in the game further from the bed
+NeoForge Sleeping Guardian bites an animal beside the bed as in the game
+NeoForge Sleeping Guardian bites as in the game once the owner has left the bed
+NeoForge Sleeping Guardian bites as in the game while somebody else sleeps in the bed
+NeoForge Sleeping Guardian bites as in the game while the owner sleeps in another world
+NeoForge without the owner Ankle Biter goes on and Sleeping Guardian bites as in the game

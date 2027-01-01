@@ -11,13 +11,14 @@ java_bin="${JAVA_HOME:?Set JAVA_HOME to Java 25}/bin"
 fixture=$(cd "$(dirname "$0")/paper" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
 dog_tag=$(cd "$(dirname "$0")/dog-tag" && pwd)
+perks=$(cd "$(dirname "$0")/perks" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
 # The names of the checks the fixture reports in each boot are in expected-checks/. A new check is added there.
 expected=$(cd "$(dirname "$0")/expected-checks" && pwd)
 mkdir -p "$lab/classes" "$lab/plugins"
 classpath=$(find "$paper_home/versions" "$paper_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$classpath" -d "$lab/classes" "$fixture/BringItPaperFixture.java" \
-  "$screen"/*.java "$dog_tag"/*.java
+  "$screen"/*.java "$dog_tag"/*.java "$perks"/*.java
 "$java_bin/jar" cf "$lab/plugins/fixture.jar" -C "$lab/classes" . -C "$fixture" plugin.yml
 cp "$doggo_jar" "$lab/plugins/"
 cp "$paper_home/eula.txt" "$lab/"

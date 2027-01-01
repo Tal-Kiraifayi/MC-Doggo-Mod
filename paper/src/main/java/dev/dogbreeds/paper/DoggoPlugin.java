@@ -43,6 +43,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(inventory, this);
+        getServer().getPluginManager().registerEvents(new PaperDogBite(inventory::profile), this);
         dogTag.enable();
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();

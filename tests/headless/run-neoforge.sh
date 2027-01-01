@@ -10,13 +10,14 @@ java_bin="${JAVA_HOME:?Set JAVA_HOME to Java 25}/bin"
 fixture=$(cd "$(dirname "$0")/neoforge" && pwd)
 screen=$(cd "$(dirname "$0")/bring-it-screen" && pwd)
 dog_tag=$(cd "$(dirname "$0")/dog-tag" && pwd)
+perks=$(cd "$(dirname "$0")/perks" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
 # The names of the checks the fixture reports in each boot are in expected-checks/. A new check is added there.
 expected=$(cd "$(dirname "$0")/expected-checks" && pwd)
 mkdir -p "$lab/classes" "$lab/mods"
 classpath=$(find "$neo_home/libraries" -type f -name '*.jar' -printf '%p:' | sed 's/:$//')
 "$java_bin/javac" -nowarn -classpath "$doggo_jar:$classpath" -d "$lab/classes" "$fixture/BringItNeoForgeFixture.java" \
-  "$screen"/*.java "$dog_tag"/*.java
+  "$screen"/*.java "$dog_tag"/*.java "$perks"/*.java
 "$java_bin/jar" cf "$lab/mods/fixture.jar" -C "$lab/classes" . -C "$fixture" META-INF
 cp "$doggo_jar" "$lab/mods/"
 cp "$neo_home/eula.txt" "$lab/"

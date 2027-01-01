@@ -57,6 +57,7 @@ import net.minecraft.world.phys.Vec3;
 abstract class BringItScreenChecks {
     /** Above every hill of a new world: a dog inside one would suffocate while the checks still need it. */
     static final int HEIGHT = 300;
+    private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private static final int FIRST_CHUNK = 25;
     /** Too far from everything else for another player or fixture to keep its chunk loaded. */
     private static final int LONELY_CHUNK = 120;
@@ -107,8 +108,12 @@ abstract class BringItScreenChecks {
         this.platform = platform;
     }
 
-    /** Gives a tamed wolf a saved profile with the Bring It perk. */
-    abstract void giveBringIt(Wolf dog);
+    /** Gives a tamed wolf this text as its saved profile. */
+    abstract void giveProfile(Wolf dog, String profile);
+
+    final void giveBringIt(Wolf dog) {
+        giveProfile(dog, BRING_IT);
+    }
 
     /**
      * Runs Doggo's own import on a tamed wolf whose save from the other platform has these texts and a dog tag. Without a
