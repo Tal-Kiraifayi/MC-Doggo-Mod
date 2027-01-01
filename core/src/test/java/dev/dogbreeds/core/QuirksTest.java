@@ -111,6 +111,41 @@ public final class QuirksTest {
         }
     }
 
+    // However short it was: the dog's chunk stops and goes on, or the dog is unloaded and comes back as a new animal.
+    @Test
+    void theRunEndsWhenTheDogIsUnloadedForAMoment() {
+        quirks.add(MARATHONER, dog);
+        ownerSprints(AFTER_A_LONG_RUN);
+        dog.isAwake = false;
+        pass(2 * A_LOOK);
+        dog.isAwake = true;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of(), dog.seen);
+
+        ownerSprints(AFTER_A_LONG_RUN);
+        dog.isGone = true;
+        pass(2 * A_LOOK);
+        var again = new FakeQuirkDog();
+        again.id = dog.id;
+        again.ownerPlace = dog.ownerPlace;
+        again.place = dog.place;
+        quirks.add(MARATHONER, again);
+        pass(LONG_ENOUGH);
+        assertEquals(List.of(), again.seen);
+    }
+
+    @Test
+    void aDogThatTheGameRefusedDoesNotEndTheRunOfTheOther() {
+        quirks.add(MARATHONER, dog);
+        ownerSprints(AFTER_A_LONG_RUN);
+        var refused = new FakeQuirkDog();
+        refused.id = dog.id;
+        refused.isGone = true;
+        quirks.add(MARATHONER, refused);
+        pass(LONG_ENOUGH);
+        assertEquals(1, times("leap"));
+    }
+
     // "Sunset, you are standing still." "It walks up, sits straight, looks at you, one bark, and gets up after 5 seconds."
     @Test
     void atSunsetTheDogSitsBeforeItsOwnerAndBarksOnce() {
@@ -224,7 +259,8 @@ public final class QuirksTest {
                         Terrain.THIN),
                 new Spot(6, 64, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.NO_STEP, Terrain.SOLID,
                         Terrain.THIN),
-                new Spot(7, 64, 1), List.of(Terrain.DANGER));
+                new Spot(7, 64, 1), List.of(Terrain.DANGER),
+                new Spot(6, 66, 0), List.of(Terrain.DANGER));
         inTheWay.forEach((spot, kinds) -> kinds.forEach(kind -> {
             var quirksOfThisDog = new DogQuirks();
             var hunter = new FakeQuirkDog();

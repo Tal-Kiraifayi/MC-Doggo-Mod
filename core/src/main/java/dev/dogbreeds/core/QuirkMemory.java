@@ -42,11 +42,21 @@ final class QuirkMemory {
             ownerLastNear = now;
         }
         if (owner.isEmpty() || now - lastNotice > LONGEST_GAP_TICKS) {
-            ownerStood = null;
-            blocksRun = 0;
+            loseOwner();
         }
         owner.ifPresent(there -> noticeSteps(there, isNear, now));
         lastNotice = now;
+    }
+
+    /** Nobody saw what the owner did meanwhile, so the run and the rest start anew. */
+    void loseOwner() {
+        ownerStood = null;
+        blocksRun = 0;
+    }
+
+    /** True when nothing has been noticed since then. */
+    boolean isOlderThan(long time) {
+        return lastNotice <= time;
     }
 
     private void noticeSteps(QuirkDog.Owner owner, boolean isNear, long now) {

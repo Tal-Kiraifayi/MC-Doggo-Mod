@@ -3,9 +3,13 @@ package doggofixture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,8 +32,13 @@ final class QuirkFlightChecks {
 
     void takeOff() {
         flights.add(new Flight("quirk_flies", -1, flyer -> flyer.getAbilities().flying = true,
-                flyer -> flyer.getAbilities().flying = false));
-        flights.add(new Flight("quirk_glides", 1, Player::startFallFlying, Player::stopFallFlying));
+                flyer -> flyer.getAbilities().flying = false, flyer -> flyer.getAbilities().flying));
+        flights.add(new Flight("quirk_glides", 1, QuirkFlightChecks::glide, Player::stopFallFlying, Player::isFallFlying));
+    }
+
+    private static void glide(ServerPlayer owner) {
+        owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        owner.startFallFlying();
     }
 
     /** @param blocks since the last call with 0 */
@@ -59,14 +68,19 @@ final class QuirkFlightChecks {
         private final int side;
         private final ServerPlayer owner;
         private final Consumer<ServerPlayer> folds;
+        private final Predicate<ServerPlayer> flies;
         private final Wolf dog;
         private final Vec3 stood;
         private double farthest;
+        /** The server may end a flight by itself. */
+        private boolean flewAllTheWay = true;
 
-        private Flight(String name, int side, Consumer<ServerPlayer> spreads, Consumer<ServerPlayer> folds) {
+        private Flight(String name, int side, Consumer<ServerPlayer> spreads, Consumer<ServerPlayer> folds,
+                Predicate<ServerPlayer> flies) {
             this.name = name;
             this.side = side;
             this.folds = folds;
+            this.flies = flies;
             owner = stage.join(name);
             dog = QuirkChecks.lively(stage, owner, QuirkChecks.MARATHONER, side * QuirkChecks.CORNER,
                     QuirkChecks.CORNER);
@@ -77,12 +91,14 @@ final class QuirkFlightChecks {
         }
 
         private void fly(double blocks) {
+            flewAllTheWay &= flies.test(owner);
             double angle = blocks / RADIUS;
             PerkStage.stand(owner, side * MIDDLE + RADIUS * Math.cos(angle), MIDDLE + RADIUS * Math.sin(angle));
             owner.setPos(owner.position().add(0, UP, 0));
         }
 
         private void land() {
+            flewAllTheWay &= flies.test(owner);
             folds.accept(owner);
             owner.setSprinting(false);
             PerkStage.stand(owner, side * QuirkChecks.CORNER, QuirkChecks.CORNER - 2);
@@ -93,10 +109,11 @@ final class QuirkFlightChecks {
         }
 
         private boolean endsWithoutLaps() {
-            stage.note(name + ": the dog moved " + farthest + " blocks after the landing");
+            stage.note(name + ": the dog moved " + farthest + " blocks after the landing, flew all the way: "
+                    + flewAllTheWay);
             dog.discard();
             PerkStage.stand(owner, QuirkChecks.REACH, QuirkChecks.REACH);
-            return farthest < STAYS;
+            return flewAllTheWay && farthest < STAYS;
         }
     }
 }
