@@ -53,7 +53,6 @@ final class PaperBedGuard {
      * attacker, target and anger, and nothing else: not sitting, owner or collar). Only a hit after this counts again.
      */
     private static void letGo(Wolf dog) {
-        Bukkit.getMobGoals().getRunningGoals(dog, GoalType.TARGET).forEach(Goal::stop);
         dog.setAngry(false);
         dog.setTarget(null);
     }

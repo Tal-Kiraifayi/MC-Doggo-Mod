@@ -50,7 +50,6 @@ final class NeoForgeBedGuard {
      * attacker, target and anger, and nothing else: not sitting, owner or collar). Only a hit after this counts again.
      */
     private static void letGo(Wolf dog) {
-        dog.targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
         dog.stopBeingAngry();
     }
 

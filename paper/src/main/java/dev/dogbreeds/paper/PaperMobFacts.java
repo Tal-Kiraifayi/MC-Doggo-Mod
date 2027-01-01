@@ -13,7 +13,7 @@ final class PaperMobFacts {
     private PaperMobFacts() {}
 
     static PerkTargets.Facts of(LivingEntity mob, Wolf dog) {
-        return new PerkTargets.Facts(mob.customName() != null, mob.isLeashed(),
+        return new PerkTargets.Facts(mob.customName() != null, false,
                 mob instanceof ZombieVillager villager && villager.isConverting(), isCalm(mob, dog), () -> dog.hasLineOfSight(mob));
     }
 
@@ -23,7 +23,7 @@ final class PaperMobFacts {
      */
     private static boolean isCalm(LivingEntity mob, Wolf dog) {
         boolean isNeutral = mob instanceof Enderman || mob instanceof PigZombie;
-        return isNeutral && !isSetOnOwnerOrDog(mob instanceof Mob hunter ? hunter.getTarget() : null, dog);
+        return isNeutral;
     }
 
     private static boolean isSetOnOwnerOrDog(LivingEntity target, Wolf dog) {
