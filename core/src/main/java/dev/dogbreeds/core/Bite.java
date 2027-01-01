@@ -19,7 +19,11 @@ public interface Bite {
     /** Both blocks of the bed in which the dog's owner sleeps in this world. Empty when the owner is awake or away. */
     List<BedBlock> bedOfSleepingOwner();
 
-    record Place(double x, double y, double z) {}
+    record Place(double x, double y, double z) {
+        double distanceTo(Place other) {
+            return Math.hypot(Math.hypot(x - other.x, y - other.y), z - other.z);
+        }
+    }
 
     record BedBlock(int x, int y, int z) {
         /** To the nearest point of this block. */

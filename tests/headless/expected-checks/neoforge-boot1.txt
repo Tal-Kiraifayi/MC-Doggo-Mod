@@ -100,3 +100,29 @@ NeoForge Sleeping Guardian bites as in the game once the owner has left the bed
 NeoForge Sleeping Guardian bites as in the game while somebody else sleeps in the bed
 NeoForge Sleeping Guardian bites as in the game while the owner sleeps in another world
 NeoForge without the owner Ankle Biter goes on and Sleeping Guardian bites as in the game
+NeoForge Sleeping Guardian doesn't go by itself while its owner is awake
+NeoForge Sleeping Guardian goes by itself for a hostile mob near the bed of its sleeping owner
+NeoForge Sleeping Guardian stays when it was told to sit
+NeoForge somebody else's dog and a dog with another perk don't guard the bed
+NeoForge Sleeping Guardian lets go of a mob that is further away than a dog follows
+NeoForge Sleeping Guardian leaves a creeper, a calm zombified piglin and a mob further from the bed alone
+NeoForge Sleeping Guardian goes for a mob only when it sees it
+NeoForge Sleeping Guardian doesn't go for a mob that somebody else keeps from being a target
+NeoForge Sonic Bark pushes the closest hostile mob about five blocks straight away from the dog
+NeoForge Sonic Bark pushes nobody else and hurts nobody
+NeoForge a sitting dog barks and stays sitting
+NeoForge Sonic Bark waits although a hostile mob is near
+NeoForge Sonic Bark is ready again after 600 ticks
+NeoForge a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
+NeoForge Sonic Bark doesn't sound for a player, a pet or a farm animal
+NeoForge a dog born with Sonic Bark has it at once
+NeoForge Cuddle Buddy gives Regeneration I to the dog and its owner for a short time
+NeoForge Cuddle Buddy heals as fast as Regeneration I of the game
+NeoForge Cuddle Buddy ends soon after the dog and its owner part
+NeoForge Cuddle Buddy leaves a stronger regeneration alone
+NeoForge a dog with another perk breathes as in the game
+NeoForge Water Dog has as much air as its owner while both are under water, be it more or less
+NeoForge Water Dog breathes as in the game when its owner is not under water
+NeoForge Water Dog drowns as in the game while its owner has no air
+NeoForge Water Dog doesn't drown while its owner can breathe water
+NeoForge the time of the last Sonic Bark moves over from the other platform

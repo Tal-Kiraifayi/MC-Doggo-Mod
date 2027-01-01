@@ -25,6 +25,7 @@ public final class PortableDogProfileTest {
     private static final String NEOFORGE_V2 =
             "2|all_american_dog|SERVICE|poodle|husky|border_collie|TAMED_BEFORE_DOGGO";
     private static final int DATA_VERSION = 5000;
+    private static final Long LAST_BARK = 5_000_000_000L;
     private static final String MOMENT = "1|290500|104|64|-230|minecraft:overworld";
 
     public static void main(String[] args) throws IOException {
@@ -34,13 +35,15 @@ public final class PortableDogProfileTest {
         carriesTheDogTagFromPaper();
         carriesTheDogTagFromNeoForge();
         carriesTheDogTagBackFromAnUnreadablePaperRecord();
+        carriesTheLastBarkFromPaper();
+        carriesTheLastBarkFromNeoForge();
         unreadableNeoForgeRecordSurvivesPaperSaveAndReload();
         oneBadWolfDoesNotBlockNeighbors();
         entireUnreadableChunkIsPreserved();
         backupFallsBackToEntityData();
         unreadablePaperRecordSurvivesNeoForgeSaveAndReload(true);
         unreadablePaperRecordSurvivesNeoForgeSaveAndReload(false);
-        System.out.println("Paper and NeoForge profiles, both component-bearing slots, the dog tag and the moment survive transfer.");
+        System.out.println("Paper and NeoForge profiles, both component-bearing slots, the dog tag, the moment and the last bark survive transfer.");
     }
 
     private static void carriesNeverTaggedPaperRecord(CompoundTag inventory) throws IOException {
@@ -125,6 +128,37 @@ public final class PortableDogProfileTest {
         checkDogTag(false, MOMENT, NativeDogTransfer.fromNeoForge(wolfWith(backup.withoutDogTag()), DATA_VERSION));
         if (!backup.withoutDogTag().bukkit().contains(NativeDogTransfer.PAPER_PROFILE)) {
             throw new AssertionError("The unreadable profile is gone from the backup");
+        }
+    }
+
+    /** A save from before Sonic Bark has no such key, and one of another type says nothing. Its dog can bark at once. */
+    private static void carriesTheLastBarkFromPaper() {
+        var paper = new CompoundTag();
+        paper.putString(NativeDogTransfer.PAPER_PROFILE, PAPER_V1);
+        checkLastBark(null, NativeDogTransfer.fromPaper(paper));
+        paper.putString(NativeDogTransfer.PAPER_SONIC_BARK, "yesterday");
+        checkLastBark(null, NativeDogTransfer.fromPaper(paper));
+        paper.putLong(NativeDogTransfer.PAPER_SONIC_BARK, LAST_BARK);
+        checkLastBark(LAST_BARK, NativeDogTransfer.fromPaper(paper));
+    }
+
+    private static void carriesTheLastBarkFromNeoForge() {
+        var wolf = wolf(UUID.fromString("00000001-0000-0002-0000-00030000000b"), false);
+        checkLastBark(null, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+        var bark = new CompoundTag();
+        wolf.getCompoundOrEmpty(NativeDogTransfer.NEO_DATA).put(NativeDogTransfer.NEO_SONIC_BARK, bark);
+        bark.putString("value", "yesterday");
+        checkLastBark(null, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+        bark.putLong("value", LAST_BARK);
+        checkLastBark(LAST_BARK, NativeDogTransfer.fromNeoForge(wolf, DATA_VERSION));
+    }
+
+    private static void checkLastBark(Long expected, NativeDogTransfer.SavedDog dog) {
+        if (!Objects.equals(expected, dog.sonicBarkLast())) {
+            throw new AssertionError("Expected the last bark at " + expected + " after the transfer, not " + dog.sonicBarkLast());
+        }
+        if (dog.problem() != null) {
+            throw new AssertionError("The last bark is no reason to report the dog: " + dog.problem());
         }
     }
 

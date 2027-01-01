@@ -12,11 +12,10 @@ public final class BitePerks {
     private static final double ANKLE_BITER_MAX_HEIGHT = 1;
 
     private static final double GUARDIAN_FACTOR = 2;
-    private static final double GUARDIAN_BED_DISTANCE = 2;
 
     private static final PerkHandlers<ToDoubleFunction<Bite>> HANDLERS = new PerkHandlers<>(Map.of(
             "ankle_biter", BitePerks::ankleBiter,
-            "sleeping_guardian", BitePerks::sleepingGuardian));
+            BedGuard.TRAIT, BitePerks::sleepingGuardian));
 
     private BitePerks() {}
 
@@ -39,8 +38,6 @@ public final class BitePerks {
     }
 
     private static double sleepingGuardian(Bite bite) {
-        boolean nearTheBed = bite.bedOfSleepingOwner().stream()
-                .anyMatch(block -> block.distanceTo(bite.target()) <= GUARDIAN_BED_DISTANCE);
-        return nearTheBed ? GUARDIAN_FACTOR : AS_IN_THE_GAME;
+        return BedGuard.isNearBed(bite.bedOfSleepingOwner(), bite.target()) ? GUARDIAN_FACTOR : AS_IN_THE_GAME;
     }
 }

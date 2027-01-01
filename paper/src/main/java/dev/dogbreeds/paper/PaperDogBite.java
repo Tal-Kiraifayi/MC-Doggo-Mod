@@ -4,11 +4,10 @@ import dev.dogbreeds.core.Bite;
 import dev.dogbreeds.core.BitePerks;
 import java.util.List;
 import java.util.function.Function;
-import org.bukkit.Bukkit;
-import org.bukkit.block.data.type.Bed;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -50,26 +49,12 @@ final class PaperDogBite implements Listener {
 
         @Override
         public Place target() {
-            var feet = bitten.getLocation();
-            return new Place(feet.getX(), feet.getY(), feet.getZ());
+            return PaperPlaces.placeOf(bitten);
         }
 
         @Override
         public List<BedBlock> bedOfSleepingOwner() {
-            var ownerId = dog.getOwnerUniqueId();
-            var owner = ownerId == null ? null : Bukkit.getPlayer(ownerId);
-            if (owner == null || !owner.isSleeping() || !owner.getWorld().equals(bitten.getWorld())) {
-                return List.of();
-            }
-            // A sleeper lies inside the bed's block. Player.getBedLocation would name the respawn point instead.
-            var lying = owner.getLocation().getBlock();
-            var here = new BedBlock(lying.getX(), lying.getY(), lying.getZ());
-            if (!(lying.getBlockData() instanceof Bed bed)) {
-                return List.of(here);
-            }
-            var towardsHead = bed.getFacing();
-            var other = lying.getRelative(bed.getPart() == Bed.Part.HEAD ? towardsHead.getOppositeFace() : towardsHead);
-            return List.of(here, new BedBlock(other.getX(), other.getY(), other.getZ()));
+            return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).map(PaperPlaces::bedOf).orElse(List.of());
         }
     }
 }

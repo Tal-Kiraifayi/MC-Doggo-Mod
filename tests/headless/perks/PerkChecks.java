@@ -292,13 +292,13 @@ final class PerkChecks {
                 "without the owner Ankle Biter goes on and Sleeping Guardian bites as in the game");
     }
 
-    private static void makeBed(ServerLevel where, BlockPos foot) {
+    static void makeBed(ServerLevel where, BlockPos foot) {
         var bed = Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
         where.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT), WITHOUT_UPDATES);
         where.setBlock(foot.east(), bed.setValue(BedBlock.PART, BedPart.HEAD), WITHOUT_UPDATES);
     }
 
-    private static void removeBed(ServerLevel where, BlockPos foot) {
+    static void removeBed(ServerLevel where, BlockPos foot) {
         where.setBlock(foot, Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
         where.setBlock(foot.east(), Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
     }
@@ -361,10 +361,14 @@ final class PerkChecks {
     }
 
     private ServerPlayer join(String name) {
+        return join(world, platformPart, PLACE, name);
+    }
+
+    static ServerPlayer join(ServerLevel world, BringItScreenChecks platformPart, BlockPos place, String name) {
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         var player = new ServerPlayer(world.getServer(), world, cookie.gameProfile(), cookie.clientInformation());
-        player.snapTo(PLACE.getX() + 0.5, PLACE.getY(), PLACE.getZ() + 0.5, 0, 0);
+        player.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, 0, 0);
         new EmbeddedChannel(connection);
         platformPart.configure(connection, cookie);
         world.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);

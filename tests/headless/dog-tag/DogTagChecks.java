@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.wolf.Wolf;
@@ -89,6 +90,8 @@ final class DogTagChecks {
     /** A born dog with a dog tag, as the other platform saved it. */
     private static final String IMPORTED_PROFILE = "2|border_collie|COMPANION|border_collie|border_collie|BORN";
     private static final String IMPORTED_MOMENT = "1|120000|1|2|3|minecraft:overworld";
+    /** Larger than an int, so that nobody reads it as one. */
+    private static final long IMPORTED_BARK = 5_000_000_000L;
     private static final String IMPORTED_ORIGIN = "Born: Day 5, 06:00, at 1, 2, 3";
 
     /** Between the chunks of the other checks. */
@@ -240,11 +243,14 @@ final class DogTagChecks {
         shears();
         window();
 
-        platformPart.importTaggedDog(imported, IMPORTED_PROFILE, IMPORTED_MOMENT);
+        platformPart.importTaggedDog(imported, IMPORTED_PROFILE, IMPORTED_MOMENT, IMPORTED_BARK);
         check(wearsTag(imported) && IMPORTED_ORIGIN.equals(stranger.windowOf(imported).getLast()),
                 "the dog tag and the moment of birth move over from the other platform");
 
-        platformPart.importTaggedDog(unreadable, null, IMPORTED_MOMENT);
+        check(Long.valueOf(IMPORTED_BARK).equals(PerkStage.lastBark(imported)),
+                "the time of the last Sonic Bark moves over from the other platform");
+
+        platformPart.importTaggedDog(unreadable, null, IMPORTED_MOMENT, IMPORTED_BARK);
         boolean cameWithTag = wearsTag(unreadable);
         owner.use(new ItemStack(Items.SHEARS), unreadable);
         check(cameWithTag && !saved(unreadable).toString().contains("dog_tag"),
@@ -465,9 +471,9 @@ final class DogTagChecks {
     }
 
     /** As a save has it, on Paper or on NeoForge. */
-    private CompoundTag saved(Wolf dog) {
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, world.registryAccess());
-        dog.saveWithoutId(output);
+    static CompoundTag saved(Entity entity) {
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
+        entity.saveWithoutId(output);
         return output.buildResult();
     }
 

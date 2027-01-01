@@ -177,7 +177,26 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). Play it on Paper and on
 2. The same with a baby zombie. Expect: 2 bites.
 3. The same with a grown zombie. Expect: no faster than with the other dog, 5 or 6 bites.
 4. Let the dog with Ankle Biter kill a spider. Expect: experience drops, as after any kill by your dog.
-5. Stand both other dogs up beside a bed at night, with a second player who stays awake. Hit a zombie that has armor, lie down when the game lets you, and let the second player lead it to the bed. Expect: the Sleeping Guardian, once it bites within two blocks of the bed, kills it in about half the bites. If you don't get that far, write “not tried”: see DOG-PERK-3.
+5. Stand both other dogs up about five blocks from a bed in the open, at night, with a second player who stays awake. Lie down, and let the second player lead a zombie without armor to the bed. Hit nothing. Expect: the Sleeping Guardian runs at the zombie by itself once it is within two blocks of the bed, and kills it in 3 bites. The other dog stays.
+6. The same with the Sleeping Guardian told to sit. Expect: it stays sitting, and the zombie wakes you.
+
+| Platform and build | Steps passed | What was different | Result |
+|---|---|---|---|
+| Paper 26.3 | | | pending |
+| NeoForge 26.3.0.119 | | | pending |
+
+## Sonic Bark, Cuddle Buddy and Water Dog
+
+Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-water-dog)). Play it on Paper and on NeoForge, and once with a client without the mod. Husky, Malamute, American Eskimo Dog and Samoyed have Sonic Bark; Bernese Mountain Dog, Dalmatian, Vizsla and Havanese have Cuddle Buddy; Golden Retriever, Newfoundland, Labrador Retriever and Poodle have the perk Water Dog.
+
+1. Let the dog with Sonic Bark sit on flat ground at night and stand behind it. Let a zombie come. Expect: at about four blocks you hear one deep, loud bark, the zombie flies back about five blocks, and the dog stays sitting. Say whether you would know that bark from an ordinary one.
+2. Let the zombie come again. Expect: no second bark for 30 seconds, then another.
+3. Walk past the same dog with a cow or another player. Expect: no bark.
+4. Lose some health, stand within four blocks of the dog with Cuddle Buddy, and have an empty stomach so that food doesn't heal you. Expect: the Regeneration icon, and half a heart about every two and a half seconds. With two such dogs: no faster.
+5. Walk away. Expect: the icon is gone within five seconds.
+6. Dive with the dog with the perk Water Dog for longer than 15 seconds while you have Water Breathing. Expect: the dog takes no damage.
+7. Dive with it without any effect and go up for air in time. Expect: the dog takes no damage before you would.
+8. Stay out of the water while the dog is held under it. Expect: it drowns as any wolf does.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
