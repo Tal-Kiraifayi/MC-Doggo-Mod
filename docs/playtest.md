@@ -1,6 +1,6 @@
 # Playtest MC Doggo Mod
 
-Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and the quirks are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). The [quirks](#quirks) are written and have not run on a server yet. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
+Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and the quirks are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). The [quirks](#quirks) are written; that they work is a hypothesis until a server ran them. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
 
 ## Owner’s playtest list for v0.4.0
 

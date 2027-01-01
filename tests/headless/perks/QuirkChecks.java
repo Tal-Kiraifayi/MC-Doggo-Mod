@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The six quirks on a real server (docs/design/quirks.md). The dogs move by themselves here. Nobody waits for a sunset or
- * for five minutes: the checks set the clock, and the server sprints, so that each tick takes only the time it needs.
+ * for five minutes: the checks set the clock, and the server sprints, so that each tick takes only the time it needs. The
+ * dog that misses its owner does so in a corner, while the others have their turns one after the other.
  */
 final class QuirkChecks {
     private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
@@ -38,7 +39,10 @@ final class QuirkChecks {
     private static final int STEPS_OF_THE_RUN = 3;
     private static final double RUN = 0.28;
     private static final double TRACK = 5;
-    private static final int STEPS_AWAY = 16;
+    /** A bit more than five minutes. */
+    private static final int AWAY_TICKS = 6_050;
+    private static final int STEPS_AWAY = AWAY_TICKS / ONE_STEP + 1;
+    private static final int CORNER = 6;
     /** From middle to middle. The bodies touch below 0.6, or 0.85 from corner to corner. */
     private static final double CLOSEST = 1.1;
     private static final double BESIDE = 2.6;
@@ -47,6 +51,9 @@ final class QuirkChecks {
     private final BringItScreenChecks platformPart;
     private QuirkWitness owner;
     private Wolf dog;
+    private QuirkWitness missedOwner;
+    private Wolf clinger;
+    private long leftAt;
     private Wolf obedient;
     private Chicken chicken;
     private Vec3 chickenStood;
@@ -55,6 +62,8 @@ final class QuirkChecks {
     private boolean wasToldToSit;
     private boolean savedAsSitting;
     private double shookAt;
+    private long openedAt;
+    private long openedAtNanos;
 
     QuirkChecks(PerkStage stage, BringItScreenChecks platformPart) {
         this.stage = stage;
@@ -63,7 +72,8 @@ final class QuirkChecks {
 
     void addTo(WaitingSteps steps) {
         then(steps, () -> true, this::open);
-        then(steps, stage::isReady, this::chickenComes);
+        then(steps, stage::isReady, this::clingerIsLeft);
+        then(steps, () -> true, this::chickenComes);
         then(steps, () -> followed() && owner.has("sneeze"), this::hunted);
         then(steps, PerkStage.after(FIVE_LOOKS), this::obeyed);
         then(steps, () -> followed() && dog.isInSittingPose(), this::satDown);
@@ -78,11 +88,17 @@ final class QuirkChecks {
         then(steps, this::swims, this::ownerCalls);
         then(steps, this::shakesOnLand, this::splashed);
         for (int step = 0; step < STEPS_AWAY; step++) {
-            then(steps, PerkStage.after(ONE_STEP), () -> {});
+            then(steps, untilFiveMinutesAreOver(), () -> {});
         }
         then(steps, () -> true, this::ownerComesBack);
         then(steps, () -> followed() && dog.isInSittingPose(), this::welcomed);
         then(steps, () -> !dog.isInSittingPose(), this::close);
+    }
+
+    /** What the other dogs have left of them. One step has no patience for all of it. */
+    private BooleanSupplier untilFiveMinutesAreOver() {
+        var oneStep = PerkStage.after(ONE_STEP);
+        return () -> stage.world.getGameTime() - leftAt >= AWAY_TICKS || oneStep.getAsBoolean();
     }
 
     /** A failed step ends the run, so it has to clean up as the last one does. */
@@ -104,11 +120,15 @@ final class QuirkChecks {
         var middle = Vec3.atBottomCenterOf(stage.block(0, 0, 0));
         stage.world.players().stream().filter(player -> player.position().distanceTo(middle) < 2 * REACH)
                 .forEach(player -> PerkStage.stand(player, REACH, REACH));
+        openedAt = stage.world.getGameTime();
+        openedAtNanos = System.nanoTime();
         stage.world.getServer().tickRateManager().requestGameToSprint(SPRINT_TICKS);
     }
 
     private void close() {
         stage.world.getServer().tickRateManager().stopSprinting();
+        stage.note("the quirks took " + (stage.world.getGameTime() - openedAt) + " ticks, "
+                + (System.nanoTime() - openedAtNanos) / 1_000_000 + " ms");
         setClock(MORNING);
         layFloor(Blocks.STONE);
         stage.close();
@@ -156,8 +176,18 @@ final class QuirkChecks {
         return true;
     }
 
+    private void clingerIsLeft() {
+        meet("quirk_clinger", CLINGER, CORNER, -CORNER);
+        owner.player.setGameMode(GameType.SPECTATOR);
+        clinger = dog;
+        missedOwner = owner;
+        leftAt = stage.world.getGameTime();
+    }
+
     private void chickenComes() {
         meet("quirk_hunter", HUNTER, -1, 0);
+        // It must not take the quirk away from the dog that has the same UUID.
+        stage.refusedDog(dog, owner.player, HUNTER, -1, 3);
         chicken = stage.statue(EntityTypes.CHICKEN, 4, 0);
         chickenStood = chicken.position();
         PerkStage.stand(owner.player, -4, 4);
@@ -179,7 +209,8 @@ final class QuirkChecks {
     private void obeyed() {
         stage.check(!owner.has("sneeze") && obedient.isOrderedToSit() && obedient.isInSittingPose(),
                 "a dog that is told to sit does no quirk");
-        stage.clear();
+        obedient.discard();
+        chicken.discard();
         meet("quirk_commander", COMMANDER, -4, -4);
         dog.setBaby(true);
         PerkStage.stand(owner.player, 3, 3);
@@ -204,7 +235,7 @@ final class QuirkChecks {
         stage.check(ticks > 80 && ticks < 120 && gap > CLOSEST && gap < BESIDE && owner.times("ambient") == 1,
                 "Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds");
         stage.check(!wasToldToSit && !savedAsSitting, "a dog that sits for a quirk is not told to sit, nor saved so");
-        stage.clear();
+        dog.discard();
         setClock(MORNING);
         layFloor(Blocks.SNOW_BLOCK);
         meet("quirk_floofer", FLOOFER, 2, 0);
@@ -220,7 +251,7 @@ final class QuirkChecks {
     private void shakeEnded() {
         stage.check(owner.has(QuirkWitness.STOP_SHAKING) && dog.isOrderedToSit() && dog.isInSittingPose(),
                 "an order to sit ends a quirk at once, and the dog sits");
-        stage.clear();
+        dog.discard();
         layFloor(Blocks.STONE);
         meet("quirk_marathoner", MARATHONER, 0, 0);
     }
@@ -245,7 +276,7 @@ final class QuirkChecks {
         stage.note("the laps, " + path);
         stage.check(owner.times("pant") == 3 && path.turned() > 600 && path.closest > CLOSEST && path.highest > 0.2,
                 "Agility Marathoner runs two laps around its owner after 200 blocks, and hops");
-        stage.clear();
+        dog.discard();
         for (BlockPos pool : BlockPos.betweenClosed(stage.block(-6, -1, -1), stage.block(-4, -1, 1))) {
             stage.world.setBlock(pool.below(), Blocks.STONE.defaultBlockState(), WITHOUT_UPDATES);
             stage.world.setBlock(pool, Blocks.WATER.defaultBlockState(), WITHOUT_UPDATES);
@@ -281,16 +312,17 @@ final class QuirkChecks {
         stage.note("the wet dog shakes " + shookAt + " blocks from its owner, heard: " + owner.all());
         stage.check(owner.has(QuirkWitness.SHAKE) && owner.has("splash") && shookAt > CLOSEST && shookAt < BESIDE,
                 "Splash Zone holds its shake until the dog stands beside its owner");
-        stage.clear();
+        dog.discard();
         layFloor(Blocks.STONE);
         for (BlockPos ground : BlockPos.betweenClosed(stage.block(-6, -2, -1), stage.block(-4, -2, 1))) {
             stage.world.setBlock(ground, Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
         }
-        meet("quirk_clinger", CLINGER, 3, 0);
-        owner.player.setGameMode(GameType.SPECTATOR);
     }
 
     private void ownerComesBack() {
+        PerkStage.stand(owner.player, REACH, REACH);
+        owner = missedOwner;
+        dog = clinger;
         owner.player.setGameMode(GameType.SURVIVAL);
         PerkStage.stand(owner.player, 0, 0);
         PerkStage.put(dog, 5, 0);

@@ -55,6 +55,11 @@ final class PaperQuirkDog implements QuirkDog {
     }
 
     @Override
+    public Object animal() {
+        return wolf;
+    }
+
+    @Override
     public boolean isGone() {
         return !wolf.isValid();
     }

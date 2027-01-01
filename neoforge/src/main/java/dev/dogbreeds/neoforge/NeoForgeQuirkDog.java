@@ -50,13 +50,20 @@ final class NeoForgeQuirkDog implements QuirkDog {
     }
 
     @Override
+    public Object animal() {
+        return wolf;
+    }
+
+    /** Dogs of a closed world are forgotten by {@link NeoForgeDogQuirks#onStopped}, so this asks with their own server. */
+    @Override
     public boolean isGone() {
-        return wolf.isRemoved();
+        return NeoForgePlaces.isGone(wolf, wolf.level().getServer());
     }
 
     @Override
     public boolean isAwake() {
-        return wolf.isAlive() && wolf.isTame() && !wolf.isNoAi() && level().isPositionEntityTicking(wolf.blockPosition());
+        return wolf.isAlive() && wolf.isTame() && !wolf.isNoAi() && level().isPositionEntityTicking(wolf.blockPosition())
+                && NeoForgePlaces.isFoundInItsWorld(wolf, level());
     }
 
     @Override

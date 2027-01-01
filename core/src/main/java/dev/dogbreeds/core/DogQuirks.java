@@ -23,7 +23,8 @@ public final class DogQuirks {
     private static final int ROUND_TICKS = 2;
 
     private final LookRound<Performer> round = new LookRound<>();
-    private final Map<UUID, Performer> loaded = new HashMap<>();
+    /** By {@link QuirkDog#animal}, and not by ID: a dog that the game refuses must not push out the one it has. */
+    private final Map<Object, Performer> loaded = new HashMap<>();
     /** Kept when a dog is unloaded: its owner goes away and comes back. */
     private final Map<UUID, QuirkMemory> memories = new HashMap<>();
     private final Map<UUID, Long> lastStartByOwner = new HashMap<>();
@@ -39,7 +40,7 @@ public final class DogQuirks {
     public void add(String savedProfile, QuirkDog dog) {
         KnownProfile.read(savedProfile).map(DogTraits::idsOf).map(Quirks.ALL::of).orElse(List.of()).forEach(quirk -> {
             var performer = new Performer(dog, quirk, memories.computeIfAbsent(dog.id(), unused -> new QuirkMemory(now)));
-            var former = loaded.put(dog.id(), performer);
+            var former = loaded.put(dog.animal(), performer);
             if (former != null) {
                 leave(former);
             }
@@ -103,7 +104,7 @@ public final class DogQuirks {
         var dog = performer.dog();
         if (dog.isGone()) {
             leave(performer);
-            loaded.remove(dog.id(), performer);
+            loaded.remove(dog.animal(), performer);
             return;
         }
         if (!dog.isAwake()) {

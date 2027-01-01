@@ -13,10 +13,13 @@ public interface QuirkDog {
     /** The same after the dog was unloaded and loaded again. */
     UUID id();
 
-    /** Unloaded, dead or in another world: this object is of no use any more. */
+    /** The dog of the game. Equal for the same one only: a second dog with this id, which the game refuses, is another. */
+    Object animal();
+
+    /** Removed, refused or in another world: this object is of no use any more. */
     boolean isGone();
 
-    /** Tamed, and in a part of the world where the game moves animals now. */
+    /** Tamed, and in a part of the world where the game moves animals now. If not, the dog may come back as it is. */
     boolean isAwake();
 
     /** Neither told to sit, fighting, angry, hurt, leashed, riding nor in love. */

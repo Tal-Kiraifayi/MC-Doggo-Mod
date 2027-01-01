@@ -15,6 +15,7 @@ final class FakeQuirkDog implements QuirkDog {
 
     final List<String> seen = new ArrayList<>();
     final List<FakePrey> chickens = new ArrayList<>();
+    final Object animal = new Object();
     UUID id = UUID.randomUUID();
     UUID ownerId = new UUID(0, 1);
     boolean isGone;
@@ -76,6 +77,11 @@ final class FakeQuirkDog implements QuirkDog {
     @Override
     public UUID id() {
         return id;
+    }
+
+    @Override
+    public Object animal() {
+        return animal;
     }
 
     @Override

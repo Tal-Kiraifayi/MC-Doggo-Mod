@@ -126,6 +126,31 @@ public final class DogQuirksTest {
         assertEquals(1, starts(dog));
     }
 
+    // NeoForge tells of a dog before the game refuses it, because another one has its UUID.
+    @Test
+    void aDogThatTheGameRefusedTakesNothingFromTheOther() {
+        var refused = hunter();
+        refused.id = dog.id;
+        refused.isGone = true;
+        quirks.add(HUNTER, dog);
+        quirks.add(HUNTER, refused);
+        pass(A_LOOK);
+        assertEquals(1, starts(dog));
+        assertEquals(List.of(), refused.seen);
+    }
+
+    // A chunk that is about to unload can stay loaded, and nobody tells of its dogs again.
+    @Test
+    void aDogThatWasNotAwakeIsSkippedAndNotForgotten() {
+        dog.isAwake = false;
+        quirks.add(HUNTER, dog);
+        pass(10 * A_LOOK);
+        assertEquals(List.of(), dog.seen);
+        dog.isAwake = true;
+        pass(A_LOOK);
+        assertEquals(1, starts(dog));
+    }
+
     @Test
     void withoutAUsableProfileThereIsNoQuirk() {
         quirks.add(null, dog);

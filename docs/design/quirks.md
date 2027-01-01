@@ -43,9 +43,23 @@ All sounds have the volume of the game's own dogs, and the dog's own voice.
 | Dog's voice | `WOLF_SOUND_VARIANT` | Sound by name from `getSoundVariant`; the classic one if there is none |
 
 - **Priority 5** is weaker than sitting (2) and attacking from a leap (4), and stronger than following (6). A target ends the quirk anyway.
-- **Sitting on Paper.** `setSitting(true)` also gives the order to sit. Then the dog would not defend its owner, and a save would keep it sitting. Where the server has no such method, the dog stands, and the log says so once.
+- **Sitting on Paper** goes by reflection: see [below](#sitting-on-paper).
+- **Two dogs with one UUID.** NeoForge tells of a dog before the game refuses it. So loaded dogs are told apart by the animal, not by its UUID. Which dog is gone and which is only skipped for now is asked of `NeoForgePlaces`, as for the perks.
 - **Splash Zone** starts no shake. A wet dog of the game doesn't shake while it walks a path. So the quirk gives it a path to its owner in the same tick in which following ends, and the game shakes it when it stops. A dog that stands still at the shore shakes there, as ever.
 - **Snow Floofer** shows water drops too: each player's own game adds them to the shake.
+
+### Sitting on Paper
+
+The Paper API has `setSitting(true)`, which also gives the order to sit. We weighed it, with the order taken back after the 5 seconds, against the game's own `setInSittingPose`, called by reflection. Read from the code, not tried in a game.
+
+| What happens | `setSitting(true)`, taken back | Pose by reflection (chosen) |
+|---|---|---|
+| The server stops in the middle | A clean stop turns plugins off before it saves, so the order can be taken back. A crash after an autosave, or a chunk that unloads in the middle, leaves the order in the save: the dog stays behind, sitting, until its owner notices. | A save holds the order and never the pose. The dog stands after the restart. |
+| The owner clicks the dog in the middle | The click turns our order off, and the dog gets up. A second click gives a real order, which looks like ours, and we take it back: a quirk overrides an order. | The click gives the order. The quirk ends, and the dog stays sitting. Whoever wanted it to get up clicks once more. NeoForge does the same. |
+| The owner is attacked in the middle | The dog doesn't defend them | The dog defends them, and the quirk ends |
+| Paper renames the class or a method | Nothing: it is API | The log says so once, and dogs stand during the two quirks. The server check fails, so we hear of it before a release for that version. |
+
+Reflection stays. Its failure costs a pose, and the log tells. The other way fails silently, and costs the owner an order or a dog. If a call fails later than at the start, the plugin also warns once and doesn't try again.
 
 ## 4. What it costs
 
@@ -58,7 +72,24 @@ All sounds have the volume of the game's own dogs, and the dog's own voice.
 
 What a dog has noticed stays in memory until the server stops, about 100 bytes per dog. It is not saved. Not measured yet (DOG-QUIRK-2).
 
-## 5. Standards
+## 5. The server checks, and their time
+
+`tests/headless/perks/QuirkChecks.java` has nine checks, in boot 1 of both platforms. A boot has 240 seconds.
+
+| Part of boot 1 | Ticks | Seconds | Label |
+|---|---|---|---|
+| Start, the first 102 checks, stop | | 39 on NeoForge, 34 on Paper | Fact: logs of [run 53065167271](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53065167271) |
+| The 27 checks added after that run | about 730 | 37 | Estimate: counted from the steps |
+| **Left for the quirks** | | **about 164**, of which 60 % is 98 | Estimate |
+| Nine checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
+| Nine checks as they are now | about 6,350 | 318 at 20 ticks a second | Estimate: counted from the steps |
+
+- **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other eight checks run one after the other (about 2,400 ticks). They share the clock, the floor and the place around the owner, so they can't overlap with each other.
+- **Sprint:** the five minutes can't be shorter, so the server sprints (`/tick sprint`) during these checks and doesn't wait between ticks. Hypothesis: a tick then takes less than 15 ms, which is what 60 % allows. At 20 ticks a second the checks would not fit at all.
+- **The log tells:** `FIXTURE NOTE … the quirks took … ticks, … ms`. Put the measured numbers here after the first run.
+- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, and that dogs walk, hop and land as calculated.
+
+## 6. Standards
 
 | Element | Standard | Disposition |
 |---|---|---|
@@ -67,4 +98,4 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 | Core and thin adapters | Ports and adapters, as the perks have it | Adopt |
 | Turns | `LookRound` (round robin) | Adopt, called every second tick |
 | Steps of a quirk | Own small list of steps | Adapt: the game's goals differ per platform, and the rules should be tested once |
-| Sitting on Paper | Paper API | Deviate: the API can't sit a dog without an order. Revisit when it can. |
+| Sitting on Paper | Paper API | Deviate: the API can't sit a dog without an order ([why not with one](#sitting-on-paper)). Revisit when it can. |
