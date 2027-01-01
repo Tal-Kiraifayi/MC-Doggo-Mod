@@ -13,7 +13,6 @@ import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Ghast;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.PigZombie;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.entity.EntityTargetEvent.TargetReason;
@@ -37,22 +36,28 @@ final class PaperBedGuard {
     }
 
     private static boolean isOver(Wolf dog, LivingEntity target) {
-        if (!dog.isValid() || !target.equals(dog.getTarget())) {
-            return true;
-        }
-        boolean lost = !target.getWorld().equals(dog.getWorld())
-                || target.getLocation().distance(dog.getLocation()) > followRange(dog);
-        if (lost) {
+        boolean dogStillHasIt = dog.isValid() && target.equals(dog.getTarget());
+        var pursuit = BedGuard.pursuit(dogStillHasIt, ownerSleeps(dog), dogStillHasIt && isLost(dog, target));
+        if (pursuit == BedGuard.Pursuit.LET_GO) {
             dog.setTarget(null);
         }
-        return lost;
+        return pursuit != BedGuard.Pursuit.KEEP;
+    }
+
+    private static boolean ownerSleeps(Wolf dog) {
+        return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).isPresent();
+    }
+
+    private static boolean isLost(Wolf dog, LivingEntity target) {
+        return !target.getWorld().equals(dog.getWorld())
+                || target.getLocation().distance(dog.getLocation()) > followRange(dog);
     }
 
     private void guard(Player sleeper) {
         var bed = PaperPlaces.bedOf(sleeper);
         double around = BedGuard.THREAT_SEARCH_BLOCKS;
         Collection<Enemy> threats = sleeper.getWorld().getNearbyEntitiesByType(Enemy.class, sleeper.getLocation(),
-                around, around, around, mob -> !mob.isDead() && dogsAttack(mob)
+                around, around, around, mob -> !mob.isDead() && !isLeftAloneByDogs(mob)
                         && BedGuard.isNearBed(bed, PaperPlaces.placeOf(mob)));
         if (threats.isEmpty()) {
             return;
@@ -63,10 +68,9 @@ final class PaperBedGuard {
         dogs.forEach(dog -> threatFor(dog, threats).ifPresent(threat -> send(dog, threat)));
     }
 
-    /** The game's dogs leave creepers, ghasts and calm zombified piglins alone. */
-    private static boolean dogsAttack(Enemy mob) {
-        return !(mob instanceof Creeper) && !(mob instanceof Ghast)
-                && !(mob instanceof PigZombie piglin && !piglin.isAngry());
+    /** The game's dogs leave creepers and ghasts alone. */
+    private static boolean isLeftAloneByDogs(Enemy mob) {
+        return mob instanceof Creeper || mob instanceof Ghast;
     }
 
     /** A dog that was told to sit stays. One that only sits for a quirk goes. */
@@ -76,8 +80,8 @@ final class PaperBedGuard {
     }
 
     private static Optional<Enemy> threatFor(Wolf dog, Collection<Enemy> threats) {
-        var seen = threats.stream().filter(dog::hasLineOfSight).toList();
-        return BedGuard.target(PaperPlaces.placeOf(dog), followRange(dog), seen, PaperPlaces::placeOf);
+        return BedGuard.target(PaperPlaces.placeOf(dog), followRange(dog), threats, PaperPlaces::placeOf,
+                threat -> PaperMobFacts.of(threat, dog));
     }
 
     private static double followRange(Wolf dog) {

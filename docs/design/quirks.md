@@ -98,13 +98,14 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 
 ## 5. The server checks, and their time
 
-`tests/headless/perks/QuirkChecks.java`, `QuirkDangerChecks.java` and `QuirkFlightChecks.java` have sixteen checks, in boot 1 of both platforms. A boot has 240 seconds.
+`tests/headless/perks/QuirkChecks.java`, `QuirkDangerChecks.java` and `QuirkFlightChecks.java` have sixteen checks, in boot 1 of both platforms. A boot has 240 seconds. **Totals:** with the seven checks of the perk rulings, boot 1 of each platform expects 152 checks and boot 2 five (157; before 145 and 150).
 
 | Part of boot 1 | Ticks | Seconds | Label |
 |---|---|---|---|
 | Start, the first 102 checks, stop | | 39 on NeoForge, 34 on Paper | Fact: logs of [run 53065167271](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53065167271) |
 | The 27 checks added after that run | about 730 | 37 | Estimate: counted from the steps |
-| **Left for the quirks** | | **about 164**, of which 60 % is 98 | Estimate |
+| The 7 checks of the perk rulings (2026-12-31): three extra waits of 26 ticks in the guard's checks, the rest beside existing checks | about 80 | 4 | Estimate: counted from the steps; not run yet |
+| **Left for the quirks** | | **about 160**, of which 60 % is 96 | Estimate |
 | The checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
 | The first fourteen checks | 6,253 on NeoForge, 6,254 on Paper | 16 on NeoForge, 11 on Paper, in a sprint | Fact: logs of [run 53078692241](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53078692241) |
 

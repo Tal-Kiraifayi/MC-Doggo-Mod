@@ -1,6 +1,6 @@
 # The Companion perks
 
-- **Status:** Both slices (Ankle Biter and Sleeping Guardian; the guard at the bed, Sonic Bark, Cuddle Buddy and Water Dog) passed their server checks on both platforms (2026-12-31, [run 53071952527](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53071952527) at 6e412ced), and each planted fault was caught by the checks named for it. Nobody has played either yet.
+- **Status:** Both slices (Ankle Biter and Sleeping Guardian; the guard at the bed, Sonic Bark, Cuddle Buddy and Water Dog) passed their server checks on both platforms (2026-12-31, [run 53071952527](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53071952527) at 6e412ced), and each planted fault was caught by the checks named for it. Nobody has played either yet. The four rulings of 2026-12-31 ([section 9](#9-what-the-owner-decided), items 6 to 9) are built with their core tests and server checks. Those server checks have not run yet: GitHub compiles and runs them after the push, and nothing here is called tested before that.
 - **Rules:** [dog-system.md](../dog-system.md#companion-perk-logic). The parts marked “Draft” there are approved as written (relayed by PO Winterqueen, 2026-12-31). What that text left open is decided in [section 9](#9-what-the-owner-decided).
 - **Decisions this builds on:** [ADR 0006](../decisions/0006-extend-vanilla-wolf.md), [ADR 0012](../decisions/0012-dog-tag-and-player-tiers.md) (server tier), [ADR 0013](../decisions/0013-dog-combat-damage-timing.md) (one hit, multiplied), [ADR 0014](../decisions/0014-dog-tag-item.md).
 - **Platform facts** are read from the code of Minecraft 26.3, NeoForge 26.3.0.119 and Paper 26.3 build 273, by class and method. They are not seen in a running game unless it says so.
@@ -61,15 +61,27 @@ trait IDs of the dog          one table per kind of moment       answer
 **The dog guards by itself.** A hit on a sleeping player wakes them first (`hurtServer` calls `stopSleeping`), and a tamed wolf of the game goes for what hurt its owner, what its owner hit, what hurt itself, and skeletons. So without a rule of its own the dog would seldom bite near the bed while its owner sleeps. The owner decided that it goes (section 9). `BedGuard` has the rules, one class on each platform does the work:
 
 - Every 10 ticks, for each sleeping player (not each dog): hostile mobs within two blocks of the bed. Usually none, and that is the end.
-- Then the owner's Sleeping Guardian dogs that are no further from the mob than a dog follows (`FOLLOW_RANGE`, 16 blocks), weren't told to sit, have no target and see the mob. Each goes for the closest one. Not creepers and ghasts, which the game's dogs leave alone, nor calm zombified piglins. An enderman counts, calm or not.
+- Then the owner's Sleeping Guardian dogs that are no further from the mob than a dog follows (`FOLLOW_RANGE`, 16 blocks), weren't told to sit and have no target. Each goes for the closest mob that counts. Not creepers and ghasts, which the game's dogs leave alone. Which of the others count is one rule in the core, `PerkTargets`, shared with Sonic Bark: [section 4](#which-mob-counts).
 - **A dog that was told to sit stays sitting.** An order is an order (section 9).
 - On NeoForge `Mob.setTarget` tells other mods. On Paper `Mob.setTarget` tells nobody, so the adapter calls `EntityTargetLivingEntityEvent` first (reason `CUSTOM`) and does what the event says in the end.
-- The game never lets go of a target that somebody else gave the dog, however far away it is. So the guard remembers which dogs it sent, and takes the target back when the mob is further away than the dog follows, or in another world. If another mod refuses that on NeoForge, the guard tries again at the next look. Nothing of this is saved.
+- The game never lets go of a target that somebody else gave the dog, however far away it is. So the guard remembers which dogs it sent, and takes the target back when the mob is further away than the dog follows, or in another world, **or when the owner is no longer asleep there** (ruling 9). `BedGuard.pursuit` decides; the dog then goes back to its owner by the game's own follow goal, which needs nothing from us. A target that somebody else gave the dog meanwhile is left alone. If another mod refuses that on NeoForge, the guard tries again at the next look. Nothing of this is saved.
 - The bed is where the sleeper lies, the same as for the bite. `Player.getBedLocation` on Paper is the respawn point and is not used.
 
 ## 4. Sonic Bark, Cuddle Buddy, Water Dog
 
-**Sonic Bark.** On a look (section 5): ready, and a hostile mob in four blocks? The core picks the closest one and starts the wait. The adapter plays the sound and pushes: `LivingEntity.knockback(strength, dx, dz)` on Paper, `LivingEntity.knockback` of the game on NeoForge. Both respect knockback resistance, and both ask other plugins (`EntityKnockbackEvent`, cause `UNKNOWN`; `LivingKnockBackEvent`). A mob that rides is not moved, as with any push of the game. The sound is the game's own bark, deeper and louder (pitch 0.6, volume 2); nothing is registered. It is no damage, so nobody gets angry and no kill is credited. A push that somebody cancels still uses up the wait; otherwise the dog would bark twice a second.
+**Sonic Bark.** On a look (section 5): ready, and a hostile mob in four blocks that counts ([below](#which-mob-counts))? The core picks the closest one and starts the wait. A mob that doesn't count starts no wait. The adapter plays the sound and pushes: `LivingEntity.knockback(strength, dx, dz)` on Paper, `LivingEntity.knockback` of the game on NeoForge. Both respect knockback resistance, and both ask other plugins (`EntityKnockbackEvent`, cause `UNKNOWN`; `LivingKnockBackEvent`). A mob that rides is not moved, as with any push of the game. The sound is the game's own bark, deeper and louder (pitch 0.6, volume 2); nothing is registered. It is no damage, so nobody gets angry and no kill is credited. A push that somebody cancels still uses up the wait; otherwise the dog would bark twice a second.
+
+<a id="which-mob-counts"></a>**Which mob counts** (Sonic Bark and the guard, rulings 6 to 8). `PerkTargets.counts` is the one rule; the platforms only report five facts about a mob, for the dog that asks (`PaperMobFacts`, `NeoForgeMobFacts`):
+
+| Fact | Paper | NeoForge | Counts when |
+|---|---|---|---|
+| seen | `LivingEntity.hasLineOfSight(Entity)` | `LivingEntity.hasLineOfSight(Entity)`: dog's eye to the mob's eye, blocks that collide stop it, so no wall and no floor | true |
+| named | `Entity.customName() != null` | `Entity.hasCustomName()` | false |
+| leashed | `LivingEntity.isLeashed()` | `Leashable.isLeashed()` | false |
+| beingCured | `ZombieVillager.isConverting()` | `ZombieVillager.isConverting()` | false |
+| calm | An enderman or zombified piglin (`PigZombie`) that is not set on the owner or on this dog | The same (`Enderman`, `ZombifiedPiglin`) | false |
+
+**Anger, and what we took.** Both mobs are `NeutralMob`s in the game: they keep whom they are angry at, and the game sets them on it as their target (`NeutralMob.updatePersistentAnger`). Paper's API tells only `PigZombie.isAngry()` (angry at somebody, or at everybody), not at whom. So both platforms take the same fact, the mob's **target**: angry at the owner or at this dog means set on the owner or on this dog. Anger at another player, at another dog or at a villager doesn't count, and neither does an anger that the game has not yet turned into a target (the mob is then calm for us until it is). This is also a change for the guard's piglins: a piglin that was angry at somebody else used to count. A mob with a name, on a lead, or cured at the moment is left alone whatever its kind. The game leads no hostile mob (`Mob.canBeLeashed`); a lead comes from a plugin, a mod or a command.
 
 **Cuddle Buddy.** On a look: the owner is in the same world and in four blocks? Regeneration I heals when the remaining time is a multiple of 50 ticks (`RegenerationMobEffect`). Setting the time anew to a fixed value would hit that multiple again and again, and heal too fast. So the core answers “add exactly 50 ticks” when 50 or fewer remain. That keeps the game's pace, for any number of dogs, because the second dog finds more than 50 left. It ends at most 100 ticks after they part. If a stronger Regeneration is there, nothing is added. Ambient, without particles.
 
@@ -132,20 +144,22 @@ Decided by the owner on 2026-12-31, relayed by PO Winterqueen:
 3. **A sitting dog barks too** and stays sitting. The bark is no attack.
 4. **Ankle Biter counts for enemies only,** as built, and not for small animals such as a chicken or a rabbit.
 5. **A Sleeping Guardian that was told to sit stays sitting,** also for a mob near the bed.
+6. **Sonic Bark works only on a mob the dog can see** (2026-12-31, relayed by PO Winterqueen): a line of sight, not through walls or floors. The guard already asked for it; it now asks the same rule.
+7. **Both perks leave alone** a mob with a name tag's name, a leashed one, and a zombie villager that is being cured (2026-12-31).
+8. **Both perks leave calm endermen and calm zombified piglins alone** and act once those are angry at the owner or at the dog (2026-12-31). What the game can tell of the anger, and what we took, is [above](#which-mob-counts).
+9. **When the owner wakes up, the guard stops** (2026-12-31): the dog lets its target go and comes back to its owner by its normal behaviour.
 
 ### Open for the owner
 
 Built as described, and not decided:
 
-- Sonic Bark needs no line of sight: the dog also barks at a hostile mob behind a wall and pushes it.
-- Sonic Bark and the guard make no exception for a hostile mob that has a name, is on a lead or is calm (the guard leaves only calm zombified piglins alone), nor for a zombie villager that is being cured.
 - Sonic Bark doesn't move a hostile mob that rides, and doesn't push its mount instead; the wait starts all the same.
-- A Sleeping Guardian that went for a mob goes on chasing it after its owner has woken up, as far as a dog follows.
 
 ## 10. Checks
 
 - **Core:** one test per row of the rules and the borders (1.0 and 2.0 blocks), the no-match case, All American Dog, unreadable profile.
 - **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target. The sleeping owner also lies on the foot of the bed, has no respawn point, and has one at another bed. A hit is cancelled before and after Doggo hears of it. `check-fixture-log.sh` fails on an exception that the platform swallowed, such as “Could not pass event”. The perks of slice 2 have a stage of their own (`PerkStage`); Sonic Bark's wait is looked up again after the restart. The checks of the guard prove that the dog gets the mob as its target, or doesn't. They don't prove that it gets there or bites: their dogs stand still. Step 5 of the play test covers that.
+- **The rulings 6 to 9:** `PerkTargetsTest` has the rule (every fact alone, all combinations), `LookPerksTest` and `BedGuardTest` the way each perk uses it, and `BedGuardTest` `BedGuard.pursuit`. On both platforms seven server checks were added, in `LookPerkChecks` (through `SonicBarkRulingChecks`) and `BedGuardChecks`: a mob behind a wall; a mob with a name, on a lead and a zombie villager that is being cured; calm endermen and piglins; angry ones (each perk); the owner waking up. Sonic Bark's six dogs stand in two rows with mobs two blocks on, none within four blocks of another dog's mobs, so they run in the time of one check and all mobs refuse every push (the wait shows the bark). The guard's new scenes take three extra waits of 26 ticks; everything else runs beside existing checks. **Not run yet:** nothing in this paragraph is called tested until the GitHub run has passed, and the walk back to the owner is not checked (the fixture's dogs have no AI): play test step 8 covers it. A fault for each ruling is ready: `doggo-rulings-trial.py`, 7 faults.
 - **By hand:** play test, [Ankle Biter and Sleeping Guardian](../playtest.md#ankle-biter-and-sleeping-guardian) and [Sonic Bark, Cuddle Buddy and Water Dog](../playtest.md#sonic-bark-cuddle-buddy-and-water-dog).
 
 ## 11. Standards alignment
@@ -156,6 +170,7 @@ Built as described, and not decided:
 | Rules and numbers in the core | Ports and adapters; ADR 0007 | Adopt |
 | Damage | The platforms' own damage events; ADR 0013 | Adopt |
 | “Enemy” | The game's own mark | Adopt |
+| Which mob counts | One rule in the core (`PerkTargets`), facts from the platforms: the game's line of sight, name, lead, cure and target | Adopt the game's facts; the anger is taken from the target because Paper's API has nothing closer (section 4) |
 | Regeneration, push, air | The game's effect, knockback and air | Adopt |
 | Cooldown after a hit | The game's rule | Adapt: differs by platform, DOG-PERK-2 |
 | Limit of looks per tick | Round robin with a fixed budget | Adopt |

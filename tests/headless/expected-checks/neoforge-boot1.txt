@@ -105,9 +105,12 @@ NeoForge Sleeping Guardian goes by itself for a hostile mob near the bed of its 
 NeoForge Sleeping Guardian stays when it was told to sit
 NeoForge somebody else's dog and a dog with another perk don't guard the bed
 NeoForge Sleeping Guardian lets go of a mob that is further away than a dog follows
-NeoForge Sleeping Guardian leaves a creeper, a calm zombified piglin and a mob further from the bed alone
+NeoForge Sleeping Guardian leaves a creeper, a calm enderman, a calm zombified piglin and a mob further from the bed alone
 NeoForge Sleeping Guardian goes for a mob only when it sees it
 NeoForge Sleeping Guardian doesn't go for a mob that somebody else keeps from being a target
+NeoForge Sleeping Guardian lets go of its target when its owner wakes up
+NeoForge Sleeping Guardian leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+NeoForge Sleeping Guardian goes for an enderman that is angry at its owner and a zombified piglin that is angry at the dog
 NeoForge Sonic Bark pushes the closest hostile mob about five blocks straight away from the dog
 NeoForge Sonic Bark pushes nobody else and hurts nobody
 NeoForge a sitting dog barks and stays sitting
@@ -115,6 +118,10 @@ NeoForge Sonic Bark waits although a hostile mob is near
 NeoForge Sonic Bark is ready again after 600 ticks
 NeoForge a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
 NeoForge Sonic Bark doesn't sound for a player, a pet or a farm animal
+NeoForge Sonic Bark pushes a mob that it sees and not one behind a wall
+NeoForge Sonic Bark leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+NeoForge Sonic Bark leaves a calm enderman and a calm zombified piglin alone
+NeoForge Sonic Bark pushes an enderman that is angry at the owner and a zombified piglin that is angry at the dog
 NeoForge a dog that the game didn't let into the world doesn't bark
 NeoForge a dog born with Sonic Bark has it at once
 NeoForge Cuddle Buddy gives Regeneration I to the dog and its owner for a short time

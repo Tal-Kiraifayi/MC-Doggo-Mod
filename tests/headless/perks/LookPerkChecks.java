@@ -65,9 +65,11 @@ final class LookPerkChecks {
     private double healthBefore;
     private long since;
     private MobEffectInstance stronger;
+    private final SonicBarkRulingChecks rulings;
 
     LookPerkChecks(PerkStage stage) {
         this.stage = stage;
+        rulings = new SonicBarkRulingChecks(stage);
     }
 
     void addTo(WaitingSteps steps) {
@@ -161,11 +163,13 @@ final class LookPerkChecks {
         PerkStage.stand(stranger, DOG + 1, ROW);
         refused = stage.refusedDog(dog, owner, SONIC_BARK, REFUSED_DOG, ROW);
         stage.statue(EntityTypes.HUSK, REFUSED_DOG + 2, ROW);
+        rulings.setUp(owner);
     }
 
     private void leftOthersAlone() {
         stage.check(PerkStage.lastBark(dog) == null, "Sonic Bark doesn't sound for a player, a pet or a farm animal");
         stage.check(PerkStage.lastBark(refused) == null, "a dog that the game didn't let into the world doesn't bark");
+        rulings.check();
         PerkStage.stand(stranger, 0, 0);
         stage.clear();
         breed();

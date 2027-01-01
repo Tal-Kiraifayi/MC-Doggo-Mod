@@ -17,6 +17,11 @@ public final class LookPerksTest {
     private static final String CUDDLE_BUDDY = "1|dalmatian|COMPANION|dalmatian|dalmatian";
     private static final long NOW = 10_000;
     private static final Bite.Place DOG = new Bite.Place(0, 64, 0);
+    private static final PerkTargets.Facts UNSEEN = new PerkTargets.Facts(false, false, false, false, false);
+    private static final PerkTargets.Facts NAMED = new PerkTargets.Facts(true, false, false, false, true);
+    private static final PerkTargets.Facts LEASHED = new PerkTargets.Facts(false, true, false, false, true);
+    private static final PerkTargets.Facts BEING_CURED = new PerkTargets.Facts(false, false, true, false, true);
+    private static final PerkTargets.Facts CALM = new PerkTargets.Facts(false, false, false, true, true);
 
     // "When a hostile mob comes within four blocks and the perk is ready ... push the closest eligible hostile mob."
     @Test
@@ -43,6 +48,37 @@ public final class LookPerksTest {
             LookPerks.look(SONIC_BARK, look);
             assertEquals(0, look.barks, tooFar.toString());
         }
+    }
+
+    // The owner's rulings of 2026-12-31 (docs/design/companion-perks.md, section 9). PerkTargetsTest has the rule itself.
+    @Test
+    void theBarkIgnoresAMobThatTheDogDoesNotSee() {
+        assertEquals(List.of(1.0), pushesOfTheFartherOneWhenTheCloserOneIs(UNSEEN));
+    }
+
+    @Test
+    void theBarkIgnoresANamedAMobOnALeadAndAZombieVillagerBeingCured() {
+        for (var facts : List.of(NAMED, LEASHED, BEING_CURED)) {
+            assertEquals(List.of(1.0), pushesOfTheFartherOneWhenTheCloserOneIs(facts), facts.toString());
+        }
+    }
+
+    @Test
+    void theBarkIgnoresACalmMobAndPushesOnceItIsNotCalm() {
+        assertEquals(List.of(1.0), pushesOfTheFartherOneWhenTheCloserOneIs(CALM));
+        var look = new FakeLook();
+        var angry = look.hostileAt(0, 64, 2);
+        LookPerks.look(SONIC_BARK, look);
+        assertEquals(List.of(1.0), angry.pushes);
+    }
+
+    @Test
+    void theBarkWithNothingThatCountsKeepsItsWait() {
+        var look = new FakeLook();
+        look.hostileAt(0, 64, 2).facts = NAMED;
+        LookPerks.look(SONIC_BARK, look);
+        assertEquals(0, look.barks);
+        assertEquals(OptionalLong.empty(), look.lastBark);
     }
 
     // "Use 600 game ticks."
@@ -185,6 +221,15 @@ public final class LookPerksTest {
         }
     }
 
+    /** The closer mob has these facts; the one three blocks away is an ordinary hostile mob. */
+    private static List<Double> pushesOfTheFartherOneWhenTheCloserOneIs(PerkTargets.Facts facts) {
+        var look = new FakeLook();
+        look.hostileAt(0, 64, 1).facts = facts;
+        var farther = look.hostileAt(3, 64, 0);
+        LookPerks.look(SONIC_BARK, look);
+        return farther.pushes;
+    }
+
     private static int barksWhenLastBarkWas(OptionalLong last) {
         var look = new FakeLook();
         look.lastBark = last;
@@ -253,6 +298,7 @@ public final class LookPerksTest {
     private static final class FakeHostile implements Look.Hostile {
         private final Bite.Place place;
         private final List<Double> pushes = new ArrayList<>();
+        private PerkTargets.Facts facts = PerkTargets.Facts.ORDINARY;
 
         private FakeHostile(Bite.Place place) {
             this.place = place;
@@ -261,6 +307,11 @@ public final class LookPerksTest {
         @Override
         public Bite.Place place() {
             return place;
+        }
+
+        @Override
+        public PerkTargets.Facts facts() {
+            return facts;
         }
 
         @Override

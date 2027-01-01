@@ -8,20 +8,30 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /** A stone floor of 15 by 15 blocks in the air, for the perks that a dog uses by itself. Places count from its middle. */
 final class PerkStage {
     private static final int CHUNK = 100;
     private static final int REACH = 7;
+    private static final int WEAKNESS_TICKS = 200;
     private static final BlockPos MIDDLE = new BlockPos(CHUNK * 16 + 8, BringItScreenChecks.HEIGHT, 8);
 
     final ServerLevel world;
@@ -138,6 +148,56 @@ final class PerkStage {
     /** Stands still, in the air as well. */
     <T extends Mob> T statue(EntityType<T> type, double x, double z) {
         return spawn(type, x, z, PerkStage::holdStill);
+    }
+
+    /** Has a name, as from a name tag. */
+    <T extends Mob> T named(EntityType<T> type, double x, double z) {
+        var mob = statue(type, x, z);
+        mob.setCustomName(Component.literal("Rex"));
+        return mob;
+    }
+
+    /** On the lead of this player. */
+    <T extends Mob> T leashedTo(ServerPlayer holder, EntityType<T> type, double x, double z) {
+        var mob = statue(type, x, z);
+        mob.setLeashedTo(holder, false);
+        if (!mob.isLeashed()) {
+            throw new IllegalStateException("The mob didn't go on the lead: " + type);
+        }
+        return mob;
+    }
+
+    /** As a player does it: the zombie villager has Weakness, and the player gives it a golden apple. */
+    ZombieVillager beingCuredBy(ServerPlayer feeder, double x, double z) {
+        var villager = statue(EntityTypes.ZOMBIE_VILLAGER, x, z);
+        villager.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, WEAKNESS_TICKS));
+        feeder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_APPLE));
+        villager.mobInteract(feeder, InteractionHand.MAIN_HAND);
+        feeder.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        if (!villager.isConverting()) {
+            throw new IllegalStateException("The zombie villager isn't being cured");
+        }
+        return villager;
+    }
+
+    /** The game sets an angry enderman or zombified piglin on whom it is angry at. */
+    <T extends Mob> T setOn(T mob, LivingEntity target) {
+        mob.setTarget(target);
+        if (mob.getTarget() != target) {
+            throw new IllegalStateException("The mob didn't take its target: " + mob.getType());
+        }
+        return mob;
+    }
+
+    /** A wall of this block, as high as it is given, from x1 to x2 and from z1 to z2. */
+    void fill(Block block, int x1, int x2, int z1, int z2, int height) {
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) {
+                for (int up = 0; up < height; up++) {
+                    world.setBlockAndUpdate(block(x, up, z), block.defaultBlockState());
+                }
+            }
+        }
     }
 
     /** Can be pushed and falls, and does nothing by itself. */

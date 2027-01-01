@@ -42,7 +42,8 @@ public final class LookPerks {
         if (!isBarkReady(look, now)) {
             return;
         }
-        Nearest.within(BARK_RANGE, look.dog(), look.hostilesAround(BARK_RANGE), Look.Hostile::place).ifPresent(closest -> {
+        var hostiles = PerkTargets.counting(look.hostilesAround(BARK_RANGE), Look.Hostile::facts);
+        Nearest.within(BARK_RANGE, look.dog(), hostiles, Look.Hostile::place).ifPresent(closest -> {
             // First of all, so that a push that somebody cancels uses up the wait as well.
             look.saveBark(now);
             look.playBark();

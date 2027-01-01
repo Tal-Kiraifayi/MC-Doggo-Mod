@@ -4,6 +4,7 @@ import dev.dogbreeds.core.Bite.Place;
 import dev.dogbreeds.core.Look;
 import dev.dogbreeds.core.LookPerks;
 import dev.dogbreeds.core.LookRound;
+import dev.dogbreeds.core.PerkTargets;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -112,6 +113,11 @@ final class NeoForgeDogLooks {
         @Override
         public Place place() {
             return NeoForgePlaces.placeOf(mob);
+        }
+
+        @Override
+        public PerkTargets.Facts facts() {
+            return NeoForgeMobFacts.of(mob, dog);
         }
 
         /** The game pushes against the direction it is given. The source only names a cause; nobody is hurt. */

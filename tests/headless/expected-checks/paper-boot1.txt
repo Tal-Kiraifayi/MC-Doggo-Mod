@@ -105,9 +105,12 @@ Paper Sleeping Guardian goes by itself for a hostile mob near the bed of its sle
 Paper Sleeping Guardian stays when it was told to sit
 Paper somebody else's dog and a dog with another perk don't guard the bed
 Paper Sleeping Guardian lets go of a mob that is further away than a dog follows
-Paper Sleeping Guardian leaves a creeper, a calm zombified piglin and a mob further from the bed alone
+Paper Sleeping Guardian leaves a creeper, a calm enderman, a calm zombified piglin and a mob further from the bed alone
 Paper Sleeping Guardian goes for a mob only when it sees it
 Paper Sleeping Guardian doesn't go for a mob that somebody else keeps from being a target
+Paper Sleeping Guardian lets go of its target when its owner wakes up
+Paper Sleeping Guardian leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+Paper Sleeping Guardian goes for an enderman that is angry at its owner and a zombified piglin that is angry at the dog
 Paper Sonic Bark pushes the closest hostile mob about five blocks straight away from the dog
 Paper Sonic Bark pushes nobody else and hurts nobody
 Paper a sitting dog barks and stays sitting
@@ -115,6 +118,10 @@ Paper Sonic Bark waits although a hostile mob is near
 Paper Sonic Bark is ready again after 600 ticks
 Paper a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
 Paper Sonic Bark doesn't sound for a player, a pet or a farm animal
+Paper Sonic Bark pushes a mob that it sees and not one behind a wall
+Paper Sonic Bark leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+Paper Sonic Bark leaves a calm enderman and a calm zombified piglin alone
+Paper Sonic Bark pushes an enderman that is angry at the owner and a zombified piglin that is angry at the dog
 Paper a dog that the game didn't let into the world doesn't bark
 Paper a dog born with Sonic Bark has it at once
 Paper Cuddle Buddy gives Regeneration I to the dog and its owner for a short time

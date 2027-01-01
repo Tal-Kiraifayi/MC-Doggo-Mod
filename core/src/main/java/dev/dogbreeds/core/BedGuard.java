@@ -29,12 +29,35 @@ public final class BedGuard {
         return DogTraits.has(savedProfile, TRAIT);
     }
 
+    /** What the guard does with a target that it sent a dog after. */
+    public enum Pursuit {
+        /** The dog goes on. */
+        KEEP,
+        /** The dog has another target or none: it is not ours any more, so the dog is left alone. */
+        FORGET,
+        /** The dog lets go and comes back to its owner by its normal behaviour. */
+        LET_GO
+    }
+
     /**
      * @param followRange how far this dog follows a target
-     * @param threats the mobs near the bed that this dog sees and may attack
+     * @param threats the mobs near the bed that this dog may attack
+     * @param factsOf what {@link PerkTargets} asks of each of them, for this dog
      */
     public static <T> Optional<T> target(Bite.Place dog, double followRange, Collection<T> threats,
-                                         Function<T, Bite.Place> placeOf) {
-        return Nearest.within(followRange, dog, threats, placeOf);
+                                         Function<T, Bite.Place> placeOf, Function<T, PerkTargets.Facts> factsOf) {
+        return Nearest.within(followRange, dog, PerkTargets.counting(threats, factsOf), placeOf);
+    }
+
+    /**
+     * @param dogStillHasIt the dog still has the target that the guard sent it after
+     * @param ownerSleeps the owner is there and asleep
+     * @param targetIsLost the target is further away than the dog follows, or in another world
+     */
+    public static Pursuit pursuit(boolean dogStillHasIt, boolean ownerSleeps, boolean targetIsLost) {
+        if (!dogStillHasIt) {
+            return Pursuit.FORGET;
+        }
+        return ownerSleeps && !targetIsLost ? Pursuit.KEEP : Pursuit.LET_GO;
     }
 }
