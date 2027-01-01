@@ -43,7 +43,7 @@ public interface QuirkDog {
 
     boolean isOnGround();
 
-    /** Within the last half second or so. Whoever hit it has pushed it too. */
+    /** Within the last second: half of one on NeoForge, a whole one on Paper. Whoever hit it has pushed it too. */
     boolean wasJustHit();
 
     /** The game still moves it along a path. */
