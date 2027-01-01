@@ -204,5 +204,5 @@ A public download that players' games fetch by themselves is new for this projec
 ## 9. Open
 
 - **For the owner:** where the pack lies; where the art comes from; one look per breed or one per breed and coat.
-- **Then:** an ADR that replaces ADR 0008 and corrects the sentence in ADR 0012.
+- **Then:** an ADR that replaces ADR 0008 and says how way C makes the sentence in ADR 0012 true: vanilla looks for a player who declines.
 - **Not verified:** everything on a screen; way C on both platforms; joining NeoForge without the mod when the JAR has variants; GitHub's redirect; the move to `paper-plugin.yml`; what happens when another plugin replaces the packs.
