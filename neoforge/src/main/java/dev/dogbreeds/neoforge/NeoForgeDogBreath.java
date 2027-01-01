@@ -40,6 +40,6 @@ final class NeoForgeDogBreath {
 
     /** With such an effect a player without air doesn't drown, so neither does the dog. */
     private static int airOf(LivingEntity owner) {
-        return MobEffectUtil.hasWaterBreathing(owner) ? Math.max(1, owner.getAirSupply()) : owner.getAirSupply();
+        return owner.getAirSupply();
     }
 }

@@ -23,7 +23,7 @@ final class PaperDogBite implements Listener {
     }
 
     /** Early, so that a plugin that caps, changes or cancels damage at the normal order has the last word. */
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBite(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Wolf dog) || !dog.isTamed()
                 || !DamageType.MOB_ATTACK.equals(event.getDamageSource().getDamageType())) {
@@ -54,7 +54,9 @@ final class PaperDogBite implements Listener {
 
         @Override
         public List<BedBlock> bedOfSleepingOwner() {
-            return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).map(PaperPlaces::bedOf).orElse(List.of());
+            return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).filter(owner -> owner.getRespawnLocation(false) != null)
+                    .map(owner -> owner.getRespawnLocation(false))
+                    .map(bed -> List.of(new BedBlock(bed.getBlockX(), bed.getBlockY(), bed.getBlockZ()))).orElse(List.of());
         }
     }
 }

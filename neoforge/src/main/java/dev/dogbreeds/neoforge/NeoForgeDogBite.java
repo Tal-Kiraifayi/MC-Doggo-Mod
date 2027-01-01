@@ -48,7 +48,10 @@ final class NeoForgeDogBite {
 
         @Override
         public List<BedBlock> bedOfSleepingOwner() {
-            return NeoForgePlaces.ownerBeside(dog).map(NeoForgePlaces::bedOf).orElse(List.of());
+            return NeoForgePlaces.ownerBeside(dog).filter(LivingEntity::isSleeping)
+                    .map(owner -> ((net.minecraft.server.level.ServerPlayer) owner).getRespawnConfig())
+                    .map(config -> config.respawnData().pos())
+                    .map(bed -> List.of(new BedBlock(bed.getX(), bed.getY(), bed.getZ()))).orElse(List.of());
         }
     }
 }

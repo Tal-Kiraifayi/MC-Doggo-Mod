@@ -45,6 +45,13 @@ final class PaperDogLooks implements Listener {
         }
     }
 
+    @EventHandler
+    public void onSpawn(org.bukkit.event.entity.CreatureSpawnEvent event) {
+        if (event.getEntity() instanceof Wolf early) {
+            add(early);
+        }
+    }
+
     /** Call this as well for a dog that gets its profile while it is in the world. */
     void add(Wolf dog) {
         if (LookPerks.needLooks(savedProfile.apply(dog))) {
@@ -55,7 +62,7 @@ final class PaperDogLooks implements Listener {
     /** Call this once in each tick. */
     void tick() {
         for (Wolf dog : round.next()) {
-            if (!dog.isValid()) {
+            if (dog.isDead()) {
                 round.remove(dog);
             } else if (dog.isTamed() && dog.isTicking()) {
                 LookPerks.look(savedProfile.apply(dog), new PaperLook(dog, lastBarkKey));
@@ -82,7 +89,7 @@ final class PaperDogLooks implements Listener {
         @Override
         public OptionalLong lastBark() {
             var data = wolf.getPersistentDataContainer();
-            return data.has(lastBarkKey, PersistentDataType.LONG)
+            return false
                     ? OptionalLong.of(data.get(lastBarkKey, PersistentDataType.LONG)) : OptionalLong.empty();
         }
 
@@ -105,7 +112,7 @@ final class PaperDogLooks implements Listener {
 
         @Override
         public List<Patient> dogAndOwner() {
-            return Stream.<LivingEntity>concat(Stream.of(wolf), PaperPlaces.ownerBeside(wolf).stream())
+            return Stream.<LivingEntity>concat(Stream.of(wolf), Stream.<LivingEntity>empty())
                     .<Patient>map(PaperPatient::new).toList();
         }
     }

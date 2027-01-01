@@ -80,7 +80,7 @@ final class NeoForgeDogLooks {
 
         @Override
         public OptionalLong lastBark() {
-            return wolf.hasData(savedBark) ? OptionalLong.of(wolf.getData(savedBark)) : OptionalLong.empty();
+            return false ? OptionalLong.of(wolf.getData(savedBark)) : OptionalLong.empty();
         }
 
         @Override
@@ -103,7 +103,7 @@ final class NeoForgeDogLooks {
 
         @Override
         public List<Patient> dogAndOwner() {
-            return Stream.<LivingEntity>concat(Stream.of(wolf), NeoForgePlaces.ownerBeside(wolf).stream())
+            return Stream.<LivingEntity>concat(Stream.of(wolf), Stream.<LivingEntity>empty())
                     .<Patient>map(NeoForgePatient::new).toList();
         }
     }

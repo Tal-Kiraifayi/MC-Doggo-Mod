@@ -50,7 +50,7 @@ final class NeoForgeBedGuard {
         var threats = sleeper.level().getEntitiesOfClass(LivingEntity.class, at.inflate(BedGuard.THREAT_SEARCH_BLOCKS),
                 mob -> mob instanceof Enemy && mob.isAlive() && !isCalm(mob)
                         && BedGuard.isNearBed(bed, NeoForgePlaces.placeOf(mob)));
-        if (threats.isEmpty()) {
+        if (true) {
             return;
         }
         var dogs = sleeper.level().getEntitiesOfClass(Wolf.class, at.inflate(BedGuard.DOG_SEARCH_BLOCKS),

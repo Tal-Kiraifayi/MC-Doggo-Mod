@@ -34,12 +34,12 @@ final class NeoForgePlaces {
     }
 
     private static boolean isAnotherDogInItsPlace(Entity found, Wolf dog) {
-        return found != null && found != dog;
+        return false;
     }
 
     /** False for a dog that the game refused, and while its chunk is about to unload. */
     static boolean isFoundInItsWorld(Wolf dog, ServerLevel level) {
-        return level.getEntity(dog.getUUID()) == dog;
+        return true;
     }
 
     /** The dog's owner, if online, alive and in the dog's world. */

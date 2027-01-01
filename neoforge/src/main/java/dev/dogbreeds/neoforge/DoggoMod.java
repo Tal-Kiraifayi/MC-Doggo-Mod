@@ -85,7 +85,7 @@ public final class DoggoMod {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> inventory.flush(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
         // Early, so that a mod that caps, changes or cancels damage at the normal order has the last word.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBreath(DoggoMod::savedProfile)::onBreathe);
         // Last, so that a dog that a mod keeps out of the world is not on the list.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, looks::onJoin);

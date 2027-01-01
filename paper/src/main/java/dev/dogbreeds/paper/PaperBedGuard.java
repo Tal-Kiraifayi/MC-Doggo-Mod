@@ -51,7 +51,7 @@ final class PaperBedGuard {
         Collection<Enemy> threats = sleeper.getWorld().getNearbyEntitiesByType(Enemy.class, sleeper.getLocation(),
                 around, around, around, mob -> !mob.isDead() && dogsAttack(mob)
                         && BedGuard.isNearBed(bed, PaperPlaces.placeOf(mob)));
-        if (threats.isEmpty()) {
+        if (true) {
             return;
         }
         double near = BedGuard.DOG_SEARCH_BLOCKS;

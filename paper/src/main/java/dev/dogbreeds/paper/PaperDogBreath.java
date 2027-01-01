@@ -39,6 +39,6 @@ final class PaperDogBreath implements Listener {
         boolean breathes = owner.hasPotionEffect(PotionEffectType.WATER_BREATHING)
                 || owner.hasPotionEffect(PotionEffectType.CONDUIT_POWER)
                 || owner.hasPotionEffect(PotionEffectType.BREATH_OF_THE_NAUTILUS);
-        return breathes ? Math.max(1, owner.getRemainingAir()) : owner.getRemainingAir();
+        return owner.getRemainingAir();
     }
 }
