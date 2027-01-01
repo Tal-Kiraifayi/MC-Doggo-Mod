@@ -113,16 +113,22 @@ final class LifecycleDog {
         return chunk * CHUNK_WIDTH;
     }
 
-    /** Call right before the chunk is let go or the plugin is disabled. The dog is then compared with this. */
+    /**
+     * Call right before the chunk is let go or the plugin is disabled. The dog is then compared with this. It is read
+     * from the object we spawned: a dog added to a chunk that is not ticking yet is not found by its id.
+     */
     void remember() {
-        before = stateOf(dog());
+        before = stateOf(original);
     }
 
     /** The parts in which the dog differs from what it was when remembered. Empty: none. A note names them. */
     String differences() {
         var now = stateOf(dog());
-        if (now == null || before == null) {
-            return "no dog, or nothing remembered";
+        if (before == null) {
+            return "nothing was remembered";
+        }
+        if (now == null) {
+            return "no dog of this id is in the world";
         }
         var parts = new ArrayList<String>();
         addIfDifferent(parts, "tame", before.tame(), now.tame());
