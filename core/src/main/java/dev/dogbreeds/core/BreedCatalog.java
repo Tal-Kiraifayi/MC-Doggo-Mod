@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -61,6 +62,11 @@ public final class BreedCatalog {
         return breed;
     }
 
+    /** The breed as players read it. */
+    public String breedName(DogProfile dog) {
+        return dog.isAllAmericanDog() ? "All American Dog" : breed(dog.breedId()).name();
+    }
+
     public String quirkId(DogProfile dog) {
         return breed(dog.quirkSourceBreedId()).quirkId();
     }
@@ -76,8 +82,13 @@ public final class BreedCatalog {
         if (resource == null) {
             throw new IllegalStateException("Missing built-in breeds.tsv");
         }
+        return load(new InputStreamReader(resource, StandardCharsets.UTF_8));
+    }
+
+    /** Reads a catalog from tab-separated text. Package-private so tests can feed it a malformed file. */
+    static BreedCatalog load(Reader source) {
         var breeds = new LinkedHashMap<String, Breed>();
-        try (var reader = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+        try (var reader = new BufferedReader(source)) {
             if (!HEADER.equals(reader.readLine())) {
                 throw new IllegalStateException("Unexpected header in breeds.tsv");
             }

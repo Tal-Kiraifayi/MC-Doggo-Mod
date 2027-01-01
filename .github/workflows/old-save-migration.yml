@@ -1,0 +1,128 @@
+# Old-save migration check (F3, DOG-SAVE-1, #47): a real old save is made on NeoForge 1.21.1 with the published
+# Doggo v0.2.0 JAR (checksum pinned), copied to NeoForge 26.4.1 with the JAR built from this commit, and opened twice.
+# It runs only when called or started by hand, never on a push or a pull request.
+# With `mutants` it also proves the check can fail: once with the migration step taken out, once with its warning.
+name: Old-save migration
+
+on:
+  workflow_call:
+    inputs:
+      mutants:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      mutants:
+        description: "Also run the two proof runs that must fail"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  old-save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Install both NeoForge servers and fetch the published v0.2.0 JAR
+        run: |
+          set -euo pipefail
+          file=verified-versions.json
+          nf=$(jq -er '.targets[.activeTarget].neoforge.version' "$file")
+          [[ "$nf" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$ ]] || { echo "NeoForge version '$nf' in $file is empty or malformed."; exit 1; }
+          echo "Opening the old save on NeoForge $nf (active target: $(jq -r .activeTarget "$file"))"
+          echo "NEOFORGE_VERSION=$nf" >> "$GITHUB_ENV"
+          install() { # <version> <dir>
+            base="https://maven.neoforged.net/releases/net/neoforged/neoforge/$1"
+            curl -fsSL -o "$RUNNER_TEMP/installer-$1.jar" "$base/neoforge-$1-installer.jar"
+            curl -fsSL -o "$RUNNER_TEMP/installer-$1.sha256" "$base/neoforge-$1-installer.jar.sha256"
+            echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer-$1.sha256")  $RUNNER_TEMP/installer-$1.jar" | sha256sum -c -
+            mkdir -p "$2"
+            # The Minecraft EULA is accepted here for Doggo's server tests on GitHub's machines: the owner allowed
+            # them on a card on 2026-12-26 ("Yes, on GitHub (Recommended)").
+            echo "eula=true" > "$2/eula.txt"
+            "$JAVA_HOME_25_X64/bin/java" -jar "$RUNNER_TEMP/installer-$1.jar" --install-server "$2"
+            test -s "$2/libraries/net/neoforged/neoforge/$1/unix_args.txt"
+          }
+          install 21.1.268 "$RUNNER_TEMP/home-21"
+          install "$nf" "$RUNNER_TEMP/home-26"
+          curl -fsSL -o "$RUNNER_TEMP/doggo-0.2.0.jar" \
+            "https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/download/v0.2.0/mc-doggo-mod-neoforge-0.2.0.jar"
+          echo "cfa88c1c0da4f3b0c89d302742a490467c085bf7c314de35d410e37ca2ac15a4  $RUNNER_TEMP/doggo-0.2.0.jar" | sha256sum -c -
+      - name: Build the NeoForge JAR of this commit
+        run: |
+          set -euo pipefail
+          bash gradlew :neoforge:jar
+          cp "$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)" "$RUNNER_TEMP/doggo-shipped.jar"
+      - name: Make the old save with v0.2.0 on NeoForge 1.21.1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/work"   # made/ must not exist: old-save-make.sh creates it and refuses an existing folder
+          cd "$RUNNER_TEMP/work"
+          JAVA_21="$JAVA_HOME_21_X64/bin/java" bash "$GITHUB_WORKSPACE/tests/headless/old-save-make.sh" \
+            "$RUNNER_TEMP/home-21" "$RUNNER_TEMP/doggo-0.2.0.jar" "$RUNNER_TEMP/made"
+      - name: Open it on NeoForge 26.4.1 with the shipped code, twice (must pass)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/work"
+          JAVA_25="$JAVA_HOME_25_X64/bin/java" bash "$GITHUB_WORKSPACE/tests/headless/old-save-check.sh" \
+            "$RUNNER_TEMP/home-26" "$RUNNER_TEMP/doggo-shipped.jar" "$RUNNER_TEMP/made" shipped
+      - name: Proof run, migration step taken out (must fail for that reason)
+        if: ${{ inputs.mutants }}
+        run: |
+          set -euo pipefail
+          file=neoforge/src/main/java/dev/dogbreeds/neoforge/mixin/EntityProfileLoadMixin.java
+          sed -i '/return DogProfileAttachment\.upgradeLegacyInput(/,/\.or(() -> child);/c\        return child;' "$file"
+          if grep -q 'upgradeLegacyInput' "$file"; then echo "The migration call is still in the mixin."; exit 1; fi
+          bash gradlew :neoforge:jar
+          cp "$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)" "$RUNNER_TEMP/doggo-nomigration.jar"
+          cd "$RUNNER_TEMP/work"
+          set +e
+          JAVA_25="$JAVA_HOME_25_X64/bin/java" bash "$GITHUB_WORKSPACE/tests/headless/old-save-check.sh" \
+            "$RUNNER_TEMP/home-26" "$RUNNER_TEMP/doggo-nomigration.jar" "$RUNNER_TEMP/made" nomigration | tee "$RUNNER_TEMP/nomigration.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -ne 0
+          grep -q "CHECK FAIL start 1: good wolf keeps its exact profile" "$RUNNER_TEMP/nomigration.out"
+      - name: Proof run, migration warning taken out (must fail for that reason)
+        if: ${{ inputs.mutants }}
+        run: |
+          set -euo pipefail
+          git checkout -- neoforge/src
+          file=neoforge/src/main/java/dev/dogbreeds/neoforge/DogProfileAttachment.java
+          sed -i '/checkLegacyProfile(attachments\.getString(KEY)\.orElseThrow(), reporter);/d' "$file"
+          if grep -q 'checkLegacyProfile(attachments' "$file"; then echo "The warning call is still there."; exit 1; fi
+          bash gradlew :neoforge:jar
+          cp "$(ls neoforge/build/libs/mc-doggo-mod-neoforge-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)" "$RUNNER_TEMP/doggo-nowarning.jar"
+          cd "$RUNNER_TEMP/work"
+          set +e
+          JAVA_25="$JAVA_HOME_25_X64/bin/java" bash "$GITHUB_WORKSPACE/tests/headless/old-save-check.sh" \
+            "$RUNNER_TEMP/home-26" "$RUNNER_TEMP/doggo-nowarning.jar" "$RUNNER_TEMP/made" nowarning | tee "$RUNNER_TEMP/nowarning.out"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -ne 0
+          grep -q "CHECK PASS start 1: good wolf keeps its exact profile" "$RUNNER_TEMP/nowarning.out"
+          grep -q "CHECK FAIL start 1: migration warning count 0, want 1" "$RUNNER_TEMP/nowarning.out"
+      - name: Upload logs and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: old-save-migration-logs-${{ inputs.mutants && 'with-proof-runs' || 'shipped' }}
+          path: |
+            ${{ runner.temp }}/work/old-save-logs-*/*.log
+            ${{ runner.temp }}/made/expected/*
+            ${{ runner.temp }}/made/logs/*.log
+            ${{ runner.temp }}/*.out
+          retention-days: 7
+          if-no-files-found: warn

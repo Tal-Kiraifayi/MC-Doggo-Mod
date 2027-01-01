@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
- * Shared assignment logic for a successful tame or a tamed puppy birth.
+ * Shared assignment logic for tamed wolves, including pups and wolves first seen on load.
  */
 public final class DogInitializer {
     private final BreedCatalog catalog = BreedCatalog.standard();
@@ -22,9 +22,20 @@ public final class DogInitializer {
         return Optional.empty();
     }
 
+    public Optional<DogProfile> initialize(String registryId, DogOrigin origin, boolean tamed,
+                                           boolean hasSavedProfile, RandomGenerator random) {
+        if (!tamed || hasSavedProfile) {
+            return Optional.empty();
+        }
+        return rollVanillaCoat(registryId, random).map(profile -> profile.withOrigin(origin));
+    }
+
     public String assignmentMessage(DogProfile profile) {
-        String breed = profile.isAllAmericanDog() ? "All American Dog" : catalog.breed(profile.breedId()).name();
-        return "Dog breed %s (%s)".formatted(breed, profile.role().displayName());
+        String message = "Dog breed %s (%s)".formatted(catalog.breedName(profile), profile.role().displayName());
+        if (profile.origin() == DogOrigin.TAMED_BEFORE_DOGGO) {
+            return message + " · Origin: " + profile.origin().displayName();
+        }
+        return message;
     }
 
     /**
@@ -35,8 +46,8 @@ public final class DogInitializer {
         Objects.requireNonNull(coat, "coat");
         Objects.requireNonNull(random, "random");
 
-        boolean allAmericanDog = random.nextInt(1, 101) <= 3;
-        DogRole role = DogRole.fromRoll(random.nextInt(1, 101));
+        boolean allAmericanDog = RollThresholds.isAllAmericanDog(drawPercentile(random));
+        DogRole role = DogRole.fromRoll(drawPercentile(random));
         List<BreedCatalog.Breed> candidates = allAmericanDog ? catalog.sourceBreeds() : catalog.poolFor(coat);
 
         String quirkSource = pickBreedId(candidates, random);
@@ -46,6 +57,10 @@ public final class DogInitializer {
             perkSources.put(tier, allAmericanDog ? pickBreedId(candidates, random) : assignedBreed);
         }
         return new DogProfile(assignedBreed, role, quirkSource, perkSources);
+    }
+
+    private static int drawPercentile(RandomGenerator random) {
+        return random.nextInt(RollThresholds.MIN_ROLL, RollThresholds.rollBound());
     }
 
     private static String pickBreedId(List<BreedCatalog.Breed> candidates, RandomGenerator random) {

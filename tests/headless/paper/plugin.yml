@@ -1,0 +1,5 @@
+name: BringItPaperFixture
+version: '1'
+main: doggofixture.BringItPaperFixture
+api-version: '26.4.1'
+depend: [MCDoggoMod]

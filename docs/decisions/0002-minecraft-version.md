@@ -1,7 +1,26 @@
-# Minecraft version policy
+# 0002. Target Lab N
 
-Doggo targets the latest stable Minecraft Java Edition release or the immediately preceding stable release (N−1). Pick one target for each Doggo release and build both supported platforms against it.
+- Status: Superseded
+- Superseded by standards ADR 0017
+- Date: 2026-12-08
+- Decider: Project owner (LAB)
 
-The v0.3.0 target is Minecraft Java Edition 26.3 and Java 25. This matches Hallonia’s Paper 26.3 build 273 test world. At the time of this decision, Mojang lists 26.4 as the latest release and 26.3 as N−1.
+## Context
 
-Minecraft 1.21.1 remains the target of the historical v0.2.0 release. It cannot load the Hallonia 26.3 test world. Use a copy of the world for playtests and keep the existing versioned dog profile data during the upgrade.
+Doggo previously chose the latest stable Minecraft release or its immediate predecessor per project. Minecraft converts worlds forward, so independent target choices can prevent Doggo and Hallonia from testing on the same baseline.
+
+## Options considered
+
+Recorded decision: target Lab N under standards ADR 0017.
+
+Other options offered: not recorded
+
+## Decision
+
+Owner, 2026-12-08: “Yes this should be the build test standard for all Mc mods we do”
+
+Standards ADR 0017 supersedes Doggo’s per-project version policy. Doggo’s `main` targets Lab N, currently Minecraft 26.3 on Java 25. Executive Coordination reports new versions and regressions. A lab roll requires owner approval. [Standards ADR 0017](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0017-minecraft-lab-n-and-n-minus-1.md)
+
+## Consequences
+
+`dev/26.4` can preview newer loaders while `main` follows Lab N. The daily upstream workflow supplies version and build information to Executive Coordination. Historical v0.2.0 builds target 1.21.1.

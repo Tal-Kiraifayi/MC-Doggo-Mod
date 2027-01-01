@@ -40,6 +40,12 @@ def latest_loaders(game):
     return paper_build, neo_build
 
 
+def in_support_window(game, releases):
+    """The latest version line or the one before it. 26.4 and its update 26.4.1 are one line."""
+    lines = list(dict.fromkeys(tuple(release.split(".")[:2]) for release in releases))
+    return tuple(game.split(".")[:2]) in lines[:2]
+
+
 def main():
     config = json.loads(Path("verified-versions.json").read_text(encoding="utf-8"))
     manifest = json.loads(fetch(MOJANG))
@@ -50,7 +56,7 @@ def main():
     lines = [f"Latest stable Minecraft: {latest}. Main: {main_game}.",
              f"Available for {latest}: Paper {paper or 'pending'}, NeoForge {neo or 'pending'}."]
     problem = False
-    if main_game not in stable[:2]:
+    if not in_support_window(main_game, stable):
         lines.append("Main is outside the latest/N−1 support window.")
         problem = True
     if latest != main_game and paper and neo:

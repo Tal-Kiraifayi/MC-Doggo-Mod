@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[12,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "bring_it_fixture"
+version = "1"
+displayName = "Bring It fixture"
