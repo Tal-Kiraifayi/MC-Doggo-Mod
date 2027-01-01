@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.block.Block;
@@ -149,10 +150,18 @@ final class BedGuardChecks {
     }
 
     private void ownerWakes() {
-        if (guardian.getTarget() != intruder) {
-            throw new IllegalStateException("The dog didn't keep the mob that hit it as its target");
+        // The guard set that target itself, so the check below would pass without the game's goal. The goal has to run.
+        if (!isHoldingItsTargetByAHit()) {
+            throw new IllegalStateException("The dog's own goal for a mob that hit it is not running");
         }
+        // The mob has hit again since the goal started: the goal takes only the time of the hit it started on.
+        guardian.setLastHurtByMob(intruder);
         owner.stopSleepInBed(true, true);
+    }
+
+    private boolean isHoldingItsTargetByAHit() {
+        return guardian.getTarget() == intruder && guardian.targetSelector.getAvailableGoals().stream()
+                .anyMatch(wrapped -> wrapped.isRunning() && wrapped.getGoal() instanceof HurtByTargetGoal);
     }
 
     private void letGoWhenTheOwnerWoke() {

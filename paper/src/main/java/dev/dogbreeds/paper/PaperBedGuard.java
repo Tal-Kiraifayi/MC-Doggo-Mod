@@ -48,10 +48,13 @@ final class PaperBedGuard {
 
     /**
      * A mob that has hit the dog is also held by the game's own target goals, which would set it again. So they stop as
-     * well, and the old hit is forgotten with them: a new hit counts again.
+     * well. A goal remembers only the time of the hit it started on, so a mob that has hit again since would be taken up
+     * again from the dog's memory of it: that memory, and the anger, are cleared too (the game's stopBeingAngry: last
+     * attacker, target and anger, and nothing else: not sitting, owner or collar). Only a hit after this counts again.
      */
     private static void letGo(Wolf dog) {
         Bukkit.getMobGoals().getRunningGoals(dog, GoalType.TARGET).forEach(Goal::stop);
+        dog.setAngry(false);
         dog.setTarget(null);
     }
 
