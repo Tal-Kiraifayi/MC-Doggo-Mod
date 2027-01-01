@@ -23,6 +23,8 @@ jobs:
         run: bash scripts/test_compare_jar_sha256.sh
       - name: Test that the old-save scripts refuse an existing folder and report a bad server stop
         run: bash scripts/test_old_save_make_refuses.sh
+      - name: Test the support window of the daily version check
+        run: python3 scripts/test_check_upstream_versions.py
       - name: Check that players without the mod are not shut out, and test that check
         run: |
           python3 scripts/test_check_client_optional.py
