@@ -56,7 +56,7 @@ final class NeoForgeDogLooks {
             if (NeoForgePlaces.isGone(dog, event.getServer())) {
                 round.remove(dog);
             } else if (dog.isAlive() && dog.isTame() && dog.level() instanceof ServerLevel level
-                    && level.isPositionEntityTicking(dog.blockPosition())) {
+                    && level.isPositionEntityTicking(dog.blockPosition()) && NeoForgePlaces.isFoundInItsWorld(dog, level)) {
                 LookPerks.look(savedProfile.apply(dog), new NeoForgeLook(dog, level, lastBark));
             }
         }

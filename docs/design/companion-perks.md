@@ -62,7 +62,7 @@ trait IDs of the dog          one table per kind of moment       answer
 
 - Every 10 ticks, for each sleeping player (not each dog): hostile mobs within two blocks of the bed. Usually none, and that is the end.
 - Then the owner's Sleeping Guardian dogs that are no further from the mob than a dog follows (`FOLLOW_RANGE`, 16 blocks), weren't told to sit, have no target and see the mob. Each goes for the closest one. Not creepers and ghasts, which the game's dogs leave alone, nor calm zombified piglins. An enderman counts, calm or not.
-- **A dog that was told to sit stays sitting.** That was our choice, for the owner to veto: an order is an order.
+- **A dog that was told to sit stays sitting.** An order is an order (section 9).
 - On NeoForge `Mob.setTarget` tells other mods. On Paper `Mob.setTarget` tells nobody, so the adapter calls `EntityTargetLivingEntityEvent` first (reason `CUSTOM`) and does what the event says in the end.
 - The game never lets go of a target that somebody else gave the dog, however far away it is. So the guard remembers which dogs it sent, and takes the target back when the mob is further away than the dog follows, or in another world. Nothing of this is saved.
 - The bed is where the sleeper lies, the same as for the bite. `Player.getBedLocation` on Paper is the respawn point and is not used.
@@ -131,13 +131,21 @@ Decided by the owner on 2026-12-31, relayed by PO Winterqueen:
 2. **Sonic Bark pushes about five blocks:** strength 1.0, twice what one level of Knockback adds to a sword. Calculated from the game's rules: 5.2 blocks on flat stone. The server check asks for 4 to 6.5 and writes the measured distance into its log (`FIXTURE NOTE`).
 3. **A sitting dog barks too** and stays sitting. The bark is no attack.
 4. **Ankle Biter counts for enemies only,** as built, and not for small animals such as a chicken or a rabbit.
+5. **A Sleeping Guardian that was told to sit stays sitting,** also for a mob near the bed.
 
-Ours, for the owner to veto: a Sleeping Guardian that was told to sit does not get up for a mob near the bed (section 3).
+### Open for the owner
+
+Built as described, and not decided:
+
+- Sonic Bark needs no line of sight: the dog also barks at a hostile mob behind a wall and pushes it.
+- Sonic Bark and the guard make no exception for a hostile mob that has a name, is on a lead or is calm (the guard leaves only calm zombified piglins alone), nor for a zombie villager that is being cured.
+- Sonic Bark doesn't move a hostile mob that rides, and doesn't push its mount instead; the wait starts all the same.
+- A Sleeping Guardian that went for a mob goes on chasing it after its owner has woken up, as far as a dog follows.
 
 ## 10. Checks
 
 - **Core:** one test per row of the rules and the borders (1.0 and 2.0 blocks), the no-match case, All American Dog, unreadable profile.
-- **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target. The sleeping owner also lies on the foot of the bed, has no respawn point, and has one at another bed. A hit is cancelled before and after Doggo hears of it. `check-fixture-log.sh` fails on an exception that the platform swallowed, such as “Could not pass event”. The perks of slice 2 have a stage of their own (`PerkStage`); Sonic Bark's wait is looked up again after the restart.
+- **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target. The sleeping owner also lies on the foot of the bed, has no respawn point, and has one at another bed. A hit is cancelled before and after Doggo hears of it. `check-fixture-log.sh` fails on an exception that the platform swallowed, such as “Could not pass event”. The perks of slice 2 have a stage of their own (`PerkStage`); Sonic Bark's wait is looked up again after the restart. The checks of the guard prove that the dog gets the mob as its target, or doesn't. They don't prove that it gets there or bites: their dogs stand still. Step 5 of the play test covers that.
 - **By hand:** play test, [Ankle Biter and Sleeping Guardian](../playtest.md#ankle-biter-and-sleeping-guardian) and [Sonic Bark, Cuddle Buddy and Water Dog](../playtest.md#sonic-bark-cuddle-buddy-and-water-dog).
 
 ## 11. Standards alignment

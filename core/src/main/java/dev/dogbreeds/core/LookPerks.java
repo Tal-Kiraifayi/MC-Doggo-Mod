@@ -53,7 +53,7 @@ public final class LookPerks {
     /** A time later than now is from another world. */
     private static boolean isBarkReady(Look look, long now) {
         var last = look.lastBark();
-        return last.isEmpty() || last.getAsLong() > now || now - last.getAsLong() >= BARK_WAIT_TICKS;
+        return last.isEmpty() || last.getAsLong() > now || last.getAsLong() <= now - BARK_WAIT_TICKS;
     }
 
     private static void cuddleBuddy(Look look) {

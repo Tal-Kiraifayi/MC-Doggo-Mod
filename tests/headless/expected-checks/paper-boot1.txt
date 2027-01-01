@@ -115,6 +115,7 @@ Paper Sonic Bark waits although a hostile mob is near
 Paper Sonic Bark is ready again after 600 ticks
 Paper a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
 Paper Sonic Bark doesn't sound for a player, a pet or a farm animal
+Paper a dog that the game didn't let into the world doesn't bark
 Paper a dog born with Sonic Bark has it at once
 Paper Cuddle Buddy gives Regeneration I to the dog and its owner for a short time
 Paper Cuddle Buddy heals as fast as Regeneration I of the game
