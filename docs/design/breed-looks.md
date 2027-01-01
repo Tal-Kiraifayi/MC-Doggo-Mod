@@ -64,6 +64,8 @@ Read in `VariantUtils.readVariant` and `Wolf.readAdditionalSaveData` (an unknown
 
 [dog-system.md](../dog-system.md#breed-appearance-experiment) says that A “could preserve the inherited coat”. It can, but only with the change named in the puppy row, and not when the variants are missing.
 
+**Why not A or B with the game's own pictures as a fallback?** A variant could name a picture that every client has, and our pack could replace that file. Then a player who declines sees a vanilla coat. But the file also belongs to ordinary wolves, so everybody with the pack would see wild and other tame wolves in the colours of a breed. And the game has only 27 adult wolf pictures, nine of them tame, for 24 looks. A variant has no second choice for a picture that is missing.
+
 ### How C works
 
 1. **Core:** a table from breed to look. No entry means: no look, the vanilla coat stays. It is plain data, with a test per row and one for the missing entry.
@@ -72,13 +74,13 @@ Read in `VariantUtils.readVariant` and `Wolf.readAdditionalSaveData` (an unknown
    - The wolf's field for its variant is private in the game (`Wolf.DATA_VARIANT_ID`): an accessor Mixin on NeoForge, reflection on Paper.
    - NeoForge: `PlayerEvent.StartTracking` comes after the game has sent the wolf (`ServerEntity.addPairing`). Verified.
    - Paper: [`PlayerTrackEntityEvent`](https://jd.papermc.io/paper/26.3/io/papermc/paper/event/player/PlayerTrackEntityEvent.html) comes before it (`ChunkMap`), so we send one tick later. The dog may show its vanilla coat for that tick.
-4. **Show again:** Paper sends all data of an animal once more when an interaction was cancelled, or when it changed the item in the player's hand, as the last piece of meat does (`ServerGamePacketListenerImpl`, `Entity.refreshEntityData`). That would bring the vanilla coat back. So we send the look again a tick after an interaction with a dog.
+4. **Show again:** Paper sends all data of an animal once more when a plugin has cancelled the player's interaction with it, or changed the item in the player's hand meanwhile (`PlayerInteractAtEntityEvent` in `ServerGamePacketListenerImpl`, then `Entity.refreshEntityData`). That would bring the vanilla coat back. So we send the look again a tick after an interaction with a dog.
 5. **Growing up, sitting, collar, armor:** nothing to send. The client chooses these pictures itself.
 6. **When something is missing** the dog has its vanilla coat: no pack, a wrong hash, no variant in the registry, or a Paper server whose classes differ. The last two are logged once. `PaperSittingPose` already works in this way.
 
 In a single-player world with the mod the pictures are in the JAR, so the look is always sent. On a server, a player with the mod gets the pack offered like everybody else, until the screen of #28 brings a way to know who has the mod.
 
-**If C fails in the first slice:** A with a required pack. Then nobody sees pink dogs, but nobody can play without the pack, and the coat can still be lost. That is the owner's choice, not a fallback that we take by ourselves.
+**If C fails in the first slice:** A with a required pack. Then nobody sees pink dogs, but nobody can play without the pack, and the coat can still be lost. That a player who declines sees a normal dog is settled by ADR 0012. So the owner is asked about it again only if C fails in the trial.
 
 ## 4. States and layout
 
@@ -155,6 +157,7 @@ A public download that players' games fetch by themselves is new for this projec
 | Risk | What we know | Answer |
 |---|---|---|
 | Each new player gets a question about a pack when they join | Verified (`PackConfirmScreen`). The answer is kept per server | A short text that says what it is for. Proposed: a setting to turn looks off |
+| **A “no” counts for the whole server, not for our pack** | Verified. The game saves it with the server's entry in the player's list (`PackConfirmScreen`). From then on it refuses every optional pack of that server without a question (`ServerPackManager.pushPack`). So a “no” to ours also refuses the server's other optional packs, and an earlier “no” to one of those refuses ours. Only a required pack asks again | Say in the question that it is optional, and in the README how to change the answer: edit the server in the list. The dog stays vanilla |
 | The server requires a pack of its own | Packs stack. Who accepted the server's gets ours without a question. But while the server requires a pack, a “declined” for **any** pack removes the player (`ServerCommonPacketListenerImpl.handleResourcePackResponse`, on both platforms) | Offer ours only after the server's pack is loaded. Tell it in the README |
 | Another plugin replaces all packs (Paper's `setResourcePack` does) | The client drops ours and doesn't tell the server (`ServerPackManager`, `SERVER_REMOVED`). Dogs would turn pink for that player. Not tried | Open. Offering ours last makes it rare; the slice must look at it |
 | Two packs with the same file | Ours has only files under `mc_doggo_mod` | None needed |
@@ -179,7 +182,7 @@ A public download that players' games fetch by themselves is new for this projec
 | Pack | Its hash is the one in the JAR, its files are those in the record, and sizes are 64×32 and 32×32 | Collar, armor, sitting, wet and hurt dogs; can one tell the breed? |
 | Joining | | A client without the mod joins NeoForge with the new entries; the question and its text |
 
-**How we measure it.** Fit: show a player the 24 looks without names, and count how many they name correctly; the target is set after the first set of six. Use: the server counts the answers to the pack (loaded, declined, failed), without names. Cost: one small packet per dog and player who begins to see it; not measured.
+**How we measure it.** Fit: show a player the 24 looks without names, and count how many they name correctly; the target is set after the first set of six. Use: the server counts the answers to the pack (loaded, declined, failed), without names. Cost at joining: 24 more registry entries for every player, and one reload of the resources, a short loading screen, for those who accept. In play: one small packet when a player begins to see a dog, and no work per tick. Not measured.
 
 ## 8. Standards
 
@@ -200,6 +203,6 @@ A public download that players' games fetch by themselves is new for this projec
 
 ## 9. Open
 
-- **For the owner:** what a player without the pack sees; where the pack lies; where the art comes from; one look per breed or one per breed and coat.
+- **For the owner:** where the pack lies; where the art comes from; one look per breed or one per breed and coat.
 - **Then:** an ADR that replaces ADR 0008 and corrects the sentence in ADR 0012.
 - **Not verified:** everything on a screen; way C on both platforms; joining NeoForge without the mod when the JAR has variants; GitHub's redirect; the move to `paper-plugin.yml`; what happens when another plugin replaces the packs.
