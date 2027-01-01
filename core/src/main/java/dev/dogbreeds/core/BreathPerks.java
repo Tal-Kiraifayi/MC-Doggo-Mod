@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 
 /** The perk Water Dog: docs/design/companion-perks.md, section 4. */
 public final class BreathPerks {
-    /** The quirk with the same name has the ID water_dog. */
+    /** Players see the quirk with the ID water_dog as Splash Zone. */
     static final String TRAIT = "water_breathing";
 
     private BreathPerks() {}

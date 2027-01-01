@@ -1,6 +1,6 @@
 # Playtest MC Doggo Mod
 
-Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and quirk behavior are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
+Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and the quirks are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). The [quirks](#quirks) are written. Their server checks passed on both platforms with code 476aed27, and nobody has played them yet. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
 
 ## Owner’s playtest list for v0.4.0
 
@@ -197,6 +197,28 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-
 6. Dive with the dog with the perk Water Dog for longer than 15 seconds while you have Water Breathing. Expect: the dog takes no damage.
 7. Dive with it without any effect and go up for air in time. Expect: the dog takes no damage before you would.
 8. Stay out of the water while the dog is held under it. Expect: it drowns as any wolf does.
+
+| Platform and build | Steps passed | What was different | Result |
+|---|---|---|---|
+| Paper 26.3 | | | pending |
+| NeoForge 26.3.0.119 | | | pending |
+
+## Quirks
+
+Covers DOG-QUIRK-1 ([design](design/quirks.md)). **Not in the v0.4.0 release:** take the JARs from the CI run of the newest commit on `main`, as described [above](#owners-playtest-list-for-v040), and write that commit in the results row. Play it on Paper and on NeoForge, and once with a client without the mod. Use one dog at a time: the next dog waits 20 seconds. The dog must be standing and in full health. Breeds: Border Collie (1), Mastiff (2), Terrier (3), Husky (4), Dalmatian (5), Poodle (6), or any breed whose tag shows the quirk.
+
+1. **Agility Marathoner.** Sprint 200 blocks with the dog, then stand still on open ground. Expect: after five to six seconds the dog runs two laps about three blocks out, hops once and pants. It doesn't push you.
+2. **Commander at Arms.** Stand still and use `/time set 12000`. Expect: within seven seconds the dog comes, sits one block away, looks at you, barks once and gets up after five seconds. Nothing more until the next sunset.
+3. **Small Prey Hunter.** Stand near a loose chicken with the dog within six blocks of it. Expect: the dog freezes, creeps, pounces, lands short and sneezes. The chicken is unhurt and doesn't run.
+4. **Snow Floofer.** Stay in the snow with the dog for ten seconds. Expect: the dog shakes itself with snowflakes. Say whether the water drops of the game's own shake look wrong.
+5. **Stage 5 Clinger.** Tell the dog to sit, or it follows you. Go more than 100 blocks away for over five minutes, without leaving the server, and walk back. Within a minute of coming near, let it stand up. Expect, a second or so later: whining, one circle around you, three hearts, and the dog sits one block away for five seconds.
+6. **Splash Zone.** Let the dog swim for some seconds, then walk about 12 blocks away on land. Expect: it comes out without shaking, trots to you and shakes there, with a splash. Within the next three minutes it shakes at the shore, as any dog does.
+7. **Danger.** Expect each time: the dog stays out of it. Take a fresh dog for each repeat, or wait: step 3 works again after five minutes, step 5 after ten.
+   - Repeat step 5 with the dog's circle leading through a lit Nether portal. Expect: it turns back or stops before the portal.
+   - Repeat step 3 with the chicken less than three blocks from the dog, and lava, a hole, an open trapdoor or a ladder shaft between them. Expect: it leaps on the spot and sneezes.
+   - Repeat step 3 with the chicken four to six blocks away, and a row of lava or open trapdoors between them that the dog can't walk around. Expect: it freezes for a second and stays there. It doesn't creep, leap or sneeze.
+   - Repeat step 2 with `/time set 36000`, the sunset of the next day, as a Commander does this once a day (for another try: 60000). Have a closed trapdoor in the floor between the dog and you, and open it while the dog walks up. Expect: it stops before the trapdoor, and doesn't sit or bark.
+8. During any of these, tell the dog to sit, then repeat and hit a zombie. Expect: it sits and stays, or fights, at once.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|

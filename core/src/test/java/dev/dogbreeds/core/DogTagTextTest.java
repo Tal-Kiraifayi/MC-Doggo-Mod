@@ -104,8 +104,20 @@ public final class DogTagTextTest {
     @Test
     void anAllAmericanDogShowsTheTraitsOfItsSources() {
         var fields = fields("Rex", "Alex", "2|all_american_dog|COMPANION|poodle|border_collie|BORN", MOMENT);
-        assertEquals(List.of("Breed: All American Dog", "Role: Companion", "Quirk: Water Dog", "Perk Lv 1: Bring It"),
+        assertEquals(List.of("Breed: All American Dog", "Role: Companion", "Quirk: Splash Zone", "Perk Lv 1: Bring It"),
                 fields.subList(2, 6));
+    }
+
+    // The owner, 2026-12-31: the quirk Water Dog is now Splash Zone, and the perk keeps its name. A save holds the breeds
+    // only, so dogs saved before the change show it as well.
+    @Test
+    void aDogSavedBeforeTheNewNameHasTheQuirkSplashZone() {
+        for (String saved : List.of("1|poodle|COMPANION|poodle|poodle",
+                "2|golden_retriever|COMPANION|golden_retriever|golden_retriever|TAMED",
+                "1|all_american_dog|COMPANION|newfoundland|labrador_retriever")) {
+            assertEquals(List.of("Quirk: Splash Zone", "Perk Lv 1: Water Dog"),
+                    fields("Rex", "Alex", saved, MOMENT).subList(4, 6), saved);
+        }
     }
 
     @Test

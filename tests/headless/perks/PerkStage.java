@@ -29,6 +29,7 @@ final class PerkStage {
     private final BringItScreenChecks platformPart;
     private final List<Entity> spawned = new ArrayList<>();
     private final Set<UUID> leftAlone = new HashSet<>();
+    private final Set<UUID> keptOnTarget = new HashSet<>();
 
     PerkStage(ServerLevel world, String platform, BringItScreenChecks platformPart) {
         this.world = world;
@@ -43,6 +44,16 @@ final class PerkStage {
 
     void leaveAlone(Entity entity) {
         leftAlone.add(entity.getUUID());
+    }
+
+    /** NeoForge's fixture refuses, once, that this dog loses its target. On Paper nobody is asked. */
+    void keepOnTargetOnce(Entity dog) {
+        keptOnTarget.add(dog.getUUID());
+    }
+
+    /** True once. */
+    boolean keepsOnTarget(UUID dog) {
+        return keptOnTarget.remove(dog);
     }
 
     void open() {

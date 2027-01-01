@@ -44,7 +44,7 @@ Save the breed ID, role, origin, and a stable source-breed ID for the quirk and 
 
 **Draft for incomplete tiers.** Keep the rolled source ID when a granted perk cell is blank and leave that slot inactive. Once the planner defines the perk, resolve that same source without rerolling or quietly favoring breeds whose higher tiers were filled in first. A role determines which slots exist. Roles are fixed after tame or birth (DOG-D-19, above).
 
-The shared dog controller dispatches to the handler for each resolved trait. For example, the Companion slot can call the inventory handler, healing handler, or combat handler through the same dispatch path. AAD quirks and perks can come from different families, so each perk runs from its own assigned ID. The six quirk names are assigned in the planner. Their separate in-game behaviors still need definitions.
+The shared dog controller dispatches to the handler for each resolved trait. For example, the Companion slot can call the inventory handler, healing handler, or combat handler through the same dispatch path. AAD quirks and perks can come from different families, so each perk runs from its own assigned ID. The planner assigns the six quirks. Each is a small scene to see and hear, without any advantage: [what each does](#quirks).
 
 ## Companion perk logic
 
@@ -87,6 +87,21 @@ The dog gives passive health regeneration.
 The dog’s underwater breathing matches the player’s.
 
 **Draft.** When the dog and owner are both submerged, mirror the owner’s remaining air and the benefit of the owner’s breathing effects, gear, or enchantments. The sharing is one-way. The owner’s air is unaffected. Resume the dog’s normal air rules when either surfaces or the owner is unavailable. The implementation needs to test air depletion and drowning damage as separate behaviors.
+
+## Quirks
+
+Every dog has one quirk. Approved by the owner, 2026-12-31. Their server checks passed on both platforms ([run 53086860594](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53086860594)); nobody has played them yet (DOG-QUIRK-1). Rules, times and how they are built: [design](design/quirks.md).
+
+| Quirk | What the dog does near its owner |
+|---|---|
+| Agility Marathoner | Runs two laps around you after a long run together |
+| Commander at Arms | Sits before you at sunset and barks once |
+| Small Prey Hunter | Stalks a chicken and always misses |
+| Snow Floofer | Shakes snowflakes off |
+| Stage 5 Clinger | Whines and circles you when you come back |
+| Splash Zone | Shakes itself dry beside you |
+
+Players see the quirk `water_dog` as “Splash Zone” since 2026-12-31. The perk `water_breathing` is still “Water Dog”. Saved dogs are unchanged.
 
 ## Shared core and platform adapters
 

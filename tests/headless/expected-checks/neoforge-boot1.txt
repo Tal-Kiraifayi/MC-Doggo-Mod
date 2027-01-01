@@ -127,3 +127,19 @@ NeoForge Water Dog breathes as in the game when its owner is not under water
 NeoForge Water Dog drowns as in the game while its owner has no air
 NeoForge Water Dog doesn't drown while its owner can breathe water
 NeoForge the time of the last Sonic Bark moves over from the other platform
+NeoForge Small Prey Hunter pounces, lands one block short of the chicken and sneezes
+NeoForge a dog that is told to sit does no quirk
+NeoForge Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds
+NeoForge a dog that sits for a quirk is not told to sit, nor saved so
+NeoForge Snow Floofer shakes snowflakes off after 10 seconds on snow
+NeoForge an order to sit ends a quirk at once, and the dog sits
+NeoForge Agility Marathoner runs two laps around its owner after 200 blocks, and hops
+NeoForge Agility Marathoner runs no laps after its owner flew or glided as far
+NeoForge Splash Zone holds its shake until the dog stands beside its owner
+NeoForge Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them
+NeoForge Small Prey Hunter leaps on the spot when lava is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a ladder shaft is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the chicken
+NeoForge Stage 5 Clinger ends its circle before a portal
+NeoForge a quirk goes on past a pressure plate beside the way
+NeoForge a quirk stops before a trapdoor that opens on its way

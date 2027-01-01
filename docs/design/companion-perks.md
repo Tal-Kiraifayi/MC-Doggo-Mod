@@ -36,7 +36,7 @@ trait IDs of the dog          one table per kind of moment       answer
 
 - `DogTraits.idsOf(profile)` gives the IDs: the quirk, and the perk of each tier the role grants, each from its own source breed. So an All American Dog needs no case of its own.
 - `PerkHandlers` is a map from trait ID to handler (Strategy, in a registry). An ID without a handler does nothing. A perk of level 2 or 3, or a quirk, is a new handler and one line in its table, once the planner names it. Neither the adapters nor the save change.
-- The perk Water Dog has the ID `water_breathing`. `water_dog` is the quirk. The names are equal and the IDs are not.
+- The perk Water Dog has the ID `water_breathing`. `water_dog` is the quirk, which players see as “Splash Zone” since 2026-12-31.
 - **Two perks on one bite** can't happen today, because only level 1 has perks. If it does, the larger factor counts; 2× and 3× don't make 6×. That is a proposal for the day level 2 is designed.
 - An unreadable profile has no perks. The dispatch never throws: on NeoForge an exception in a listener would break the hit.
 - The adapters answer questions about the world (`Bite`), only when asked. The core has every rule and every number, and the geometry of the bed.
@@ -64,7 +64,7 @@ trait IDs of the dog          one table per kind of moment       answer
 - Then the owner's Sleeping Guardian dogs that are no further from the mob than a dog follows (`FOLLOW_RANGE`, 16 blocks), weren't told to sit, have no target and see the mob. Each goes for the closest one. Not creepers and ghasts, which the game's dogs leave alone, nor calm zombified piglins. An enderman counts, calm or not.
 - **A dog that was told to sit stays sitting.** An order is an order (section 9).
 - On NeoForge `Mob.setTarget` tells other mods. On Paper `Mob.setTarget` tells nobody, so the adapter calls `EntityTargetLivingEntityEvent` first (reason `CUSTOM`) and does what the event says in the end.
-- The game never lets go of a target that somebody else gave the dog, however far away it is. So the guard remembers which dogs it sent, and takes the target back when the mob is further away than the dog follows, or in another world. Nothing of this is saved.
+- The game never lets go of a target that somebody else gave the dog, however far away it is. So the guard remembers which dogs it sent, and takes the target back when the mob is further away than the dog follows, or in another world. If another mod refuses that on NeoForge, the guard tries again at the next look. Nothing of this is saved.
 - The bed is where the sleeper lies, the same as for the bite. `Player.getBedLocation` on Paper is the respawn point and is not used.
 
 ## 4. Sonic Bark, Cuddle Buddy, Water Dog
