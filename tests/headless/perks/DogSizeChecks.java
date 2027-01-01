@@ -46,6 +46,8 @@ final class DogSizeChecks {
     private Wolf victim;
     private Wolf armored;
     private Wolf bare;
+    /** Full size, and no perk: the same bite as in the game. */
+    private Wolf control;
     private Mob zombie;
 
     DogSizeChecks(PerkStage stage) {
@@ -109,11 +111,13 @@ final class DogSizeChecks {
         biter = stage.dog(owner, ANKLE_BITER, -5, 3);
         victim = stage.dog(owner, ANOTHER_PERK, -5, 1);
         toughen(victim);
-        zombie = stage.statue(EntityTypes.ZOMBIE, -5 + NEXT_TO, 3);
+        // A husk: a zombie that doesn't burn in daylight. A burning zombie is at 1 fire damage when the bite comes, and the game then lets through only the 3 that the bite adds.
+        zombie = stage.statue(EntityTypes.HUSK, -5 + NEXT_TO, 3);
         toughen(zombie);
         armored = stage.dog(owner, ANKLE_BITER, 3, 3);
         armored.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.WOLF_ARMOR));
         bare = stage.dog(owner, ANKLE_BITER, 5, 3);
+        control = stage.dog(owner, ANOTHER_PERK, 5, 1);
         toughen(armored);
         toughen(bare);
     }
@@ -124,12 +128,15 @@ final class DogSizeChecks {
         boolean reaches = biter.isWithinMeleeAttackRange(zombie);
         var spider = stage.statue(EntityTypes.SPIDER, -5 + NEXT_TO, 3);
         toughen(spider);
+        var equalHusk = stage.statue(EntityTypes.HUSK, 5 + NEXT_TO, 1);
+        toughen(equalHusk);
         double zombieLoss = lossFromBite(zombie);
+        double controlLoss = lossFromBite(control, equalHusk);
         double spiderLoss = lossFromBite(spider);
         stage.note("the dog at 75% (scale " + biter.getAttributeValue(Attributes.SCALE) + ", width " + biter.getBbWidth()
-                + ") bit a zombie for " + zombieLoss + " (expected " + PLAIN + ") and a spider for " + spiderLoss
+                + ") bit a zombie for " + zombieLoss + " (expected " + PLAIN + "; a full-size dog bit an equal husk for " + controlLoss + ") and a spider for " + spiderLoss
                 + " (expected " + TRIPLE + "); spider height " + spider.getBbHeight() + ", in reach of the zombie: " + reaches);
-        stage.check(small && Math.abs(zombieLoss - PLAIN) < BITE_TOLERANCE && Math.abs(spiderLoss - TRIPLE) < BITE_TOLERANCE,
+        stage.check(small && Math.abs(zombieLoss - PLAIN) < BITE_TOLERANCE && Math.abs(zombieLoss - controlLoss) < BITE_TOLERANCE && Math.abs(spiderLoss - TRIPLE) < BITE_TOLERANCE,
                 "the bite of a dog at 75% still hurts a zombie as in the game and a spider three times as hard");
         stage.check(small && Math.abs(lossFromBite(victim) - PLAIN) < BITE_TOLERANCE,
                 "the bite of a dog at 75% still hurts another dog as in the game");
@@ -145,8 +152,12 @@ final class DogSizeChecks {
     }
 
     private double lossFromBite(LivingEntity target) {
+        return lossFromBite(biter, target);
+    }
+
+    private double lossFromBite(Wolf dog, LivingEntity target) {
         double before = target.getHealth();
-        biter.doHurtTarget(stage.world, target);
+        dog.doHurtTarget(stage.world, target);
         return before - target.getHealth();
     }
 
