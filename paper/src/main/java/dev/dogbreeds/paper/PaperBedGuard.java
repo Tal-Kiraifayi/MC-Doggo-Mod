@@ -1,5 +1,7 @@
 package dev.dogbreeds.paper;
 
+import com.destroystokyo.paper.entity.ai.Goal;
+import com.destroystokyo.paper.entity.ai.GoalType;
 import dev.dogbreeds.core.BedGuard;
 import java.util.Collection;
 import java.util.HashMap;
@@ -13,7 +15,6 @@ import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Ghast;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.PigZombie;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.entity.EntityTargetEvent.TargetReason;
@@ -37,22 +38,40 @@ final class PaperBedGuard {
     }
 
     private static boolean isOver(Wolf dog, LivingEntity target) {
-        if (!dog.isValid() || !target.equals(dog.getTarget())) {
-            return true;
+        boolean dogStillHasIt = dog.isValid() && target.equals(dog.getTarget());
+        var pursuit = BedGuard.pursuit(dogStillHasIt, ownerSleeps(dog), dogStillHasIt && isLost(dog, target));
+        if (pursuit == BedGuard.Pursuit.LET_GO) {
+            letGo(dog);
         }
-        boolean lost = !target.getWorld().equals(dog.getWorld())
+        return pursuit != BedGuard.Pursuit.KEEP;
+    }
+
+    /**
+     * A mob that has hit the dog is also held by the game's own target goals, which would set it again. So they stop as
+     * well. A goal remembers only the time of the hit it started on, so a mob that has hit again since would be taken up
+     * again from the dog's memory of it: that memory, and the anger, are cleared too (the game's stopBeingAngry: last
+     * attacker, target and anger, and nothing else: not sitting, owner or collar). Only a hit after this counts again.
+     */
+    private static void letGo(Wolf dog) {
+        Bukkit.getMobGoals().getRunningGoals(dog, GoalType.TARGET).forEach(Goal::stop);
+        dog.setAngry(false);
+        dog.setTarget(null);
+    }
+
+    private static boolean ownerSleeps(Wolf dog) {
+        return PaperPlaces.ownerBeside(dog).filter(Player::isSleeping).isPresent();
+    }
+
+    private static boolean isLost(Wolf dog, LivingEntity target) {
+        return !target.getWorld().equals(dog.getWorld())
                 || target.getLocation().distance(dog.getLocation()) > followRange(dog);
-        if (lost) {
-            dog.setTarget(null);
-        }
-        return lost;
     }
 
     private void guard(Player sleeper) {
         var bed = PaperPlaces.bedOf(sleeper);
         double around = BedGuard.THREAT_SEARCH_BLOCKS;
         Collection<Enemy> threats = sleeper.getWorld().getNearbyEntitiesByType(Enemy.class, sleeper.getLocation(),
-                around, around, around, mob -> !mob.isDead() && dogsAttack(mob)
+                around, around, around, mob -> !mob.isDead() && !isLeftAloneByDogs(mob)
                         && BedGuard.isNearBed(bed, PaperPlaces.placeOf(mob)));
         if (threats.isEmpty()) {
             return;
@@ -63,10 +82,9 @@ final class PaperBedGuard {
         dogs.forEach(dog -> threatFor(dog, threats).ifPresent(threat -> send(dog, threat)));
     }
 
-    /** The game's dogs leave creepers, ghasts and calm zombified piglins alone. */
-    private static boolean dogsAttack(Enemy mob) {
-        return !(mob instanceof Creeper) && !(mob instanceof Ghast)
-                && !(mob instanceof PigZombie piglin && !piglin.isAngry());
+    /** The game's dogs leave creepers and ghasts alone. */
+    private static boolean isLeftAloneByDogs(Enemy mob) {
+        return mob instanceof Creeper || mob instanceof Ghast;
     }
 
     /** A dog that was told to sit stays. One that only sits for a quirk goes. */
@@ -76,8 +94,8 @@ final class PaperBedGuard {
     }
 
     private static Optional<Enemy> threatFor(Wolf dog, Collection<Enemy> threats) {
-        var seen = threats.stream().filter(dog::hasLineOfSight).toList();
-        return BedGuard.target(PaperPlaces.placeOf(dog), followRange(dog), seen, PaperPlaces::placeOf);
+        return BedGuard.target(PaperPlaces.placeOf(dog), followRange(dog), threats, PaperPlaces::placeOf,
+                threat -> PaperMobFacts.of(threat, dog));
     }
 
     private static double followRange(Wolf dog) {

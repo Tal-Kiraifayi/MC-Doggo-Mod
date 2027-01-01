@@ -19,7 +19,7 @@ public interface Look {
 
     void saveBark(long gameTime);
 
-    /** At least every living hostile mob whose feet are this close to the dog's. */
+    /** At least every living hostile mob whose feet are this close to the dog's. {@link PerkTargets} says which count. */
     List<Hostile> hostilesAround(double blocks);
 
     void playBark();
@@ -29,6 +29,9 @@ public interface Look {
 
     interface Hostile {
         Bite.Place place();
+
+        /** What {@link PerkTargets} asks, for this dog. */
+        PerkTargets.Facts facts();
 
         /** As the game pushes a mob that is hit, and without damage. */
         void pushAwayFromDog(double strength);

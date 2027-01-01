@@ -64,6 +64,8 @@ The dog guards the owner while awake and asleep. Its attack deals 2× damage aga
 
 **Draft.** Use 3D distance from either block of the occupied bed and check the target’s position at attack time. Treat hostile mobs as eligible threats. While the owner is awake, retain ordinary owner-defense targeting and normal damage. End the bed bonus as soon as the owner leaves the bed. Resolve the bonus on a single dog attack so the target gets one damage event.
 
+**Rulings of 2026-12-31.** The dog goes for a hostile mob near the bed by itself, and only for one that it sees, that has no name, is not on a lead, is not a zombie villager being cured, and is not a calm enderman or zombified piglin (one that is not angry at the owner or at this dog). When the owner wakes up, the dog lets its target go and comes back to its owner by its normal behaviour. [Details](design/companion-perks.md#which-mob-counts).
+
 ### Ankle Biter
 
 The dog deals 3× attack damage against enemies at most one block tall. Among enemies, height alone decides eligibility. Baby zombies, baby zombie riders, and spiders qualify.
@@ -75,6 +77,8 @@ The dog deals 3× attack damage against enemies at most one block tall. Among en
 The dog can give a bark with one knockback impulse every 30 seconds.
 
 **Draft.** When a hostile mob comes within four blocks and the perk is ready, play a distinct bark and push the closest eligible hostile mob away from the dog. Start the per-dog cooldown only when the perk fires. Use 600 game ticks at normal tick rate. Only a perk bark consumes the cooldown. Knockback strength is a tuning value.
+
+**Rulings of 2026-12-31.** The bark works only on a hostile mob that the dog can see (a clear line, not through walls or floors), that has no name, is not on a lead, is not a zombie villager being cured, and is not a calm enderman or zombified piglin (one that is not angry at the owner or at this dog). [Details](design/companion-perks.md#which-mob-counts).
 
 ### Cuddle Buddy
 

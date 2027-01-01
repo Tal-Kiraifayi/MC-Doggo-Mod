@@ -10,9 +10,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Sends Sleeping Guardians at hostile mobs near the bed, on NeoForge: docs/design/companion-perks.md, section 3. */
@@ -34,22 +34,39 @@ final class NeoForgeBedGuard {
     }
 
     private static boolean isOver(MinecraftServer server, Wolf dog, LivingEntity target) {
-        if (NeoForgePlaces.isGone(dog, server) || dog.getTarget() != target) {
-            return true;
-        }
-        boolean lost = target.level() != dog.level() || target.distanceTo(dog) > followRange(dog);
-        if (lost) {
-            dog.setTarget(null);
+        boolean dogStillHasIt = !NeoForgePlaces.isGone(dog, server) && dog.getTarget() == target;
+        var pursuit = BedGuard.pursuit(dogStillHasIt, ownerSleeps(dog), dogStillHasIt && isLost(dog, target));
+        if (pursuit == BedGuard.Pursuit.LET_GO) {
+            letGo(dog);
         }
         // Another mod may refuse it. Then the next look tries again.
-        return dog.getTarget() != target;
+        return pursuit == BedGuard.Pursuit.FORGET || (pursuit == BedGuard.Pursuit.LET_GO && dog.getTarget() != target);
+    }
+
+    /**
+     * A mob that has hit the dog is also held by the game's own target goals, which would set it again. So they stop as
+     * well. A goal remembers only the time of the hit it started on, so a mob that has hit again since would be taken up
+     * again from the dog's memory of it: that memory, and the anger, are cleared too (the game's stopBeingAngry: last
+     * attacker, target and anger, and nothing else: not sitting, owner or collar). Only a hit after this counts again.
+     */
+    private static void letGo(Wolf dog) {
+        dog.targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
+        dog.stopBeingAngry();
+    }
+
+    private static boolean ownerSleeps(Wolf dog) {
+        return NeoForgePlaces.ownerBeside(dog).filter(LivingEntity::isSleeping).isPresent();
+    }
+
+    private static boolean isLost(Wolf dog, LivingEntity target) {
+        return target.level() != dog.level() || target.distanceTo(dog) > followRange(dog);
     }
 
     private void guard(ServerPlayer sleeper) {
         var bed = NeoForgePlaces.bedOf(sleeper);
         var at = sleeper.getBoundingBox();
         var threats = sleeper.level().getEntitiesOfClass(LivingEntity.class, at.inflate(BedGuard.THREAT_SEARCH_BLOCKS),
-                mob -> mob instanceof Enemy && mob.isAlive() && !isCalm(mob)
+                mob -> mob instanceof Enemy && mob.isAlive()
                         && BedGuard.isNearBed(bed, NeoForgePlaces.placeOf(mob)));
         if (threats.isEmpty()) {
             return;
@@ -59,10 +76,6 @@ final class NeoForgeBedGuard {
         dogs.forEach(dog -> threatFor(dog, sleeper, threats).ifPresent(threat -> send(dog, threat)));
     }
 
-    private static boolean isCalm(LivingEntity mob) {
-        return mob instanceof ZombifiedPiglin piglin && !piglin.isAngry();
-    }
-
     /** A dog that was told to sit stays. */
     private static boolean isFreeDogOf(ServerPlayer sleeper, Wolf dog) {
         return dog.isAlive() && dog.isTame() && dog.isOwnedBy(sleeper) && !dog.isOrderedToSit() && dog.getTarget() == null;
@@ -70,8 +83,9 @@ final class NeoForgeBedGuard {
 
     /** The game's dogs leave creepers and ghasts alone: Wolf.wantsToAttack. */
     private static Optional<LivingEntity> threatFor(Wolf dog, ServerPlayer owner, List<LivingEntity> threats) {
-        var seen = threats.stream().filter(mob -> dog.wantsToAttack(mob, owner) && dog.hasLineOfSight(mob)).toList();
-        return BedGuard.target(NeoForgePlaces.placeOf(dog), followRange(dog), seen, NeoForgePlaces::placeOf);
+        var attackable = threats.stream().filter(mob -> dog.wantsToAttack(mob, owner)).toList();
+        return BedGuard.target(NeoForgePlaces.placeOf(dog), followRange(dog), attackable, NeoForgePlaces::placeOf,
+                threat -> NeoForgeMobFacts.of(threat, dog));
     }
 
     private static double followRange(Wolf dog) {

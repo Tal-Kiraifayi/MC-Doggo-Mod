@@ -16,6 +16,11 @@ public final class BedGuardTest {
     private static final Bite.Place NEAR = new Bite.Place(3, 64, 0);
     private static final Bite.Place FURTHER = new Bite.Place(0, 64, 9);
     private static final double FOLLOW_RANGE = 16;
+    private static final PerkTargets.Facts UNSEEN = new PerkTargets.Facts(false, false, false, false, false);
+    private static final PerkTargets.Facts NAMED = new PerkTargets.Facts(true, false, false, false, true);
+    private static final PerkTargets.Facts LEASHED = new PerkTargets.Facts(false, true, false, false, true);
+    private static final PerkTargets.Facts BEING_CURED = new PerkTargets.Facts(false, false, true, false, true);
+    private static final PerkTargets.Facts CALM = new PerkTargets.Facts(false, false, false, true, true);
 
     @Test
     void onlyASleepingGuardianGuards() {
@@ -58,7 +63,58 @@ public final class BedGuardTest {
         }
     }
 
+    // The owner's rulings of 2026-12-31 (docs/design/companion-perks.md, section 9). PerkTargetsTest has the rule itself.
+    @Test
+    void theDogLeavesAloneAMobThatItDoesNotSeeOrThatDoesNotCount() {
+        for (var facts : List.of(UNSEEN, NAMED, LEASHED, BEING_CURED, CALM)) {
+            assertEquals(Optional.of(FURTHER), targetWith(NEAR, facts), facts.toString());
+            assertEquals(Optional.empty(), BedGuard.target(DOG, FOLLOW_RANGE, List.of(NEAR), Function.identity(), place -> facts));
+        }
+    }
+
+    @Test
+    void theDogGoesForAMobThatIsNotCalm() {
+        assertEquals(Optional.of(NEAR), targetWith(NEAR, PerkTargets.Facts.ORDINARY));
+    }
+
+    @Test
+    void theDogAsksAboutTheClosestPlaceFirstAndStopsAtTheFirstThatCounts() {
+        var asked = new java.util.ArrayList<Bite.Place>();
+        var found = BedGuard.target(DOG, FOLLOW_RANGE, List.of(FURTHER, NEAR), Function.identity(), place -> {
+            return new PerkTargets.Facts(false, false, false, false, () -> asked.add(place));
+        });
+        assertEquals(Optional.of(NEAR), found);
+        assertEquals(List.of(NEAR), asked);
+    }
+
+    // Ruling 4: "When the owner wakes up, the guard stops."
+    @Test
+    void theDogLetsGoWhenItsOwnerIsNotAsleepAnyMore() {
+        assertEquals(BedGuard.Pursuit.KEEP, BedGuard.pursuit(true, true, false));
+        assertEquals(BedGuard.Pursuit.LET_GO, BedGuard.pursuit(true, false, false));
+    }
+
+    @Test
+    void theDogLetsGoOfATargetThatIsLost() {
+        assertEquals(BedGuard.Pursuit.LET_GO, BedGuard.pursuit(true, true, true));
+    }
+
+    @Test
+    void aDogWithAnotherTargetIsLeftAloneWhateverTheOwnerDoes() {
+        for (boolean ownerSleeps : new boolean[] {true, false}) {
+            for (boolean targetIsLost : new boolean[] {true, false}) {
+                assertEquals(BedGuard.Pursuit.FORGET, BedGuard.pursuit(false, ownerSleeps, targetIsLost));
+            }
+        }
+    }
+
+    /** The nearer place has these facts; FURTHER is an ordinary mob. */
+    private static Optional<Bite.Place> targetWith(Bite.Place nearer, PerkTargets.Facts facts) {
+        return BedGuard.target(DOG, FOLLOW_RANGE, List.of(nearer, FURTHER), Function.identity(),
+                place -> place.equals(nearer) ? facts : PerkTargets.Facts.ORDINARY);
+    }
+
     private static Optional<Bite.Place> target(Bite.Place... threats) {
-        return BedGuard.target(DOG, FOLLOW_RANGE, List.of(threats), Function.identity());
+        return BedGuard.target(DOG, FOLLOW_RANGE, List.of(threats), Function.identity(), place -> PerkTargets.Facts.ORDINARY);
     }
 }

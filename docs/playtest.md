@@ -179,6 +179,8 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). **Not in the v0.4.0 rel
 4. Let a spider hurt you, don't hit it yourself, and let the dog with Ankle Biter kill it. Expect: experience drops, as after any kill by your dog.
 5. Stand the dog with Sleeping Guardian up about five blocks from a bed in the open, at night, with a second player who stays awake. Lie down when the game lets you, and let the second player lead a zombie without armor to the bed. Hit nothing. Expect: once the zombie is within two blocks of the bed, the dog runs to it by itself, bites, and kills it in 3 bites. Then the same with the dog with another perk and a fresh zombie. Expect: it stays. No server check covers that the dog gets there and bites. If you don't get that far, write “not tried”.
 6. The same with the Sleeping Guardian told to sit. Expect: it stays sitting, and the zombie wakes you.
+7. The same, with the dog standing, and a fresh zombie each time. Expect: the dog stays for a zombie with a name (name tag), for one on a lead (the game doesn't let you lead a hostile mob: only a plugin, a mod or a command does), for a zombie villager that you are curing (Weakness and a golden apple), for a calm enderman and for a calm zombified piglin. Then anger the enderman (look at it) or hit the piglin yourself before you lie down. Expect: the dog goes for it once you sleep and it is within two blocks of the bed. Rulings 7 and 8 of [section 9](design/companion-perks.md#9-what-the-owner-decided). Write “not tried” for what you could not set up.
+8. The same as step 5, and wake up while the dog is running at the zombie, without killing it. Do it twice: once before the zombie has touched the dog, and once after it has bitten the dog. Expect both times: the dog lets go at once and comes back to you by itself, and does not chase the zombie on. Then let the zombie hit the dog or you again, after you woke. Expect: the dog defends itself, as any dog does. Ruling 9. No server check covers the walk back.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
@@ -197,6 +199,9 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-
 6. Dive with the dog with the perk Water Dog for longer than 15 seconds while you have Water Breathing. Expect: the dog takes no damage.
 7. Dive with it without any effect and go up for air in time. Expect: the dog takes no damage before you would.
 8. Stay out of the water while the dog is held under it. Expect: it drowns as any wolf does.
+9. Let the dog with Sonic Bark sit, and let a zombie stand behind a wall of two blocks' depth, a floor or a closed door, within four blocks of the dog. Expect: no bark, no push. Open the wall, or let the zombie walk round it. Expect: the bark at once. Ruling 6.
+10. Let the dog with Sonic Bark sit with, within four blocks and in the open, one after the other: a zombie with a name (name tag), a zombie on a lead (only a plugin, a mod or a command can do that; otherwise “not tried”), a zombie villager that you are curing (Weakness and a golden apple). Expect: no bark for any. Then a fresh plain zombie. Expect: the bark. Ruling 7.
+11. The same with a calm enderman (do not look at its eyes) and a calm zombified piglin. Expect: no bark. Then anger the enderman by looking at it, or hit the piglin. Expect: the bark once it is angry at you or at the dog. Ruling 8.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|

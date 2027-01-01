@@ -3,6 +3,9 @@ package doggofixture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.block.Block;
@@ -19,7 +22,13 @@ final class BedGuardChecks {
     private static final int NEAR_THE_BED = -2;
     private static final int FURTHER_FROM_THE_BED = -3;
     private static final int NEAR_ITS_HEAD = 3;
+    /** Beside the bed, and on its side. */
+    private static final int BESIDE_THE_BED = 0;
+    private static final int BESIDE_ITS_HEAD = 1;
     private static final int FURTHER_THAN_A_DOG_FOLLOWS = 17;
+    private static final int WALL_X = -4;
+    private static final float SURVIVES_BITES = 1000;
+    private static final int WALL_HEIGHT = 3;
 
     private final PerkStage stage;
     private ServerPlayer owner;
@@ -29,6 +38,10 @@ final class BedGuardChecks {
     private Wolf withAnotherPerk;
     private Husk intruder;
     private boolean stayedBehindTheWall;
+    private Mob leashed;
+    private Wolf eastGuardian;
+    private Mob angryAtTheOwner;
+    private Mob angryAtTheDog;
 
     BedGuardChecks(PerkStage stage) {
         this.stage = stage;
@@ -43,6 +56,10 @@ final class BedGuardChecks {
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::leftOthersAlone))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::takeTheWallAway))
                 .then(() -> guardian.getTarget() == intruder, stage.closingIfItFails(this::sawIt))
+                .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::ownerWakes))
+                .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::letGoWhenTheOwnerWoke))
+                .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::leftTheIgnoredAlone))
+                .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::wentForTheAngry))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::refused));
     }
 
@@ -73,6 +90,10 @@ final class BedGuardChecks {
     private void ownerFallsAsleep() {
         stage.check(!owner.isSleeping() && guardian.getTarget() == null,
                 "Sleeping Guardian doesn't go by itself while its owner is awake");
+        fallAsleep();
+    }
+
+    private void fallAsleep() {
         if (!owner.startSleeping(bed().east())) {
             throw new IllegalStateException("The owner can't sleep in the bed");
         }
@@ -95,12 +116,13 @@ final class BedGuardChecks {
         intruder.discard();
         stage.statue(EntityTypes.CREEPER, NEAR_THE_BED, BED_ROW);
         stage.statue(EntityTypes.ZOMBIFIED_PIGLIN, NEAR_ITS_HEAD, BED_ROW);
+        stage.statue(EntityTypes.ENDERMAN, BESIDE_THE_BED, BED_ROW + 1);
         stage.statue(EntityTypes.HUSK, FURTHER_FROM_THE_BED, BED_ROW);
     }
 
     private void leftOthersAlone() {
         stage.check(owner.isSleeping() && guardian.getTarget() == null,
-                "Sleeping Guardian leaves a creeper, a calm zombified piglin and a mob further from the bed alone");
+                "Sleeping Guardian leaves a creeper, a calm enderman, a calm zombified piglin and a mob further from the bed alone");
         stage.clear();
         guardian = stage.dog(owner, GUARDIAN, -6, BED_ROW);
         intruder = stage.statue(EntityTypes.HUSK, NEAR_THE_BED, BED_ROW);
@@ -108,11 +130,7 @@ final class BedGuardChecks {
     }
 
     private void wall(Block block) {
-        for (int z = BED_ROW - 1; z <= BED_ROW + 1; z++) {
-            for (int up = 0; up <= 2; up++) {
-                stage.world.setBlockAndUpdate(stage.block(-4, up, z), block.defaultBlockState());
-            }
-        }
+        stage.fill(block, WALL_X, WALL_X, BED_ROW - 1, BED_ROW + 1, WALL_HEIGHT);
     }
 
     private void takeTheWallAway() {
@@ -123,6 +141,55 @@ final class BedGuardChecks {
     private void sawIt() {
         stage.check(stayedBehindTheWall && guardian.getTarget() == intruder,
                 "Sleeping Guardian goes for a mob only when it sees it");
+        // Now the mob has hit the dog, and the game's own goal holds it as the target. That needs the dog's AI, and a mob
+        // that lives through the dog's bites.
+        intruder.getAttribute(Attributes.MAX_HEALTH).setBaseValue(SURVIVES_BITES);
+        intruder.setHealth(SURVIVES_BITES);
+        guardian.setNoAi(false);
+        guardian.setLastHurtByMob(intruder);
+    }
+
+    private void ownerWakes() {
+        // The guard set that target itself, so the check below would pass without the game's goal. The goal has to run.
+        if (!isHoldingItsTargetByAHit()) {
+            throw new IllegalStateException("The dog's own goal for a mob that hit it is not running");
+        }
+        // The mob has hit again since the goal started: the goal takes only the time of the hit it started on.
+        guardian.setLastHurtByMob(intruder);
+        owner.stopSleepInBed(true, true);
+    }
+
+    private boolean isHoldingItsTargetByAHit() {
+        return guardian.getTarget() == intruder && guardian.targetSelector.getAvailableGoals().stream()
+                .anyMatch(wrapped -> wrapped.isRunning() && wrapped.getGoal() instanceof HurtByTargetGoal);
+    }
+
+    private void letGoWhenTheOwnerWoke() {
+        stage.check(!owner.isSleeping() && guardian.getTarget() == null && intruder.isAlive(),
+                "Sleeping Guardian lets go of a mob that has hit it when its owner wakes up");
+        stage.clear();
+        fallAsleep();
+        guardian = stage.dog(owner, GUARDIAN, -5, 0);
+        stage.named(EntityTypes.HUSK, NEAR_THE_BED, BED_ROW);
+        leashed = stage.leashedTo(owner, EntityTypes.HUSK, BESIDE_THE_BED, BED_ROW + 1);
+        stage.beingCuredBy(owner, BESIDE_ITS_HEAD, BED_ROW - 1);
+    }
+
+    private void leftTheIgnoredAlone() {
+        stage.check(owner.isSleeping() && guardian.getTarget() == null,
+                "Sleeping Guardian leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone");
+        leashed.removeLeash();
+        stage.clear();
+        // Each guardian is closer to one of them. The anger is the game's: a mob is set on whom it is angry at.
+        guardian = stage.dog(owner, GUARDIAN, -6, BED_ROW);
+        eastGuardian = stage.dog(owner, GUARDIAN, 7, BED_ROW);
+        angryAtTheOwner = stage.setOn(stage.statue(EntityTypes.ENDERMAN, NEAR_THE_BED, BED_ROW), owner);
+        angryAtTheDog = stage.setOn(stage.statue(EntityTypes.ZOMBIFIED_PIGLIN, NEAR_ITS_HEAD, BED_ROW), eastGuardian);
+    }
+
+    private void wentForTheAngry() {
+        stage.check(owner.isSleeping() && guardian.getTarget() == angryAtTheOwner && eastGuardian.getTarget() == angryAtTheDog,
+                "Sleeping Guardian goes for an enderman that is angry at its owner and a zombified piglin that is angry at the dog");
         stage.clear();
         intruder = stage.statue(EntityTypes.HUSK, NEAR_THE_BED, BED_ROW);
         stage.leaveAlone(intruder);
