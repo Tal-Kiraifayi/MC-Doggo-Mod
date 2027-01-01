@@ -1,6 +1,6 @@
 # Playtest MC Doggo Mod
 
-Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. The Bring It perk works; other perk effects and quirk behavior are still in development. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
+Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and quirk behavior are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
 
 ## Owner’s playtest list for v0.4.0
 
@@ -171,13 +171,13 @@ Covers DOG-TEST-6 ([design](design/dog-tag-item.md)). Play it on Paper and on Ne
 
 ## Ankle Biter and Sleeping Guardian
 
-Covers DOG-PERK-1 ([design](design/companion-perks.md)). Play it on Paper and on NeoForge. Chihuahua, Pomeranian, Dachshund and Terrier have Ankle Biter; Belgian Malinois, German Shepherd, Mastiff and Great Pyrenees have Sleeping Guardian. You need one of each, and a dog with another perk. The server checks in `tests/headless/perks` measure the damage; these steps are about what a person sees. Use normal difficulty, and hit each mob once yourself with an empty hand so that the dog joins in.
+Covers DOG-PERK-1 ([design](design/companion-perks.md)). **Not in the v0.4.0 release:** take the JARs from the CI run of the newest commit on `main`, as described [above](#owners-playtest-list-for-v040), and write that commit in the results row. Play it on Paper and on NeoForge. Chihuahua, Pomeranian, Dachshund and Terrier have Ankle Biter; Belgian Malinois, German Shepherd, Mastiff and Great Pyrenees have Sleeping Guardian. You need one of each, and a dog with another perk. The server checks in `tests/headless/perks` measure the damage; these steps are about what a person sees. Use normal difficulty, and, except in steps 4 to 6, hit each mob once yourself with an empty hand so that the dog joins in. Use one dog and a fresh mob each time, and keep the other dogs sitting far away, so that every bite you count is from the dog you test.
 
 1. Take the dog with Ankle Biter to a spider. Expect: dead after 2 bites (16 health, 12 a bite). The dog with another perk needs 4.
 2. The same with a baby zombie. Expect: 2 bites.
 3. The same with a grown zombie. Expect: no faster than with the other dog, 5 or 6 bites.
-4. Let the dog with Ankle Biter kill a spider. Expect: experience drops, as after any kill by your dog.
-5. Stand both other dogs up about five blocks from a bed in the open, at night, with a second player who stays awake. Lie down, and let the second player lead a zombie without armor to the bed. Hit nothing. Expect: the Sleeping Guardian runs at the zombie by itself once it is within two blocks of the bed, and kills it in 3 bites. The other dog stays.
+4. Let a spider hurt you, don't hit it yourself, and let the dog with Ankle Biter kill it. Expect: experience drops, as after any kill by your dog.
+5. Stand the dog with Sleeping Guardian up about five blocks from a bed in the open, at night, with a second player who stays awake. Lie down when the game lets you, and let the second player lead a zombie without armor to the bed. Hit nothing. Expect: once the zombie is within two blocks of the bed, the dog runs to it by itself, bites, and kills it in 3 bites. Then the same with the dog with another perk and a fresh zombie. Expect: it stays. No server check covers that the dog gets there and bites. If you don't get that far, write “not tried”.
 6. The same with the Sleeping Guardian told to sit. Expect: it stays sitting, and the zombie wakes you.
 
 | Platform and build | Steps passed | What was different | Result |
@@ -187,7 +187,7 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). Play it on Paper and on
 
 ## Sonic Bark, Cuddle Buddy and Water Dog
 
-Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-water-dog)). Play it on Paper and on NeoForge, and once with a client without the mod. Husky, Malamute, American Eskimo Dog and Samoyed have Sonic Bark; Bernese Mountain Dog, Dalmatian, Vizsla and Havanese have Cuddle Buddy; Golden Retriever, Newfoundland, Labrador Retriever and Poodle have the perk Water Dog.
+Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-water-dog)). **Not in the v0.4.0 release:** take the JARs from the CI run of the newest commit on `main`, as described [above](#owners-playtest-list-for-v040), and write that commit in the results row. Play it on Paper and on NeoForge, and once with a client without the mod. Husky, Malamute, American Eskimo Dog and Samoyed have Sonic Bark; Bernese Mountain Dog, Dalmatian, Vizsla and Havanese have Cuddle Buddy; Golden Retriever, Newfoundland, Labrador Retriever and Poodle have the perk Water Dog.
 
 1. Let the dog with Sonic Bark sit on flat ground at night and stand behind it. Let a zombie come. Expect: at about four blocks you hear one deep, loud bark, the zombie flies back about five blocks, and the dog stays sitting. Say whether you would know that bark from an ordinary one.
 2. Let the zombie come again. Expect: no second bark for 30 seconds, then another.

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
@@ -21,9 +22,14 @@ final class NeoForgePlaces {
         return new Place(entity.getX(), entity.getY(), entity.getZ());
     }
 
-    /** A dog of a world that was closed counts as gone: the mod lives longer than one server in single player. */
+    /**
+     * A dog of a world that was closed counts as gone: the mod lives longer than one server in single player. So does a dog
+     * that the game refused because another one has its UUID: EntityJoinLevelEvent comes before that, and the game never
+     * marks such a dog as removed.
+     */
     static boolean isGone(Wolf dog, MinecraftServer server) {
-        return dog.isRemoved() || dog.level().getServer() != server;
+        return dog.isRemoved() || !(dog.level() instanceof ServerLevel level) || level.getServer() != server
+                || level.getEntity(dog.getUUID()) != dog;
     }
 
     /** The dog's owner, if online, alive and in the dog's world. */

@@ -36,6 +36,8 @@ final class LookPerkChecks {
     private static final double TOLERANCE = 0.01;
     private static final int ROW = -5;
     private static final int DOG = -6;
+    /** Out of the other dog's reach. */
+    private static final int REFUSED_DOG = 4;
     /** Of the default coat, four breeds in ten bark. So hardly one run in a hundred million gets none. */
     private static final int PUPPIES = 40;
 
@@ -49,6 +51,7 @@ final class LookPerkChecks {
     private ServerPlayer owner;
     private ServerPlayer stranger;
     private Wolf dog;
+    private Wolf refused;
     private Husk nearest;
     private Husk second;
     private Cow cow;
@@ -156,10 +159,13 @@ final class LookPerkChecks {
         stage.statue(EntityTypes.COW, DOG, ROW - 1);
         stage.statue(EntityTypes.CAT, DOG, ROW + 1).setTame(true, false);
         PerkStage.stand(stranger, DOG + 1, ROW);
+        refused = stage.refusedDog(dog, owner, SONIC_BARK, REFUSED_DOG, ROW);
+        stage.statue(EntityTypes.HUSK, REFUSED_DOG + 2, ROW);
     }
 
     private void leftOthersAlone() {
         stage.check(PerkStage.lastBark(dog) == null, "Sonic Bark doesn't sound for a player, a pet or a farm animal");
+        stage.check(PerkStage.lastBark(refused) == null, "a dog that the game didn't let into the world doesn't bark");
         PerkStage.stand(stranger, 0, 0);
         stage.clear();
         breed();

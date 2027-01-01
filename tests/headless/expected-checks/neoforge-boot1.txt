@@ -115,6 +115,7 @@ NeoForge Sonic Bark waits although a hostile mob is near
 NeoForge Sonic Bark is ready again after 600 ticks
 NeoForge a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
 NeoForge Sonic Bark doesn't sound for a player, a pet or a farm animal
+NeoForge a dog that the game didn't let into the world doesn't bark
 NeoForge a dog born with Sonic Bark has it at once
 NeoForge Cuddle Buddy gives Regeneration I to the dog and its owner for a short time
 NeoForge Cuddle Buddy heals as fast as Regeneration I of the game

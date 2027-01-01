@@ -101,12 +101,27 @@ final class PerkStage {
 
     /** Stands still, in the air as well. */
     Wolf dog(ServerPlayer owner, String profile, double x, double z) {
-        return spawn(EntityTypes.WOLF, x, z, dog -> {
-            dog.setTame(true, false);
-            dog.setOwner(owner);
-            platformPart.giveProfile(dog, profile);
-            holdStill(dog);
-        });
+        return spawn(EntityTypes.WOLF, x, z, dog -> prepareDog(dog, owner, profile));
+    }
+
+    private void prepareDog(Wolf dog, ServerPlayer owner, String profile) {
+        dog.setTame(true, false);
+        dog.setOwner(owner);
+        platformPart.giveProfile(dog, profile);
+        holdStill(dog);
+    }
+
+    /** The game doesn't let it into the world, because the other dog there has the same UUID. */
+    Wolf refusedDog(Wolf other, ServerPlayer owner, String profile, double x, double z) {
+        var dog = EntityTypes.WOLF.create(world, EntitySpawnReason.COMMAND);
+        prepareDog(dog, owner, profile);
+        dog.setUUID(other.getUUID());
+        put(dog, x, z);
+        if (world.addFreshEntity(dog)) {
+            throw new IllegalStateException("The game let a second dog with the same UUID into the world");
+        }
+        spawned.add(dog);
+        return dog;
     }
 
     /** Stands still, in the air as well. */
