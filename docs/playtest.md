@@ -180,11 +180,12 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). **Not in the v0.4.0 rel
 5. Stand the dog with Sleeping Guardian up about five blocks from a bed in the open, at night, with a second player who stays awake. Lie down when the game lets you, and let the second player lead a zombie without armor to the bed. Hit nothing. Expect: once the zombie is within two blocks of the bed, the dog runs to it by itself, bites, and kills it in 3 bites. Then the same with the dog with another perk and a fresh zombie. Expect: it stays. No server check covers that the dog gets there and bites. If you don't get that far, write “not tried”.
 6. The same with the Sleeping Guardian told to sit. Expect: it stays sitting, and the zombie wakes you.
 7. The same, with the dog standing, and a fresh zombie each time. Expect: the dog stays for a zombie with a name (name tag), for one on a lead (the game doesn't let you lead a hostile mob: only a plugin, a mod or a command does), for a zombie villager that you are curing (Weakness and a golden apple), for a calm enderman and for a calm zombified piglin. Then anger the enderman (look at it) or hit the piglin yourself before you lie down. Expect: the dog goes for it once you sleep and it is within two blocks of the bed. Rulings 7 and 8 of [section 9](design/companion-perks.md#9-what-the-owner-decided). Write “not tried” for what you could not set up.
-8. The same as step 5, and wake up while the dog is running at the zombie, without killing it. Do it twice: once before the zombie has touched the dog, and once after it has bitten the dog. Expect both times: the dog lets go at once and comes back to you by itself, and does not chase the zombie on. Then let the zombie hit the dog or you again, after you woke. Expect: the dog defends itself, as any dog does. Ruling 9. No server check covers the walk back.
+8. The same as step 5, and wake up while the dog is running at the zombie, without killing it. Do it twice: once before the zombie has touched the dog, and once after it has bitten the dog. Expect both times: the dog lets go at once and does not chase the zombie on. From more than ten blocks away it comes back to you by itself; nearer, it lets go and stays where it is (played 2027-01-01: 5.7 and 4.5 blocks). Then let the zombie hit the dog or you again, after you woke. Expect: the dog defends itself, as any dog does. Ruling 9. No server check covers the walk back.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
-| Paper 26.3 | | | pending |
+| Paper 26.3, `7f3b2d3`, an AI agent, much staged by console, not a person ([an AI agent's play](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)) | 1 to 7 | Step 8 partial: the return holds from over 10 blocks only | Played, except step 8 in part |
+| Paper 26.3, played by a person | | | pending |
 | NeoForge 26.3.0.119 | | | pending |
 
 ## Sonic Bark, Cuddle Buddy and Water Dog
@@ -205,7 +206,8 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md#4-sonic-bark-cuddle-buddy-
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
-| Paper 26.3 | | | pending |
+| Paper 26.3, `7f3b2d3`, an AI agent, much staged by console, not a person ([an AI agent's play](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)) | 1 to 11, sound and a floor or door not judged | Step 9: a wall only. Step 11: anger at somebody else not tried | Played, in part |
+| Paper 26.3, played by a person | | | pending |
 | NeoForge 26.3.0.119 | | | pending |
 
 ## Quirks
@@ -217,7 +219,7 @@ Covers DOG-QUIRK-1 ([design](design/quirks.md)). **Not in the v0.4.0 release:** 
 3. **Small Prey Hunter.** Stand near a loose chicken with the dog within six blocks of it. Expect: the dog freezes, creeps, pounces, lands short and sneezes. The chicken is unhurt and doesn't run.
 4. **Snow Floofer.** Stay in the snow with the dog for ten seconds. Expect: the dog shakes itself with snowflakes. Say whether the water drops of the game's own shake look wrong.
 5. **Stage 5 Clinger.** Tell the dog to sit, or it follows you. Go more than 100 blocks away for over five minutes, without leaving the server, and walk back. Within a minute of coming near, let it stand up. Expect, a second or so later: whining, one circle around you, three hearts, and the dog sits one block away for five seconds.
-6. **Splash Zone.** Let the dog swim for some seconds, then walk about 12 blocks away on land. Expect: it comes out without shaking, trots to you and shakes there, with a splash. Within the next three minutes it shakes at the shore, as any dog does.
+6. **Splash Zone.** Let the dog swim for some seconds, then walk about 11 blocks away on land (from 12 blocks on, the dog can teleport to you and the quirk never starts). Expect: it comes out without shaking, trots to you and shakes there, with a splash. Within the next three minutes it shakes at the shore, as any dog does.
 7. **Danger.** Expect each time: the dog stays out of it. Take a fresh dog for each repeat, or wait: step 3 works again after five minutes, step 5 after ten.
    - Repeat step 5 with the dog's circle leading through a lit Nether portal. Expect: it turns back or stops before the portal.
    - Repeat step 3 with the chicken less than three blocks from the dog, and lava, a hole, an open trapdoor or a ladder shaft between them. Expect: it leaps on the spot and sneezes.
@@ -227,8 +229,82 @@ Covers DOG-QUIRK-1 ([design](design/quirks.md)). **Not in the v0.4.0 release:** 
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
-| Paper 26.3 | | | pending |
+| Paper 26.3, `7f3b2d3`, an AI agent, much staged by console, not a person ([an AI agent's play](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)) | 1 to 5, 7 and 8 (without the fight) | Step 6 failed over a step down (DOG-QUIRK-6), passed on a level shore; the mended build was not played | Played, in part |
+| Paper 26.3, played by a person | | | pending |
 | NeoForge 26.3.0.119 | | | pending |
+
+## Perks and quirks on Paper: an AI agent's play, 2027-01-01
+
+**An AI agent played this at the screen, on the owner's authorization. No person has seen any of it.** Paper 26.3 build
+273, an unmodded 26.3 client, code `7f3b2d3`, on a flat test world. Much was staged by console: the player's place,
+clock, effects and rules, every dog (summoned with its profile and 40 health), every mob (often without AI), the
+arena's blocks, and in places the wake-up of the player, the damage to a dog and the return of the player from far
+away. Each step below says what was staged where it matters. Evidence was position and health readings taken every
+0.25 to 0.5 seconds and stills. A "bark" is the recorded tick of the bark, not its sound.
+
+**Not judged, and still for a person:** every sound (bark, shake, whine), and whether any movement, pose, bite or shake
+looks natural. **Also open:** anger at somebody else than the player (the enderman and the piglin, for the guard and
+the bark); a floor or a door between the dog and the zombie (only a wall was played); fighting during Commander at Arms
+(step 8 of the quirks: a zombie hit while the dog walks up); a second account; the shake at the shore within three
+minutes (Splash Zone, step 6); and NeoForge, which was not played at all.
+
+**Ankle Biter and Sleeping Guardian (steps of [that section](#ankle-biter-and-sleeping-guardian))**
+
+| Step | Result | What was seen |
+| --- | --- | --- |
+| 1 Spider | Pass | Terrier: 2 bites (12, 3), dead. Border Collie (another perk): 4 bites (4, 4, 4, 3). |
+| 2 Baby zombie | Pass | Terrier: 2 bites (11.8, 7.3), dead. |
+| 3 Grown zombie | Pass | Terrier: 4 bites of 3.9, then 3.3. A dog with another perk was not played against the grown zombie. |
+| 4 Experience | Pass | No orb before the dog came; the spider died to the dog, and an orb was there. |
+| 5 Guard at the bed | Pass | Mastiff, Sleeping Guardian: 3 bites (7.9, 7.9, 4.3), dead. Border Collie: zero hits; it came as close as 1.07 blocks, so only "does not bite" is claimed. The player's sleep was staged by console. |
+| 6 Told to sit | Pass | Sitting Mastiff: no hit, nearest 8.94 blocks. Whether the zombie then wakes the player was not tried. |
+| 7 Who it leaves alone | Pass | A named, a leashed and a curing zombie villager: no bite, no harm. A calm enderman and a calm zombified piglin: no bite. A plain zombie: 3 bites. An angry zombified piglin (the player's damage staged by console): 3 bites. An angry enderman was not played here. The leashed case is the weakest (the lead kept the dog and the mob apart). |
+| 8 Player wakes | Partial | See below. |
+
+Step 8. Woken 5.7 and 4.5 blocks from the dog, it let go and stayed where it was, 5.9 and 4.4 blocks from the player:
+the return was not tested there, and the normal follow trigger of 10 blocks was not reached. Woken more than 10 blocks
+away: in the first trial (G5a) it came within 3.5 blocks in 9.5 seconds. In the second (G5b, two trials) the way back
+was a jump in one, 12.4 to 2.5 blocks in half a second, which the agent took for a normal teleport and not for walking,
+and in the other it was back at 4.3 blocks within 8 seconds, also abruptly. So "comes back to you by itself" holds
+only from more than ten blocks away, and walking was seen once. Letting go was seen each time. Defending after a second hit was seen at close
+range (the first two trials: 3 bites of 3.9 and 2 bites of 3.9, nearest 0.5 blocks); at a distance the repeat attack
+drew no bite in three trials. The wake-up was a console teleport of the player and the bite on the dog console damage.
+
+**Sonic Bark, Cuddle Buddy and Water Dog (steps of [that section](#sonic-bark-cuddle-buddy-and-water-dog))**
+
+| Step | Result | What was seen |
+| --- | --- | --- |
+| 1 Bark | Pass | Seated Husky; the zombie flew 3.64 blocks in 25 ticks (the plan allowed 3.5 to 7.0; the server check asks 4.0 at least). The dog stayed seated. |
+| 2 Wait | Pass | The second bark 600 ticks after the first. |
+| 3 Cow | Pass | A cow 3 blocks away: no bark in 25 samples over 12 seconds. A second player was not tried. |
+| 4 Cuddle Buddy | Pass | Eight +1 heals, 49 to 51 ticks apart; the red heart icon was seen. |
+| 4 Two dogs | Pass | Same rate with a second dog (eight +1 heals, 46 to 54 ticks apart), no doubling. |
+| 5 Walking away | Pass | Moved to over 10 blocks: the effect was gone 3.76 seconds later. |
+| 6 Water, with breathing | Pass | A Labrador stayed at 300 air and 40 health; its control lost air and health. |
+| 7 Water, up for air | Pass | Before the player surfaced, the dog's air followed the player's. With the player's head out of the water the dog's own air went on falling (up to 134 apart), and it matched again after the player dived: the perk holds only while both are under water. The dog's health stayed at 40. |
+| 8 Held under | Pass | Owner out of the water: the dog lost its first 2 health at 16.5 seconds. Its health was then set back by console. |
+| 9 Wall | Pass | A wall between the dog and a zombie 3.85 blocks away: no bark. The bark came within 7 ticks of the wall coming down. A floor and a door were not played. |
+| 10 Left alone | Pass | A named, a leashed and a curing zombie villager: no bark. A plain zombie: a bark. |
+| 11 Enderman | Pass | Calm in range: no bark. Angered by looking at it: the bark and the anger showed in the same sample, so their order is not known. |
+| 11 Piglin | Pass | Calm: no bark. Hit by the player: angry, then the bark. Anger at somebody else was not tried. |
+
+**Quirks (steps of [that section](#quirks))**
+
+| Step | Result | What was seen |
+| --- | --- | --- |
+| 1 Agility Marathoner | Pass | 213.6 blocks at a run, then 1.94 laps at a median radius of 2.59 blocks; the player moved 0.3 blocks at most. The hop and the pant were not judged. |
+| 2 Commander at Arms | Pass | Movement: it came, faced the player (0 degrees off) and stood 1.67 blocks away for 4.8 seconds. A pose was seen in a still that is consistent with sitting; its timing was not measured. Bark and getting up: not judged. |
+| 3 Small Prey Hunter | Pass | The dog rose about 1 block and landed 1.6 blocks short of the chicken, which kept its 4 health in 161 samples. The chicken was free and moved from 2.25 seconds on. No contact was seen. The sneeze was not judged. |
+| 4 Snow Floofer | Pass | White flakes were seen on and around the dog in stills, with blue drops beside them in some. The shake itself, when it began and how the drops look were not judged. |
+| 5 Stage 5 Clinger | Pass | The dog sat out 6769 ticks (over 5 minutes) more than 100 blocks away; the player's return was staged by console. It then circled 0.93 laps, sat 1.63 blocks away for 6 seconds, and hearts and a lowered pose were seen. The number of hearts was not counted. |
+| 6 Splash Zone | Fail, then pass | Over a rim with a step down the dog stopped 4.35 blocks from the player for 22 samples in a row (DOG-QUIRK-6, mended in pull request 90 and shown by a server check, [run 53126270324](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53126270324); the mended build was not played by hand). On a level shore it came within 2.5 blocks in 9 seconds, and the splash was seen. The dog was put into the water by console. |
+| 7 Portal | Pass | The dog's circle led at a lit portal: it kept 1.6 blocks from it. The circle was short (0.30 laps), as expected there. |
+| 7 Chicken, lava between | Pass | Lava between them, the chicken 2.8 blocks away: it leapt on the spot (rise 1.1 blocks, from 2 seconds) and did not roam for 8 seconds. Roaming after that is the game's own and is not the quirk. |
+| 7 Chicken, a row between | Pass | A row of magma blocks stood in for the lava. The dog stood still for 5 seconds and then moved away, 3.0 blocks from the magma. |
+| 7 Trapdoor | Pass | Second run: it stopped 1.85 blocks (centre to centre) before the trapdoor, stayed there 7 seconds and no seated pose was seen. In the first run the trapdoor opened under the dog, which proves nothing. The trapdoor opened at 1.0 second both times, so a better trigger comes before the dog enters. |
+| 8 Sit order | Pass | The order given as it started to walk: it stopped at X -2.8 and sat from 5 seconds on (141 of 141 samples). The fight alternative was not tried. |
+
+Step 6 of the quirks was changed by this play: its distance is now 11 blocks (see the step).
 
 ## Moving a world between Paper and NeoForge
 

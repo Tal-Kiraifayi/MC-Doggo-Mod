@@ -94,7 +94,7 @@ The dog’s underwater breathing matches the player’s.
 
 ## Quirks
 
-Every dog has one quirk. Approved by the owner, 2026-12-31. Their server checks passed on both platforms ([run 53086860594](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53086860594)); nobody has played them yet (DOG-QUIRK-1). Rules, times and how they are built: [design](design/quirks.md).
+Every dog has one quirk. Approved by the owner, 2026-12-31. Their server checks passed on both platforms ([run 53086860594](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53086860594)); no person has played them; an AI agent played them on Paper on 2027-01-01, NeoForge not ([results](playtest.md#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01), DOG-QUIRK-1). Rules, times and how they are built: [design](design/quirks.md).
 
 | Quirk | What the dog does near its owner |
 |---|---|

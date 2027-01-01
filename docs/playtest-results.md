@@ -8,6 +8,13 @@ Record the exact build tested and link the evidence for taming, puppy birth, and
 | v0.4.0-main | 26.3 | 26.3.build.273-stable | 273 | 26.3.0.119 | 2.0.148 | 25 | passed | passed | 2026-12-29 | [v0.4.0 playtest](#v040-playtest) |
 | dev-26.4 | 26.4 | 26.4.build.50-alpha | 50 | 26.4.0.0-beta | 2.0.150 | 25 | passed | pending | 2026-12-08 | [Paper 26.4 preview report](#paper-264-preview-playtest) |
 
+## Perks and quirks on Paper, 2027-01-01
+
+The six Companion perks and the six quirks were played on Paper 26.3 build 273 at code `7f3b2d3` by an AI agent at the
+screen, with much staged by console. No person has seen them; sound and looks were not judged; NeoForge was not played.
+Steps, results and what is open: [playtest.md](playtest.md#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01). This
+is not a `verifiedOn` playtest.
+
 ## v0.3.0 Paper playtest
 
 **Passed 3/3.** Tested with Paper 26.3 build 273, Java 25, and a Minecraft 26.3 client on a local copy of the Hallonia test world. The tester confirmed the release JAR digest `sha256:b5f08a1f59ab937a723eb0bde624a3991a83e00a0826508aa022c8ff7060e334`. The server console showed no errors or exceptions across both runs. [Tested release](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/releases/tag/v0.3.0)
