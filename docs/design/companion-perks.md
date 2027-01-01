@@ -13,7 +13,7 @@ Everything here is server tier: nothing is registered, and no packet is new. A p
 |---|---|---|
 | Bring It | Two item slots | Built: [dog-system.md](../dog-system.md#platform-integration) |
 | Sleeping Guardian | “The dog guards the owner while awake and asleep. Its attack deals 2× damage against a mob that approaches within two blocks of the owner’s bed while the owner is sleeping.” | 3D distance from either block of the bed, at attack time. Hostile mobs count. Awake: ordinary defence, normal damage. The bonus ends when the owner leaves the bed. One damage event. |
-| Ankle Biter | “The dog deals 3× attack damage against enemies at most one block tall. Among enemies, height alone decides eligibility. Baby zombies, baby zombie riders, and spiders qualify.” | The height of the struck entity at that moment, baby state included. A rider counts by itself. |
+| Ankle Biter | “The dog deals 3× attack damage against enemies at most one block tall. Among enemies, height alone decides eligibility. Baby zombies, baby zombie riders, and spiders qualify.” | The height of the struck entity at that moment, baby state included. A rider counts by itself. **Ruling of 2027-01-01:** a grown dog with this perk is drawn and sized at 75%; puppies stay as they are ([size](#ankle-biter-size)). |
 | Sonic Bark | “The dog can give a bark with one knockback impulse every 30 seconds.” | A hostile mob within four blocks; a distinct bark; push the closest one away from the dog; 600 ticks per dog, started only by a perk bark. The strength is decided in section 9. |
 | Cuddle Buddy | “The dog gives passive health regeneration.” | Dog and owner within four blocks in the same dimension: Regeneration I for both, in a short window. Several dogs don't add up. A stronger effect stays. |
 | Water Dog | “The dog’s underwater breathing matches the player’s.” | Both submerged: the dog has the owner's air and the good of the owner's effects and gear. One-way. Otherwise the game's own rule. |
@@ -53,6 +53,22 @@ trait IDs of the dog          one table per kind of moment       answer
 | Who gets the kill | The same hit goes on with the same source. `resolvePlayerResponsibleForDamage` names the owner of a tamed wolf, as without Doggo: player drops and experience. | The same |
 
 **Another plugin or mod** sees the multiplied amount if it listens at the normal order or later, and has the last word: it can cap, change or cancel. A hit that was cancelled stays cancelled. One that changes the amount earlier is multiplied as part of the bite.
+
+### Ankle Biter size
+
+Owner's ruling of 2027-01-01: a **grown** dog with Ankle Biter is drawn and sized at **75%**. A puppy keeps the game's puppy size and is 75% once it has grown up. The hitbox shrinks with it, so players without the mod see it too: there is no client code.
+
+| | Paper | NeoForge |
+|---|---|---|
+| Rule | `DogSize.factor(savedProfile, grown)` in the core: 0.75, or 1 | The same |
+| Attribute | `Attribute.SCALE` (`minecraft:scale`, synced to every client) | `Attributes.SCALE` |
+| Modifier | One, key `mcdoggomod:ankle_biter_size` (the plugin's namespace), amount −0.25, `MULTIPLY_SCALAR_1`, `addTransientModifier` | One, key `mc_doggo_mod:ankle_biter_size`, amount −0.25, `ADD_MULTIPLIED_TOTAL`, `addOrUpdateTransientModifier` |
+| Where it is set | `PaperDogSize.sync`, the only place | `NeoForgeDogSize.sync`, the only place |
+| When | Each dog is looked at when it enters the world, when it gets a profile, and about every 10 ticks (`LookRound`): taming, a restart of the entity, growing up and a lost perk all end in the same call | The same |
+
+Transient, so nothing is saved: a dog that loads again gets it again, and the same key is never added twice. A dog without the perk, a puppy or a dog with no readable profile has the modifier taken away. Other modifiers of the scale, and the puppy size of the game, are not touched. The perk's own rule about the target's height (section 3) is about the struck mob, not the dog.
+
+**Not run yet:** no server has run these checks (`DogSizeChecks`, and one line in `ChunkReloadChecks`); the core rule is unit-tested. What a smaller hitbox does to the dog's melee reach, its wolf armour and the quirks of the four Ankle Biter breeds is checked for the bite, the reach to a zombie next to it and the armour's protection, and is otherwise for the play test ([DOG-PERK-8](../known-issues.md)).
 
 **Push and target:** a stronger bite does not push further; the game's push does not depend on damage. Armour of the target wears more, as with any stronger hit.
 

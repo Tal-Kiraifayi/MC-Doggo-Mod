@@ -76,6 +76,7 @@ public final class DoggoMod {
     private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile,
             DoggoMod::savedOriginMoment);
     private final NeoForgeDogLooks looks = new NeoForgeDogLooks(DoggoMod::savedProfile, SONIC_BARK_LAST);
+    private final NeoForgeDogSize size = new NeoForgeDogSize(DoggoMod::savedProfile);
     private final NeoForgeDogQuirks quirks = new NeoForgeDogQuirks(DoggoMod::savedProfile);
 
     public DoggoMod(IEventBus modBus) {
@@ -91,6 +92,8 @@ public final class DoggoMod {
         // Last, so that a dog that a mod keeps out of the world is not on the list.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, looks::onJoin);
         NeoForge.EVENT_BUS.addListener(looks::afterTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, size::onJoin);
+        NeoForge.EVENT_BUS.addListener(size::afterTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, quirks::onJoin);
         NeoForge.EVENT_BUS.addListener(quirks::afterTick);
         NeoForge.EVENT_BUS.addListener(quirks::onStopped);
@@ -245,6 +248,7 @@ public final class DoggoMod {
                         wolf.setData(ORIGIN_MOMENT, momentOf(wolf).encode());
                     }
                     looks.add(wolf);
+                    size.add(wolf);
                     quirks.add(wolf);
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));

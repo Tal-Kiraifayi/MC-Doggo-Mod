@@ -47,6 +47,7 @@ final class ChunkReloadChecks {
         noteIfMissing(dog.keepsItsState(), "the dog differed after the reload: " + dog.differences());
         check(dog.keepsItsState(), "a dog comes back with its name, pose, health and profile");
         check(dog.bitesThreeTimesAsHard(), "a dog that comes back with its chunk still has its perk");
+        check(back && dog.isThreeQuartersTheSize(), "a grown dog with Ankle Biter that comes back with its chunk is 75% once");
         dog.remove();
     }
 

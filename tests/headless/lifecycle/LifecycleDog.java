@@ -27,6 +27,7 @@ final class LifecycleDog {
     private static final double PLAIN = 4;
     private static final double TRIPLE = 12;
     private static final double TOLERANCE = 0.01;
+    private static final double THREE_QUARTERS = 0.75;
     private static final double MORE_THAN_ANY_BITE = 100;
     private static final int CHUNK_WIDTH = 16;
     private static final int TALLER_THAN_A_DOG = 10;
@@ -161,6 +162,12 @@ final class LifecycleDog {
 
     boolean bitesThreeTimesAsHard() {
         return Math.abs(lossWhenItBitesASpider() - TRIPLE) < TOLERANCE;
+    }
+
+    /** Ankle Biter's size, set once: a second modifier would make it smaller. Owner's ruling of 2027-01-01. */
+    boolean isThreeQuartersTheSize() {
+        var dog = dog();
+        return dog != null && Math.abs(dog.getAttributeValue(Attributes.SCALE) - THREE_QUARTERS) < TOLERANCE;
     }
 
     boolean bitesAsInTheGame() {

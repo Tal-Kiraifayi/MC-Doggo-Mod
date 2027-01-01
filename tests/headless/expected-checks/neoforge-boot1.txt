@@ -155,3 +155,16 @@ NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the 
 NeoForge Stage 5 Clinger ends its circle before a portal
 NeoForge a quirk goes on past a pressure plate beside the way
 NeoForge a quirk stops before a trapdoor that opens on its way
+NeoForge a grown dog with Ankle Biter is drawn and sized at 75%
+NeoForge a wolf without an owner keeps its size
+NeoForge a puppy with Ankle Biter keeps its size
+NeoForge a wolf that is tamed while it is in the world becomes 75%, once
+NeoForge a puppy with Ankle Biter becomes 75% when it grows up, once
+NeoForge a dog that loses Ankle Biter gets the game's size back
+NeoForge a scale modifier of another mod stays beside the size of Ankle Biter, and the size is not added twice
+NeoForge a scale modifier of another mod stays when the size of Ankle Biter goes
+NeoForge the bite of a dog at 75% still hurts a zombie as in the game and a spider three times as hard
+NeoForge the bite of a dog at 75% still hurts another dog as in the game
+NeoForge a dog at 75% still reaches a zombie that stands next to it
+NeoForge wolf armor stays on a dog at 75% and protects it
+NeoForge a grown dog with Ankle Biter that comes back with its chunk is 75% once

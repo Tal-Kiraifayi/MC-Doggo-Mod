@@ -155,3 +155,16 @@ Paper Small Prey Hunter leaps on the spot when a lava cauldron is before the chi
 Paper Stage 5 Clinger ends its circle before a portal
 Paper a quirk goes on past a pressure plate beside the way
 Paper a quirk stops before a trapdoor that opens on its way
+Paper a grown dog with Ankle Biter is drawn and sized at 75%
+Paper a wolf without an owner keeps its size
+Paper a puppy with Ankle Biter keeps its size
+Paper a wolf that is tamed while it is in the world becomes 75%, once
+Paper a puppy with Ankle Biter becomes 75% when it grows up, once
+Paper a dog that loses Ankle Biter gets the game's size back
+Paper a scale modifier of another mod stays beside the size of Ankle Biter, and the size is not added twice
+Paper a scale modifier of another mod stays when the size of Ankle Biter goes
+Paper the bite of a dog at 75% still hurts a zombie as in the game and a spider three times as hard
+Paper the bite of a dog at 75% still hurts another dog as in the game
+Paper a dog at 75% still reaches a zombie that stands next to it
+Paper wolf armor stays on a dog at 75% and protects it
+Paper a grown dog with Ankle Biter that comes back with its chunk is 75% once

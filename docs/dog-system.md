@@ -72,6 +72,8 @@ The dog deals 3× attack damage against enemies at most one block tall. Among en
 
 **Draft.** Evaluate the struck entity’s current height, including baby state. For a chicken jockey, a hit on the baby zombie can qualify independently of the chicken. The platform adapter supplies the entity’s current dimensions to the perk handler.
 
+**Size (owner's ruling of 2027-01-01).** A grown dog with Ankle Biter is drawn and sized at 75%; puppies stay as they are. It is one transient modifier on the game's scale attribute, so players without the mod see it. The rule is in the core, and each platform applies it. [Details](design/companion-perks.md#ankle-biter-size).
+
 ### Sonic Bark
 
 The dog can give a bark with one knockback impulse every 30 seconds.
