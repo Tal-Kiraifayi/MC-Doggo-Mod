@@ -27,7 +27,7 @@ final class PaperDogBite implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBite(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Wolf dog) || !dog.isTamed()
-                || event.getDamageSource().getDamageType() != DamageType.MOB_ATTACK) {
+                || !DamageType.MOB_ATTACK.equals(event.getDamageSource().getDamageType())) {
             return;
         }
         double factor = BitePerks.damageFactor(savedProfile.apply(dog), new PaperBite(dog, event.getEntity()));

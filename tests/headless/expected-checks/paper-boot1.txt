@@ -88,10 +88,12 @@ Paper Ankle Biter bites a small pet as in the game
 Paper armor is reckoned with the stronger bite
 Paper a kill with the stronger bite is the owner's
 Paper a bite that somebody else cancels hurts nobody
+Paper a bite that somebody cancels before Doggo hears of it hurts nobody
 Paper what somebody else adds to the bite is not multiplied
 Paper Sleeping Guardian bites twice as hard within two blocks of either end of the owner's bed
 Paper Sleeping Guardian bites as in the game further from the bed
 Paper Sleeping Guardian bites an animal beside the bed as in the game
+Paper Sleeping Guardian counts both ends of the bed for an owner who lies on its foot
 Paper Sleeping Guardian bites as in the game once the owner has left the bed
 Paper Sleeping Guardian bites as in the game while somebody else sleeps in the bed
 Paper Sleeping Guardian bites as in the game while the owner sleeps in another world

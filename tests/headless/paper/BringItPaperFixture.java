@@ -227,6 +227,13 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void cancelDamageEarly(EntityDamageEvent event) {
+        if (perks != null && perks.isProtectedEarly(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
     /** At the normal order, as most plugins listen. */
     @EventHandler
     public void changeDamage(EntityDamageEvent event) {

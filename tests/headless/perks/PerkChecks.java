@@ -72,6 +72,7 @@ final class PerkChecks {
     /** Owns a dog of their own and sleeps in the Nether. */
     private ServerPlayer traveller;
     private UUID protectedTarget;
+    private UUID targetProtectedEarly;
     private UUID targetHurtMore;
 
     PerkChecks(ServerLevel world, String platform, BringItScreenChecks platformPart) {
@@ -85,15 +86,43 @@ final class PerkChecks {
         return entity.equals(protectedTarget);
     }
 
+    /** The same, before Doggo hears of the hit. */
+    boolean isProtectedEarly(UUID entity) {
+        return entity.equals(targetProtectedEarly);
+    }
+
     /** The platform's fixture adds {@link #ADDED_BY_ANOTHER} to every hit on this one, as another plugin or mod would. */
     boolean isHurtMore(UUID entity) {
         return entity.equals(targetHurtMore);
     }
 
     void addTo(WaitingSteps steps) {
-        steps.then(() -> true, this::prepare)
-                .then(() -> world.isPositionEntityTicking(PLACE), this::bites)
-                .then(() -> world.getServer().getPlayerList().getPlayer(owner.getUUID()) == null, this::withoutTheOwner);
+        steps.then(() -> true, cleaningUpIfItFails(this::prepare))
+                .then(() -> world.isPositionEntityTicking(PLACE), cleaningUpIfItFails(this::bites))
+                .then(() -> world.getServer().getPlayerList().getPlayer(owner.getUUID()) == null, () -> {
+                    try {
+                        withoutTheOwner();
+                    } finally {
+                        cleanUp();
+                    }
+                });
+    }
+
+    /** A failed step ends the run, so nobody else would clean up after it. */
+    private WaitingSteps.Action cleaningUpIfItFails(Runnable step) {
+        return () -> {
+            try {
+                step.run();
+            } catch (RuntimeException failure) {
+                cleanUp();
+                throw failure;
+            }
+        };
+    }
+
+    private void cleanUp() {
+        removeBed(world, FOOT);
+        world.setChunkForced(CHUNK, 0, false);
     }
 
     private void prepare() {
@@ -175,6 +204,10 @@ final class PerkChecks {
         protectedTarget = kept.getUUID();
         check(takes(0, ANKLE_BITER, kept), "a bite that somebody else cancels hurts nobody");
 
+        var keptEarly = enemy(EntityTypes.SPIDER);
+        targetProtectedEarly = keptEarly.getUUID();
+        check(takes(0, ANKLE_BITER, keptEarly), "a bite that somebody cancels before Doggo hears of it hurts nobody");
+
         var hurtMore = enemy(EntityTypes.SPIDER);
         targetHurtMore = hurtMore.getUUID();
         check(takes(TRIPLE + ADDED_BY_ANOTHER, ANKLE_BITER, hurtMore),
@@ -194,6 +227,12 @@ final class PerkChecks {
                 "Sleeping Guardian bites an animal beside the bed as in the game");
 
         owner.stopSleepInBed(true, true);
+        boolean onTheFoot = owner.startSleeping(FOOT);
+        check(onTheFoot && owner.isSleeping() && takes(DOUBLE, GUARDIAN, zombieAt(FOOT, 3.9))
+                        && takes(DOUBLE, GUARDIAN, zombieAt(FOOT, -1.9)),
+                "Sleeping Guardian counts both ends of the bed for an owner who lies on its foot");
+
+        owner.stopSleepInBed(true, true);
         check(slept && !owner.isSleeping() && takes(PLAIN, GUARDIAN, zombieAt(FOOT, 3)),
                 "Sleeping Guardian bites as in the game once the owner has left the bed");
         boolean other = stranger.startSleeping(FOOT.east());
@@ -208,11 +247,24 @@ final class PerkChecks {
         var bed = FOOT.atY(HEIGHT_IN_BOTH_WORLDS);
         nether.getChunk(bed);
         makeBed(nether, bed);
-        traveller.teleport(new TeleportTransition(nether, Vec3.atCenterOf(bed.above()), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
-        boolean slept = traveller.startSleeping(bed.east());
-        double loss = lossFrom(traveller, GUARDIAN, zombieAt(bed, 3));
-        check(slept && traveller.isSleeping() && traveller.level() == nether && Math.abs(loss - PLAIN) < TOLERANCE,
-                "Sleeping Guardian bites as in the game while the owner sleeps in another world");
+        try {
+            send(traveller, nether, bed.above());
+            boolean slept = traveller.startSleeping(bed.east());
+            double loss = lossFrom(traveller, GUARDIAN, zombieAt(bed, 3));
+            check(slept && traveller.isSleeping() && traveller.level() == nether && Math.abs(loss - PLAIN) < TOLERANCE,
+                    "Sleeping Guardian bites as in the game while the owner sleeps in another world");
+        } finally {
+            // Paper lets nobody change world asleep.
+            if (traveller.isSleeping()) {
+                traveller.stopSleepInBed(true, true);
+            }
+            send(traveller, world, PLACE);
+            removeBed(nether, bed);
+        }
+    }
+
+    private static void send(ServerPlayer player, ServerLevel where, BlockPos place) {
+        player.teleport(new TeleportTransition(where, Vec3.atCenterOf(place), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
     }
 
     private void withoutTheOwner() {
@@ -224,6 +276,11 @@ final class PerkChecks {
         var bed = Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
         where.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT), WITHOUT_UPDATES);
         where.setBlock(foot.east(), bed.setValue(BedBlock.PART, BedPart.HEAD), WITHOUT_UPDATES);
+    }
+
+    private static void removeBed(ServerLevel where, BlockPos foot) {
+        where.setBlock(foot, Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
+        where.setBlock(foot.east(), Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
     }
 
     /** @param east how far its feet are from the west end of the bed, which is two blocks long */

@@ -51,7 +51,7 @@ final class NeoForgeDogBite {
 
         @Override
         public List<BedBlock> bedOfSleepingOwner() {
-            // The game finds the owner in every dimension.
+            // OwnableEntity.getOwner looks in every dimension (ServerLevel.getEntityInAnyDimension).
             var owner = dog.getOwner();
             if (owner == null || owner.level() != bitten.level()) {
                 return List.of();

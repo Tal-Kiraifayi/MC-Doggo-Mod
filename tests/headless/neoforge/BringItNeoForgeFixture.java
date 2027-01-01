@@ -76,6 +76,7 @@ public final class BringItNeoForgeFixture {
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::closeAgain);
         NeoForge.EVENT_BUS.addListener(this::protectDog);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::cancelDamageEarly);
         NeoForge.EVENT_BUS.addListener(this::changeDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::eraseDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::cancelDeath);
@@ -259,6 +260,12 @@ public final class BringItNeoForgeFixture {
 
     private void protectDog(PlayerInteractEvent.EntityInteract event) {
         if (dogTag != null && dogTag.isProtected(event.getTarget().getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private void cancelDamageEarly(LivingIncomingDamageEvent event) {
+        if (perks != null && perks.isProtectedEarly(event.getEntity().getUUID())) {
             event.setCanceled(true);
         }
     }
