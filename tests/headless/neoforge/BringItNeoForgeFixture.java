@@ -38,9 +38,11 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -57,6 +59,8 @@ public final class BringItNeoForgeFixture {
     private BringItScreenChecks screen;
     private DogTagChecks dogTag;
     private PerkChecks perks;
+    private PerkStage stage;
+    private Supplier<AttachmentType<Long>> lastBark;
     private Object listener;
     private Constructor<?> container;
     private Method guardedOpen;
@@ -78,6 +82,8 @@ public final class BringItNeoForgeFixture {
         NeoForge.EVENT_BUS.addListener(this::protectDog);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, this::cancelDamageEarly);
         NeoForge.EVENT_BUS.addListener(this::changeDamage);
+        NeoForge.EVENT_BUS.addListener(this::refuseTarget);
+        NeoForge.EVENT_BUS.addListener(this::cancelPush);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::eraseDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, this::cancelDeath);
     }
@@ -95,6 +101,9 @@ public final class BringItNeoForgeFixture {
             var profileField = mod.getDeclaredField("PROFILE");
             profileField.setAccessible(true);
             savedProfile = (Supplier<AttachmentType<String>>) profileField.get(null);
+            var barkField = mod.getDeclaredField("SONIC_BARK_LAST");
+            barkField.setAccessible(true);
+            lastBark = (Supplier<AttachmentType<Long>>) barkField.get(null);
             restore = mod.getMethod("recoverPaperData", Wolf.class, CompoundTag.class);
             var type = Class.forName("dev.dogbreeds.neoforge.NeoForgeDogInventory");
             var constructor = type.getDeclaredConstructor(Supplier.class, Function.class);
@@ -112,12 +121,15 @@ public final class BringItNeoForgeFixture {
             screen = new ScreenChecks(world);
             dogTag = new DogTagChecks(world, "NeoForge", screen);
             perks = new PerkChecks(world, "NeoForge", screen);
+            stage = new PerkStage(world, "NeoForge", screen);
+            var lookPerks = new LookPerkChecks(stage);
             if (Files.exists(phase)) {
                 restart = UUID.fromString(Files.readString(phase));
                 force(18, true);
                 steps.then(() -> world.getEntity(restart) != null, this::restarted);
                 screen.addAfterRestartTo(steps);
                 dogTag.addAfterRestartTo(steps);
+                lookPerks.addAfterRestartTo(steps);
             } else {
                 steps.then(() -> true, this::seed)
                         .then(() -> world.getEntity(unloaded) == null, this::unloaded)
@@ -125,6 +137,9 @@ public final class BringItNeoForgeFixture {
                 screen.addTo(steps);
                 dogTag.addTo(steps);
                 perks.addTo(steps);
+                new BedGuardChecks(stage).addTo(steps);
+                lookPerks.addTo(steps);
+                new WaterDogChecks(stage).addTo(steps);
                 steps.then(() -> true, screen::lastBeforeTheStop);
             }
             steps.then(() -> true, this::finish);
@@ -280,6 +295,19 @@ public final class BringItNeoForgeFixture {
         }
     }
 
+    private void refuseTarget(LivingChangeTargetEvent event) {
+        var target = event.getNewAboutToBeSetTarget();
+        if (stage != null && target != null && stage.isLeftAlone(target.getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
+    private void cancelPush(LivingKnockBackEvent event) {
+        if (stage != null && stage.isLeftAlone(event.getEntity().getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
     private void eraseDrops(LivingDropsEvent event) {
         if (event.getEntity() == intercepted) {
             event.getDrops().clear();
@@ -344,7 +372,12 @@ public final class BringItNeoForgeFixture {
         }
 
         @Override
-        void importTaggedDog(Wolf dog, String profile, String originMoment) throws Exception {
+        void giveLastBark(Wolf dog, long gameTime) {
+            dog.setData(lastBark, gameTime);
+        }
+
+        @Override
+        void importTaggedDog(Wolf dog, String profile, String originMoment, long bark) throws Exception {
             var paper = new CompoundTag();
             if (profile == null) {
                 paper.putInt("mcdoggomod:profile", 42);
@@ -353,6 +386,7 @@ public final class BringItNeoForgeFixture {
             }
             paper.putString("mcdoggomod:origin_moment", originMoment);
             paper.putBoolean("mcdoggomod:dog_tag", true);
+            paper.putLong("mcdoggomod:sonic_bark_last", bark);
             restore.invoke(null, dog, paper);
         }
 

@@ -4,13 +4,10 @@ import dev.dogbreeds.core.Bite;
 import dev.dogbreeds.core.BitePerks;
 import java.util.List;
 import java.util.function.Function;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.level.block.AbstractBedBlock;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** The perks that make a dog's bite stronger, on NeoForge: docs/design/companion-perks.md, section 3. The rules are in the core. */
@@ -46,32 +43,12 @@ final class NeoForgeDogBite {
 
         @Override
         public Place target() {
-            return new Place(bitten.getX(), bitten.getY(), bitten.getZ());
+            return NeoForgePlaces.placeOf(bitten);
         }
 
         @Override
         public List<BedBlock> bedOfSleepingOwner() {
-            // OwnableEntity.getOwner looks in every dimension (ServerLevel.getEntityInAnyDimension).
-            var owner = dog.getOwner();
-            if (owner == null || owner.level() != bitten.level()) {
-                return List.of();
-            }
-            return owner.getSleepingPos().map(this::bedAt).orElse(List.of());
-        }
-
-        private List<BedBlock> bedAt(BlockPos lying) {
-            var state = bitten.level().getBlockState(lying);
-            // A mod's bed may have one block only.
-            if (!state.hasProperty(AbstractBedBlock.PART) || !state.hasProperty(AbstractBedBlock.FACING)) {
-                return List.of(blockAt(lying));
-            }
-            var towardsHead = state.getValue(AbstractBedBlock.FACING);
-            boolean isHead = state.getValue(AbstractBedBlock.PART) == BedPart.HEAD;
-            return List.of(blockAt(lying), blockAt(lying.relative(isHead ? towardsHead.getOpposite() : towardsHead)));
-        }
-
-        private static BedBlock blockAt(BlockPos place) {
-            return new BedBlock(place.getX(), place.getY(), place.getZ());
+            return NeoForgePlaces.ownerBeside(dog).map(NeoForgePlaces::bedOf).orElse(List.of());
         }
     }
 }

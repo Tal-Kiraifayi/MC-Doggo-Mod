@@ -1,5 +1,6 @@
 package doggofixture;
 
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -39,6 +40,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -53,6 +55,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private static final NamespacedKey ERROR = new NamespacedKey("mcdoggomod", "neo_transfer_error");
     private static final NamespacedKey RECORD = new NamespacedKey("mcdoggomod", "neo_transfer_record");
     private static final NamespacedKey PROFILE = new NamespacedKey("mcdoggomod", "profile");
+    private static final NamespacedKey LAST_BARK = new NamespacedKey("mcdoggomod", "sonic_bark_last");
     private static final byte[] BAD = {1, 0, 0, 0, 2, 42};
     private static final String BRING_IT = "1|border_collie|COMPANION|border_collie|border_collie";
     private final ArrayList<String> failed = new ArrayList<>();
@@ -60,6 +63,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     private BringItScreenChecks screen;
     private DogTagChecks dogTag;
     private PerkChecks perks;
+    private PerkStage stage;
+    private LookPerkChecks lookPerks;
     private Object inventoryListener;
     private Map<UUID, Object> menus;
     private Constructor<?> menuConstructor;
@@ -116,6 +121,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         screen = new ScreenChecks(((CraftWorld) world).getHandle());
         dogTag = new DogTagChecks(((CraftWorld) world).getHandle(), "Paper", screen);
         perks = new PerkChecks(((CraftWorld) world).getHandle(), "Paper", screen);
+        stage = new PerkStage(((CraftWorld) world).getHandle(), "Paper", screen);
+        lookPerks = new LookPerkChecks(stage);
     }
 
     private void testCases() throws Exception {
@@ -191,6 +198,9 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         screen.addTo(steps);
         dogTag.addTo(steps);
         perks.addTo(steps);
+        new BedGuardChecks(stage).addTo(steps);
+        lookPerks.addTo(steps);
+        new WaterDogChecks(stage).addTo(steps);
         steps.then(() -> true, screen::lastBeforeTheStop);
     }
 
@@ -218,6 +228,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         });
         screen.addAfterRestartTo(steps);
         dogTag.addAfterRestartTo(steps);
+        lookPerks.addAfterRestartTo(steps);
     }
 
     @EventHandler
@@ -242,6 +253,20 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             event.setCancelled(true);
         } else if (perks != null && perks.isHurtMore(hurt)) {
             event.setDamage(event.getDamage() + PerkChecks.ADDED_BY_ANOTHER);
+        }
+    }
+
+    @EventHandler
+    public void refuseTarget(EntityTargetEvent event) {
+        if (stage != null && event.getTarget() != null && stage.isLeftAlone(event.getTarget().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void cancelPush(EntityKnockbackEvent event) {
+        if (stage != null && stage.isLeftAlone(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 
@@ -356,8 +381,13 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         }
 
         @Override
-        void importTaggedDog(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile, String originMoment)
-                throws Exception {
+        void giveLastBark(net.minecraft.world.entity.animal.wolf.Wolf dog, long gameTime) {
+            dog.getBukkitEntity().getPersistentDataContainer().set(LAST_BARK, PersistentDataType.LONG, gameTime);
+        }
+
+        @Override
+        void importTaggedDog(net.minecraft.world.entity.animal.wolf.Wolf dog, String profile, String originMoment,
+                             long lastBark) throws Exception {
             var attachments = new CompoundTag();
             if (profile == null) {
                 attachments.putInt("mc_doggo_mod:profile", 42);
@@ -368,6 +398,9 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
             var tag = new CompoundTag();
             tag.putBoolean("value", true);
             attachments.put("mc_doggo_mod:dog_tag", tag);
+            var bark = new CompoundTag();
+            bark.putLong("value", lastBark);
+            attachments.put("mc_doggo_mod:sonic_bark_last", bark);
             var wolf = new CompoundTag();
             wolf.putString("id", "minecraft:wolf");
             wolf.putIntArray("UUID", UUIDUtil.uuidToIntArray(dog.getUUID()));

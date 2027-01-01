@@ -67,11 +67,15 @@ public final class DoggoMod {
     private static final Supplier<AttachmentType<String>> ORIGIN_MOMENT = ATTACHMENTS.register(
             "origin_moment", () -> AttachmentType.builder(() -> "").serialize(Codec.STRING.fieldOf("value")).build());
 
+    private static final Supplier<AttachmentType<Long>> SONIC_BARK_LAST = ATTACHMENTS.register(
+            "sonic_bark_last", () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG.fieldOf("value")).build());
+
     private final DogInitializer initializer = new DogInitializer();
     private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final Queue<Assignment> pending = new ArrayDeque<>();
     private final NeoForgeDogTag dogTag = new NeoForgeDogTag(DOG_TAG, DoggoMod::savedProfile,
             DoggoMod::savedOriginMoment);
+    private final NeoForgeDogLooks looks = new NeoForgeDogLooks(DoggoMod::savedProfile, SONIC_BARK_LAST);
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -82,6 +86,11 @@ public final class DoggoMod {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
         // Early, so that a mod that caps, changes or cancels damage at the normal order has the last word.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBreath(DoggoMod::savedProfile)::onBreathe);
+        // Last, so that a dog that a mod keeps out of the world is not on the list.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, looks::onJoin);
+        NeoForge.EVENT_BUS.addListener(looks::afterTick);
+        NeoForge.EVENT_BUS.addListener(new NeoForgeBedGuard(DoggoMod::savedProfile)::afterTick);
         // Last, so that a mod that protects dogs has cancelled the interaction before a tag is used up.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onInteract);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dogTag::onSwapHands);
@@ -181,6 +190,9 @@ public final class DoggoMod {
         if (saved.originMoment() != null) {
             wolf.setData(ORIGIN_MOMENT, saved.originMoment());
         }
+        if (saved.sonicBarkLast() != null) {
+            wolf.setData(SONIC_BARK_LAST, saved.sonicBarkLast());
+        }
         if (problem != null) {
             var backup = new NativeDogTransfer.PaperBackup(paperData.copy(), problem);
             wolf.setData(UNREADABLE_PAPER_DATA, backup);
@@ -228,6 +240,7 @@ public final class DoggoMod {
                     if (origin.hasMoment()) {
                         wolf.setData(ORIGIN_MOMENT, momentOf(wolf).encode());
                     }
+                    looks.add(wolf);
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

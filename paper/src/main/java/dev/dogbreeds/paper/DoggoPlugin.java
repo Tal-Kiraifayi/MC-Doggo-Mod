@@ -1,5 +1,6 @@
 package dev.dogbreeds.paper;
 
+import dev.dogbreeds.core.BedGuard;
 import dev.dogbreeds.core.DogInitializer;
 import dev.dogbreeds.core.DogMoment;
 import dev.dogbreeds.core.DogOrigin;
@@ -32,23 +33,32 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final NamespacedKey inventoryKey = new NamespacedKey(this, "bring_it");
     private final NamespacedKey dogTagKey = new NamespacedKey(this, "dog_tag");
     private final NamespacedKey originMomentKey = new NamespacedKey(this, "origin_moment");
+    private final NamespacedKey sonicBarkKey = new NamespacedKey(this, "sonic_bark_last");
     private final NamespacedKey transferErrorKey = new NamespacedKey(this, "neo_transfer_error");
     private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
     private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
     private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
+    private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(inventory, this);
         getServer().getPluginManager().registerEvents(new PaperDogBite(inventory::profile), this);
+        getServer().getPluginManager().registerEvents(new PaperDogBreath(inventory::profile), this);
+        getServer().getPluginManager().registerEvents(looks, this);
+        getServer().getScheduler().runTaskTimer(this, looks::tick, 1, 1);
+        var bedGuard = new PaperBedGuard(inventory::profile);
+        getServer().getScheduler().runTaskTimer(this, bedGuard::look, BedGuard.LOOK_INTERVAL_TICKS,
+                BedGuard.LOOK_INTERVAL_TICKS);
         dogTag.enable();
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
                 reportUnusableProfile(wolf);
+                looks.add(wolf);
                 if (needsImport(wolf)) {
                     var location = wolf.getLocation();
                     var chunk = new ChunkPosition(location.getBlockX() >> 4, location.getBlockZ() >> 4);
@@ -98,6 +108,10 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                 if (saved.originMoment() != null) {
                     data.set(originMomentKey, PersistentDataType.STRING, saved.originMoment());
                 }
+                if (saved.sonicBarkLast() != null) {
+                    data.set(sonicBarkKey, PersistentDataType.LONG, saved.sonicBarkLast());
+                }
+                looks.add(wolf);
             } else if (reason == null) {
                 getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
             }
@@ -187,6 +201,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                     if (origin.hasMoment()) {
                         data.set(originMomentKey, PersistentDataType.STRING, momentOf(wolf).encode());
                     }
+                    looks.add(wolf);
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

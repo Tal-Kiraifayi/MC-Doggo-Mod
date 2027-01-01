@@ -4,7 +4,7 @@
 #   - an unreadable old entity record leaves the marker or backup and no new profile (#46),
 #   - the Bring It storage and screen neither lose nor double an item (#73), with a stand-in player,
 #   - the dog tag follows its rules (ADR 0014), in the same run and also with stand-in players, and
-#   - the perks that change a dog's bite do so by their rules, in the same run.
+#   - the six Companion perks follow their rules, in the same run.
 # It runs in two ways: the release workflow calls it before it publishes (no tag publishes without it), and it can be
 # started by hand. It never runs on a push or a pull request. A download that fails fails the job; nothing here
 # can report a check as passed that did not run.

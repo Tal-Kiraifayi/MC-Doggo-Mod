@@ -43,6 +43,11 @@ final class DogTraits {
         return Stream.concat(Stream.of(catalog.quirkId(dog)), perks).toList();
     }
 
+    /** Whether the dog has this quirk or perk. A missing or unreadable profile has none. */
+    static boolean has(String savedProfile, String traitId) {
+        return KnownProfile.read(savedProfile).filter(dog -> idsOf(dog).contains(traitId)).isPresent();
+    }
+
     static String nameOf(String traitId) {
         String name = NAMES.get(traitId);
         if (name == null) {

@@ -111,6 +111,9 @@ abstract class BringItScreenChecks {
     /** Gives a tamed wolf this text as its saved profile. */
     abstract void giveProfile(Wolf dog, String profile);
 
+    /** Saves this game time as the one of the dog's last Sonic Bark. */
+    abstract void giveLastBark(Wolf dog, long gameTime);
+
     final void giveBringIt(Wolf dog) {
         giveProfile(dog, BRING_IT);
     }
@@ -119,7 +122,7 @@ abstract class BringItScreenChecks {
      * Runs Doggo's own import on a tamed wolf whose save from the other platform has these texts and a dog tag. Without a
      * profile the save has one that can't be read.
      */
-    abstract void importTaggedDog(Wolf dog, String profile, String originMoment) throws Exception;
+    abstract void importTaggedDog(Wolf dog, String profile, String originMoment, long lastBark) throws Exception;
 
     /** How many of an item the dog's saved slots hold. */
     abstract int stored(Wolf dog, Item item);
