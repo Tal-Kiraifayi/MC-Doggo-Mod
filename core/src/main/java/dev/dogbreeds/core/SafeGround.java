@@ -67,9 +67,10 @@ final class SafeGround {
                 (int) Math.floor(from.z() + (to.z() - from.z()) * share));
     }
 
+    /** At the top of its leap, the dog's head is a little more than two blocks above the floor. */
     private static boolean isGoodToLandOn(QuirkDog dog, Spot spot) {
         return dog.terrainAt(spot) == FREE && dog.terrainAt(spot.above(1)) == FREE && dog.terrainAt(spot.above(-1)) == SOLID
-                && isAwayFromDanger(dog, spot, spot.y());
+                && isAwayFromDanger(dog, spot, spot.y() + 1);
     }
 
     /** Neither here nor in a block around, from the floor to the head of a dog that comes from this height. */

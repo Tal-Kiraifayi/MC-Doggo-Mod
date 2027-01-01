@@ -48,7 +48,8 @@ public final class DogQuirks {
      */
     public void add(String savedProfile, QuirkDog dog) {
         KnownProfile.read(savedProfile).map(DogTraits::idsOf).map(Quirks.ALL::of).orElse(List.of()).forEach(quirk -> {
-            var performer = new Performer(dog, quirk, memories.computeIfAbsent(dog.id(), unused -> new QuirkMemory(now)));
+            var memory = memories.computeIfAbsent(dog.id(), unused -> new QuirkMemory(now));
+            var performer = new Performer(dog, quirk, memory, now);
             var former = loaded.put(dog.animal(), performer);
             if (former != null) {
                 leave(former);
@@ -122,7 +123,11 @@ public final class DogQuirks {
             return;
         }
         if (!dog.isAwake()) {
+            performer.memory().loseOwner();
             return;
+        }
+        if (performer.memory().isOlderThan(performer.cameAt())) {
+            performer.memory().loseOwner();
         }
         var owner = dog.owner();
         boolean isNear = owner.filter(there -> isNear(dog, there)).isPresent();
@@ -162,7 +167,8 @@ public final class DogQuirks {
                 });
     }
 
-    private record Performer(QuirkDog dog, Quirk quirk, QuirkMemory memory) {
+    /** @param cameAt when this dog was loaded or got its profile. Its memory may be older. */
+    private record Performer(QuirkDog dog, Quirk quirk, QuirkMemory memory, long cameAt) {
         private boolean hasWaited(long now) {
             return memory.sinceLastStart(now) >= quirk.waitTicks();
         }

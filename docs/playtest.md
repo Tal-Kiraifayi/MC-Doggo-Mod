@@ -213,11 +213,11 @@ Covers DOG-QUIRK-1 ([design](design/quirks.md)). **Not in the v0.4.0 release:** 
 4. **Snow Floofer.** Stay in the snow with the dog for ten seconds. Expect: the dog shakes itself with snowflakes. Say whether the water drops of the game's own shake look wrong.
 5. **Stage 5 Clinger.** Tell the dog to sit, or it follows you. Go more than 100 blocks away for over five minutes, without leaving the server, and walk back. Within a minute of coming near, let it stand up. Expect, a second or so later: whining, one circle around you, three hearts, and the dog sits one block away for five seconds.
 6. **Splash Zone.** Let the dog swim for some seconds, then walk about 12 blocks away on land. Expect: it comes out without shaking, trots to you and shakes there, with a splash. Within the next three minutes it shakes at the shore, as any dog does.
-7. **Danger.** Expect each time: the dog stays out of it.
+7. **Danger.** Expect each time: the dog stays out of it. Take a fresh dog for each repeat, or wait: step 3 works again after five minutes, step 5 after ten.
    - Repeat step 5 with the dog's circle leading through a lit Nether portal. Expect: it turns back or stops before the portal.
    - Repeat step 3 with the chicken less than three blocks from the dog, and lava, a hole, an open trapdoor or a ladder shaft between them. Expect: it leaps on the spot and sneezes.
    - Repeat step 3 with the chicken four to six blocks away, and a row of lava or open trapdoors between them that the dog can't walk around. Expect: it freezes for a second and stays there. It doesn't creep, leap or sneeze.
-   - Repeat step 2 with a closed trapdoor in the floor between the dog and you, and open it while the dog walks up. Expect: it stops before the trapdoor, and doesn't sit or bark.
+   - Repeat step 2 with `/time set 36000`, the sunset of the next day, as a Commander does this once a day (for another try: 60000). Have a closed trapdoor in the floor between the dog and you, and open it while the dog walks up. Expect: it stops before the trapdoor, and doesn't sit or bark.
 8. During any of these, tell the dog to sit, then repeat and hit a zombie. Expect: it sits and stays, or fights, at once.
 
 | Platform and build | Steps passed | What was different | Result |
