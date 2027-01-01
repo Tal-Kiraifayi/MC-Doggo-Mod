@@ -129,7 +129,7 @@ No change and no new text. `Perk Lv 1: Ankle Biter` has stood there since the do
 ## 10. Checks
 
 - **Core:** one test per row of the rules and the borders (1.0 and 2.0 blocks), the no-match case, All American Dog, unreadable profile.
-- **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target.
+- **Server, both platforms:** `tests/headless/perks`, in the same run as the Bring It and dog tag checks. Each measured bite has a fresh target. The sleeping owner also lies on the foot of the bed, has no respawn point, and has one at another bed. A hit is cancelled before and after Doggo hears of it. `check-fixture-log.sh` fails on an exception that the platform swallowed, such as “Could not pass event”.
 - **By hand:** [play test](../playtest.md#ankle-biter-and-sleeping-guardian).
 
 ## 11. Standards alignment
