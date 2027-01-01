@@ -127,7 +127,7 @@ The game's name tag names a Doggo dog as it names any wolf, with or without the 
 
 ## NeoForge old-save migration playtest
 
-The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. ADR 0005 itself still requires this manual pass until the owner approves its proposed amendment; if that is not approved, this section is required again.
+Required: the owner kept this on-screen pass beside the automatic test (card, 2027-01-01: “Keep the screen test too”), which replaces the answer of 2026-12-26 for v0.4.0. The automatic test is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. Not played yet.
 
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
 
