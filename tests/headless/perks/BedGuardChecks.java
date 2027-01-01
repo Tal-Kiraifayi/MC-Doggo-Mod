@@ -84,6 +84,8 @@ final class BedGuardChecks {
         stage.check(toldToSit.getTarget() == null && toldToSit.isOrderedToSit(), "Sleeping Guardian stays when it was told to sit");
         stage.check(ofSomebodyElse.getTarget() == null && withAnotherPerk.getTarget() == null,
                 "somebody else's dog and a dog with another perk don't guard the bed");
+        // The guard has to try again.
+        stage.keepOnTargetOnce(guardian);
         intruder.setPos(intruder.position().add(0, FURTHER_THAN_A_DOG_FOLLOWS, 0));
     }
 

@@ -137,4 +137,6 @@ NeoForge Agility Marathoner runs two laps around its owner after 200 blocks, and
 NeoForge Splash Zone holds its shake until the dog stands beside its owner
 NeoForge Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them
 NeoForge Small Prey Hunter leaps on the spot when lava is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a ladder shaft is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the chicken
 NeoForge Stage 5 Clinger ends its circle before a portal

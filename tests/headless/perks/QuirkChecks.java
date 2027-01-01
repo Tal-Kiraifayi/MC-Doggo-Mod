@@ -81,7 +81,7 @@ final class QuirkChecks {
         then(steps, PerkStage.after(FIVE_LOOKS), this::obeyed);
         then(steps, () -> followed() && dog.isInSittingPose(), this::satDown);
         then(steps, this::satUntilItGotUp, this::gotUp);
-        then(steps, () -> ++ticks > 0 && owner.has(QuirkWitness.SNOWFLAKES), this::shookOffSnow);
+        then(steps, () -> ++ticks > 0 && followed() && owner.has(QuirkWitness.SNOWFLAKES), this::shookOffSnow);
         then(steps, PerkStage.after(SOME_TICKS), this::shakeEnded);
         for (int step = 0; step < STEPS_OF_THE_RUN; step++) {
             then(steps, this::runsFor, () -> ticks = 0);
@@ -222,7 +222,7 @@ final class QuirkChecks {
         dog.setBaby(true);
         PerkStage.stand(owner.player, 3, 3);
         setClock(SUNSET);
-        besideDangers.chickenComes();
+        besideDangers.chickenBehindLava();
     }
 
     private void satDown() {
@@ -248,12 +248,14 @@ final class QuirkChecks {
         setClock(MORNING);
         layFloor(Blocks.SNOW_BLOCK);
         meet("quirk_floofer", FLOOFER, 2, 0);
+        besideDangers.chickensBehindALadderAndACauldron();
     }
 
     private void shookOffSnow() {
         stage.check(ticks >= SNOW_TICKS && owner.has(QuirkWitness.SHAKE) && owner.has("shake")
                         && owner.has(QuirkWitness.SNOWFLAKES),
                 "Snow Floofer shakes snowflakes off after 10 seconds on snow");
+        besideDangers.hunted();
         dog.setOrderedToSit(true);
     }
 

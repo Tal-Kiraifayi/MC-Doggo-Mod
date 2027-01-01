@@ -26,10 +26,13 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 /** One dog of the game, as the quirks see and move it: docs/design/quirks.md, section 3. */
@@ -41,8 +44,17 @@ final class PaperQuirkDog implements QuirkDog {
     /** The game lets it snow below this temperature, and rain above it. */
     private static final double WARM_ENOUGH_FOR_RAIN = 0.15;
 
+    /** Why each of them: docs/design/quirks.md, section 1. Lava and open trapdoors are asked for below. */
     private static final Set<Material> DANGERS = Set.of(Material.NETHER_PORTAL, Material.END_PORTAL, Material.END_GATEWAY,
-            Material.MAGMA_BLOCK, Material.POWDER_SNOW, Material.CACTUS, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE);
+            Material.MAGMA_BLOCK, Material.CACTUS, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE,
+            Material.SLIME_BLOCK, Material.PISTON, Material.STICKY_PISTON, Material.PISTON_HEAD, Material.MOVING_PISTON,
+            Material.POTENT_SULFUR, Material.POWDER_SNOW, Material.COBWEB, Material.HONEY_BLOCK, Material.COMPOSTER,
+            Material.BIG_DRIPLEAF, Material.SCAFFOLDING,
+            Material.TRIPWIRE, Material.SCULK_SENSOR, Material.CALIBRATED_SCULK_SENSOR, Material.TURTLE_EGG);
+    private static final List<Tag<Material>> KINDS_OF_DANGER = List.of(Tag.CAULDRONS, Tag.FIRE, Tag.CAMPFIRES,
+            Tag.SPELEOTHEMS, Tag.ICE, Tag.RAILS, Tag.PRESSURE_PLATES);
+    /** In blocks, both ways. A dog falls past what is thinner. */
+    private static final double WIDTH_OF_A_FLOOR = 0.5;
 
     private final Wolf wolf;
     private final PaperSittingPose pose;
@@ -179,13 +191,23 @@ final class PaperQuirkDog implements QuirkDog {
         }
         var block = wolf.getWorld().getBlockAt(spot.x(), spot.y(), spot.z());
         var type = block.getType();
-        if (DANGERS.contains(type) || Tag.FIRE.isTagged(type) || Tag.CAMPFIRES.isTagged(type)) {
+        if (DANGERS.contains(type) || KINDS_OF_DANGER.stream().anyMatch(kind -> kind.isTagged(type))
+                || isOpenTrapdoor(block)) {
             return Terrain.DANGER;
         }
         if (!block.isPassable()) {
-            return Terrain.SOLID;
+            var parts = block.getCollisionShape().getBoundingBoxes();
+            return parts.stream().anyMatch(PaperQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.THIN;
         }
         return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER ? Terrain.WATER : Terrain.FREE;
+    }
+
+    private static boolean isOpenTrapdoor(Block block) {
+        return block.getBlockData() instanceof TrapDoor trapdoor && trapdoor.isOpen();
+    }
+
+    private static boolean isWideEnough(BoundingBox part) {
+        return part.getWidthX() >= WIDTH_OF_A_FLOOR && part.getWidthZ() >= WIDTH_OF_A_FLOOR;
     }
 
     @Override
@@ -286,7 +308,7 @@ final class PaperQuirkDog implements QuirkDog {
         public void tick() {
             var current = wolf.getPathfinder().getCurrentPath();
             if (way != null && current != null && !way.path.getPoints().equals(current.getPoints())) {
-                way.walk(speed);
+                PaperQuirkDog.this.stop();
             }
         }
 
@@ -316,7 +338,9 @@ final class PaperQuirkDog implements QuirkDog {
 
         @Override
         public List<Spot> spots() {
-            return path.getPoints().stream().map(at -> new Spot(at.getBlockX(), at.getBlockY(), at.getBlockZ())).toList();
+            // While a walk to the same place is under way, the game's search answers with that one, from its beginning.
+            return path.getPoints().stream().skip(Math.max(0, path.getNextPointIndex() - 1))
+                    .map(at -> new Spot(at.getBlockX(), at.getBlockY(), at.getBlockZ())).toList();
         }
 
         @Override

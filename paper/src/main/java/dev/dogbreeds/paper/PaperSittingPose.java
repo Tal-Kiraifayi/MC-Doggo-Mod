@@ -13,6 +13,8 @@ import org.bukkit.entity.Wolf;
  * asks the server's own classes, by name. Where a server differs, the log says so once, and dogs stand instead.
  */
 final class PaperSittingPose {
+    private static final boolean TELLS_PLUGINS = true;
+
     private final Logger logger;
     /** Null where the server differs. */
     private GameMethods game;
@@ -44,7 +46,11 @@ final class PaperSittingPose {
             return;
         }
         try {
-            game.setPose.invoke(game.dog.invoke(dog), isSitting);
+            game.setPose.invoke(game.dog.invoke(dog), isSitting, TELLS_PLUGINS);
+            if (!isSitting && dog.isSitting()) {
+                // Another plugin refused it. Nobody else would take the pose of a quirk back.
+                game.setPose.invoke(game.dog.invoke(dog), false, !TELLS_PLUGINS);
+            }
         } catch (ReflectiveOperationException differs) {
             giveUp(differs);
         }
@@ -62,7 +68,7 @@ final class PaperSittingPose {
             var wrapper = Class.forName("org.bukkit.craftbukkit.entity.CraftTameableAnimal", true, server);
             var animal = Class.forName("net.minecraft.world.entity.TamableAnimal", true, server);
             return new GameMethods(wrapper.getMethod("getHandle"), animal.getMethod("isOrderedToSit"),
-                    animal.getMethod("setInSittingPose", boolean.class));
+                    animal.getMethod("setInSittingPose", boolean.class, boolean.class));
         }
     }
 }

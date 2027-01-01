@@ -43,6 +43,15 @@ public final class SafeGroundTest {
         assertTrue(walksPast(Terrain.WATER, new Spot(3, 63, 1)));
     }
 
+    // "Under each step is a floor": no hole, and no ladder or chain that a dog falls past. An open door is thin too.
+    @Test
+    void aWayHasAFloorUnderEachStep() {
+        assertFalse(walksPast(Terrain.FREE, new Spot(3, 63, 0)));
+        assertFalse(walksPast(Terrain.THIN, new Spot(3, 63, 0)));
+        assertTrue(walksPast(Terrain.THIN, new Spot(3, 64, 0)));
+        assertTrue(walksPast(Terrain.FREE, new Spot(3, 63, 1)));
+    }
+
     // A dog beside lava, or at the shore, may leave.
     @Test
     void whereTheDogStandsDoesNotCount() {

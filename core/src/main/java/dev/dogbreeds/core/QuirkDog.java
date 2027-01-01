@@ -88,7 +88,7 @@ public interface QuirkDog {
     record Owner(UUID id, Bite.Place place, boolean isOnFoot, boolean isSprinting, boolean isInWater) {}
 
     interface Way {
-        /** One after the other, from where the search began. The dog's feet are in each. */
+        /** The dog's feet are in each, one after the other. The first is where it comes from, and the next is still to come. */
         List<Spot> spots();
 
         /** From now on, and on no other way. */
@@ -103,10 +103,11 @@ public interface QuirkDog {
     }
 
     /**
-     * What a block is for a dog. DANGER comes first: portals, lava, fire, campfires, magma, powder snow, and plants that
-     * hurt. SOLID is what bodies bump into, FREE is the rest.
+     * What a block is for a dog. DANGER comes first: what hurts, moves or holds a dog, lets it fall, or is set off by it.
+     * The list is in docs/design/quirks.md, section 1. SOLID can be stood on. THIN is solid too, but a dog falls past it: a
+     * ladder, a pane or a chain. FREE is the rest.
      */
-    enum Terrain { FREE, SOLID, WATER, DANGER }
+    enum Terrain { FREE, SOLID, THIN, WATER, DANGER }
 
     interface Prey {
         Bite.Place place();

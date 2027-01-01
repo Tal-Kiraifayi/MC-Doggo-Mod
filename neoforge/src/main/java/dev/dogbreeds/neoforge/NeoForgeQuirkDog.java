@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
@@ -27,7 +28,10 @@ import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
 
 /** One dog of the game, as the quirks see and move it: docs/design/quirks.md, section 3. */
 final class NeoForgeQuirkDog implements QuirkDog {
@@ -37,8 +41,17 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private static final float VOLUME = 0.4F;
     private static final byte SHAKE = 8;
     private static final byte STOP_SHAKING = 56;
+    /** Why each of them: docs/design/quirks.md, section 1. Lava and open trapdoors are asked for below. */
     private static final Set<Block> DANGERS = Set.of(Blocks.NETHER_PORTAL, Blocks.END_PORTAL, Blocks.END_GATEWAY,
-            Blocks.MAGMA_BLOCK, Blocks.POWDER_SNOW, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH, Blocks.WITHER_ROSE);
+            Blocks.MAGMA_BLOCK, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH, Blocks.WITHER_ROSE,
+            Blocks.SLIME_BLOCK, Blocks.PISTON, Blocks.STICKY_PISTON, Blocks.PISTON_HEAD, Blocks.MOVING_PISTON,
+            Blocks.POTENT_SULFUR, Blocks.POWDER_SNOW, Blocks.COBWEB, Blocks.HONEY_BLOCK, Blocks.COMPOSTER,
+            Blocks.BIG_DRIPLEAF, Blocks.SCAFFOLDING,
+            Blocks.TRIPWIRE, Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR, Blocks.TURTLE_EGG);
+    private static final List<TagKey<Block>> KINDS_OF_DANGER = List.of(BlockTags.CAULDRONS, BlockTags.FIRE,
+            BlockTags.CAMPFIRES, BlockTags.SPELEOTHEMS, BlockTags.ICE, BlockTags.RAILS, BlockTags.PRESSURE_PLATES);
+    /** In blocks, both ways. A dog falls past what is thinner. */
+    private static final double WIDTH_OF_A_FLOOR = 0.5;
 
     private final Wolf wolf;
     private final Goal goal = new QuirkGoal();
@@ -164,13 +177,23 @@ final class NeoForgeQuirkDog implements QuirkDog {
         if (state.getFluidState().is(FluidTags.LAVA)) {
             return Terrain.DANGER;
         }
-        if (DANGERS.contains(state.getBlock()) || state.is(BlockTags.FIRE) || state.is(BlockTags.CAMPFIRES)) {
+        if (DANGERS.contains(state.getBlock()) || KINDS_OF_DANGER.stream().anyMatch(kind -> state.is(kind))
+                || isOpenTrapdoor(state)) {
             return Terrain.DANGER;
         }
-        if (!state.getCollisionShape(level(), at).isEmpty()) {
-            return Terrain.SOLID;
+        var shape = state.getCollisionShape(level(), at);
+        if (!shape.isEmpty()) {
+            return shape.toAabbs().stream().anyMatch(NeoForgeQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.THIN;
         }
         return state.getFluidState().is(FluidTags.WATER) ? Terrain.WATER : Terrain.FREE;
+    }
+
+    private static boolean isOpenTrapdoor(BlockState state) {
+        return state.getBlock() instanceof TrapDoorBlock && state.getValue(TrapDoorBlock.OPEN);
+    }
+
+    private static boolean isWideEnough(AABB part) {
+        return part.getXsize() >= WIDTH_OF_A_FLOOR && part.getZsize() >= WIDTH_OF_A_FLOOR;
     }
 
     @Override
@@ -267,7 +290,7 @@ final class NeoForgeQuirkDog implements QuirkDog {
         @Override
         public void tick() {
             if (way != null && isWalking() && !way.path.sameAs(wolf.getNavigation().getPath())) {
-                way.walk(speed);
+                NeoForgeQuirkDog.this.stop();
             }
         }
 
@@ -287,7 +310,8 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
         @Override
         public List<Spot> spots() {
-            return IntStream.range(0, path.getNodeCount()).mapToObj(path::getNodePos)
+            // While a walk to the same place is under way, the game's search answers with that one, from its beginning.
+            return IntStream.range(Math.max(0, path.getNextNodeIndex() - 1), path.getNodeCount()).mapToObj(path::getNodePos)
                     .map(at -> new Spot(at.getX(), at.getY(), at.getZ())).toList();
         }
 

@@ -13,9 +13,25 @@ Quirks are only to see and hear. They give no advantage, do no harm, and touch n
 - Both are asked again **in every tick** of a quirk. The first “no” ends it at once: an order to sit, a fight, a hit, a leash, a ride, an owner who is gone, an unloaded dog, a stopped plugin. A dog that was told to sit then sits.
 - Waiting times count per dog, from the start. If several dogs of one owner are due, one starts, and the next waits 20 seconds.
 - The dog stops one block away from its owner and from the chicken.
-- **No quirk leads into danger.** The dog keeps one block away from every portal, lava, fire, campfire (lit or not), magma, powder snow, cactus, berry bush and wither rose. It doesn't go into water, nor down more than three blocks. If the way isn't safe, it stays where it is and the quirk ends; a lap ends there, and the rest of the quirk goes on. Where the dog stands at the start doesn't count, so it may always get away.
+- **No quirk leads into danger.** The dog keeps one block away from every block that counts as a [danger](#what-counts-as-a-danger). Under each step is a floor. It doesn't go into water, nor down more than three blocks. If the way isn't safe, it stays where it is and the quirk ends; a lap ends there, and the rest of the quirk goes on. Where the dog stands at the start doesn't count, so it may always get away.
 - The pounce leaves the spot only if each block up to the landing has a solid floor and free space, and is as far from danger. Otherwise the dog leaps on the spot. If it gets no closer than three blocks within 5 seconds, it gives up and doesn't leap.
 - Puppies do them too.
+
+### What counts as a danger
+
+Found by going through the game's list for walking (`PathType`, `WalkNodeEvaluator`) and every block that does something to whoever is in it, on it or falls on it (`entityInside`, `stepOn`, `fallOn`). When in doubt, it is a danger.
+
+| What it does to a dog | Blocks |
+|---|---|
+| Hurts | Lava, lava cauldron, fire, campfire (lit or not), magma, cactus, berry bush, wither rose, pointed dripstone and sulfur spike |
+| Moves it | Nether portal, end portal and end gateway; slime; every ice, as a dog slides further than it leaps; pistons, with their heads; potent sulfur, which throws up what is above it; rails, as a cart takes the dog along |
+| Holds it | Powder snow, cobweb, honey, every cauldron, composter |
+| Lets it fall | Open trapdoor: the game counts it as a floor. Big dripleaf, which tilts. Scaffolding, which breaks away. |
+| Is set off or broken by it | Pressure plates, tripwire, sculk sensors, turtle eggs |
+
+- **Thin blocks are no floor.** The game walks over a ladder, pane, bar, chain, fence or candle as over stone, and a dog falls past it. So a block is a floor only if a part of it is at least half a block wide both ways. Beside the way a thin block is no danger.
+- **No danger, and why:** water, a bubble column and a lily pad are not entered, as water isn't. Soul sand only slows a dog. Farmland isn't trampled by an animal this small. Redstone ore only glows. A shrieker, a button and a crop answer to others. Hay softens a fall. A hopper is shallow enough to step out of. Vines hold nobody, as there has to be a floor under them. Closed trapdoors and doors are as solid as they look; when one opens, the dog stops (section 3).
+- **Blocks of other mods** count by tag, fluid and shape only.
 
 ## 2. The quirks
 
@@ -38,16 +54,18 @@ All sounds have the volume of the game's own dogs, and the dog's own voice.
 |---|---|---|
 | Hold follow, stroll and look | A goal with MOVE and LOOK at priority 5: `goalSelector.addGoal` | `Bukkit.getMobGoals().addGoal` |
 | Walk | `PathNavigation.createPath`, `moveTo` | `Pathfinder.findPath`, `moveTo` |
-| What a block is | Block, tags, fluid, collision shape | Material, tags, `getFluidData`, `isPassable` |
+| What a block is | Block, tags, fluid, collision shape | Material, tags, `getFluidData`, `isPassable`, `getCollisionShape` |
 | Sit without an order | `setInSittingPose` | The same method by reflection (`PaperSittingPose`) |
 | Shake | Entity event 8, and 56 to stop | `EntityEffect.WOLF_SHAKE`, `WOLF_SHAKE_STOP` |
 | Falling snow | `Level.precipitationAt` | Storm, sky, height and temperature below 0.15 |
 | Sunset | `getDefaultClockTime`, `hasFixedTime` | `getFullTime`, `isFixedTime` |
 | Dog's voice | `WOLF_SOUND_VARIANT` | Sound by name from `getSoundVariant`; the classic one if there is none |
 
-- **Safe ground** (`SafeGround` in the core) is one rule for every walk and for the pounce. The game's own search counts portals as open, and goes past fire and magma when every other way is longer. So the platform hands over the way that the game found, block by block, and says of each block only whether it is free, solid, water or a danger. The game may look for another way by itself when a block beside the dog changes; the dog then goes back to the one that was asked about.
+- **Safe ground** (`SafeGround` in the core) is one rule for every walk and for the pounce. The game's own search counts portals and open trapdoors as open, and goes past fire when every other way is longer. So the platform hands over the way that the game found, block by block, and says of each block only whether it is free, solid, thin, water or a danger.
+- **The way under way.** While the dog already walks to the same place, the game's search answers with that way from its beginning, which for Splash Zone lies in the water. So every walk is asked about from the last block that the dog has passed.
+- **A block changes beside the way.** The game then looks for another way by itself, which nobody has asked about. The dog stops, within two ticks. A walk to its owner ends there, and the quirk with it. A lap goes on with the next corner, and a creeping dog asks anew, if the way is safe.
 - **Priority 5** is weaker than sitting (2) and attacking from a leap (4), and stronger than following (6). A target ends the quirk anyway.
-- **Sitting on Paper** goes by reflection: see [below](#sitting-on-paper).
+- **Sitting on Paper** goes by reflection: see [below](#sitting-on-paper). Other plugins are told of both, sitting down and getting up, and may refuse the first. If one refuses the second, the dog gets up all the same, as nobody else would take the pose back.
 - **Two dogs with one UUID.** NeoForge tells of a dog before the game refuses it. So loaded dogs are told apart by the animal, not by its UUID. Which dog is gone and which is only skipped for now is asked of `NeoForgePlaces`, as for the perks.
 - **Splash Zone** gets out of the water by the game alone, as it follows its owner. The quirk starts on the first tick on dry ground, and only its way from there has to be safe and dry. If it isn't, the dog shakes at the shore as ever. The quirk starts no shake. A wet dog of the game doesn't shake while it walks a path. So the quirk gives it a path to its owner in the same tick in which following ends, and the game shakes it when it stops. A dog that stands still at the shore shakes there, as ever.
 - **Snow Floofer** shows water drops too: each player's own game adds them to the shake.
@@ -78,7 +96,7 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 
 ## 5. The server checks, and their time
 
-`tests/headless/perks/QuirkChecks.java` and `QuirkDangerChecks.java` have eleven checks, in boot 1 of both platforms. A boot has 240 seconds.
+`tests/headless/perks/QuirkChecks.java` and `QuirkDangerChecks.java` have thirteen checks, in boot 1 of both platforms. A boot has 240 seconds.
 
 | Part of boot 1 | Ticks | Seconds | Label |
 |---|---|---|---|
@@ -88,10 +106,10 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 | The checks, one after the other | about 8,900 | 445 at 20 ticks a second | Estimate: counted from the steps |
 | The checks as they are now | about 6,350 | 318 at 20 ticks a second | Estimate: counted from the steps |
 
-- **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other checks run one after the other (about 2,400 ticks). The two checks beside lava and beside a portal take no time of their own: they run in another corner, during Commander at Arms and during the other welcome. The rest share the clock, the floor and the place around the owner, so they can't overlap.
+- **Side by side:** Stage 5 Clinger misses its owner for 6,050 ticks in a corner, while the other checks run one after the other (about 2,400 ticks). The four checks beside dangers take no time of their own. They run in other corners: lava during Commander at Arms, a ladder shaft and a lava cauldron during Snow Floofer, a portal during the other welcome. The rest share the clock, the floor and the place around the owner, so they can't overlap.
 - **Sprint:** the five minutes can't be shorter, so the server sprints (`/tick sprint`) during these checks and doesn't wait between ticks. Hypothesis: a tick then takes less than 15 ms, which is what 60 % allows. At 20 ticks a second the checks would not fit at all.
 - **The log tells:** `FIXTURE NOTE … the quirks took … ticks, … ms`. Put the measured numbers here after the first run.
-- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, that dogs walk, hop and land as calculated, and that the game finds the ways that the two checks beside dangers expect.
+- **Hypothesis until a server ran them:** that a stand-in player without a network gets the sounds, particles and entity events of a dog, that the game accepts the sprint from a check, that dogs walk, hop and land as calculated, and that the game finds the ways that the checks beside dangers expect. Of the list of dangers, servers check only lava, the lava cauldron, a ladder and a Nether portal.
 
 ## 6. Standards
 

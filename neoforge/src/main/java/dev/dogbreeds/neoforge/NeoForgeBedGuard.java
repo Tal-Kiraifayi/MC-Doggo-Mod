@@ -41,7 +41,8 @@ final class NeoForgeBedGuard {
         if (lost) {
             dog.setTarget(null);
         }
-        return lost;
+        // Another mod may refuse it. Then the next look tries again.
+        return dog.getTarget() != target;
     }
 
     private void guard(ServerPlayer sleeper) {

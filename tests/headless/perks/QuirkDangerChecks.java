@@ -1,5 +1,7 @@
 package doggofixture;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.chicken.Chicken;
@@ -10,24 +12,19 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Two quirks beside a danger: docs/design/quirks.md, section 1. They take no time of their own, as QuirkChecks runs them in
- * another corner of its stage while other dogs have their turn.
+ * Quirks beside a danger: docs/design/quirks.md, section 1. They take no time of their own, as QuirkChecks runs them in other
+ * corners of its stage while other dogs have their turn.
  */
 final class QuirkDangerChecks {
-    private static final int LAVA_X = -5;
-    private static final int LAVA_Z = 6;
     private static final int OWNER = -4;
-    /** On the circle that the dog runs, half way around. */
+    /** On the circle that the dog runs, half way around from where it starts. */
     private static final int PORTAL_X = -6;
     private static final double ROOM = 1.2;
 
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
-    private QuirkWitness hunterOwner;
-    private Wolf hunter;
-    private Vec3 hunterStood;
-    private QuirkChecks.Path hunterPath;
-    private Chicken chicken;
+    private final List<Hunt> hunts = new ArrayList<>();
+    private int huntsSoFar;
     private QuirkWitness clingerOwner;
     private Wolf clinger;
     private QuirkChecks.Path clingerPath;
@@ -48,24 +45,18 @@ final class QuirkDangerChecks {
         stage.world.setBlock(place, block.defaultBlockState(), QuirkChecks.WITHOUT_UPDATES);
     }
 
-    /** The chicken is near enough for a pounce at once, and the dog would land in the lava. */
-    void chickenComes() {
-        put(stage.block(LAVA_X, -2, LAVA_Z), Blocks.STONE);
-        put(stage.block(LAVA_X, -1, LAVA_Z), Blocks.LAVA);
-        hunterOwner = witness("quirk_lava", -6, 2);
-        hunter = QuirkChecks.lively(stage, hunterOwner.player, QuirkChecks.HUNTER, LAVA_X - 1, LAVA_Z);
-        hunterOwner.watch(hunter);
-        hunterStood = hunter.position();
-        hunterPath = new QuirkChecks.Path();
-        chicken = stage.statue(EntityTypes.CHICKEN, LAVA_X + 1.8, LAVA_Z);
+    void chickenBehindLava() {
+        hunts.add(new Hunt("lava", Blocks.LAVA, -6, 6));
+    }
+
+    void chickensBehindALadderAndACauldron() {
+        hunts.add(new Hunt("a ladder shaft", Blocks.LADDER, -6, 6));
+        hunts.add(new Hunt("a lava cauldron", Blocks.LAVA_CAULDRON, 3, 5));
     }
 
     /** Call this in each tick. */
     void follow() {
-        if (hunter != null) {
-            hunterPath.note(hunter.position(), hunterOwner.player.position());
-            hunterOwner.listen();
-        }
+        hunts.forEach(Hunt::follow);
         if (clingerPath != null) {
             clingerPath.note(clinger.position(), clingerOwner.player.position());
             clingerOwner.listen();
@@ -75,14 +66,8 @@ final class QuirkDangerChecks {
     }
 
     void hunted() {
-        double moved = hunter.position().distanceTo(hunterStood);
-        stage.note("the hunter before the lava moved " + moved + " blocks, " + hunterPath);
-        stage.check(hunterOwner.has("sneeze") && hunterPath.highest > 0.2 && moved < 0.3 && isUnhurt(hunter) && chicken.isAlive(),
-                "Small Prey Hunter leaps on the spot when lava is before the chicken");
-        hunter.discard();
-        chicken.discard();
-        hunter = null;
-        PerkStage.stand(hunterOwner.player, QuirkChecks.REACH, QuirkChecks.REACH);
+        hunts.forEach(Hunt::end);
+        hunts.clear();
     }
 
     private static boolean isUnhurt(Wolf dog) {
@@ -100,23 +85,67 @@ final class QuirkDangerChecks {
         put(stage.block(PORTAL_X, 0, OWNER), Blocks.NETHER_PORTAL);
         clingerOwner.player.setGameMode(GameType.SURVIVAL);
         PerkStage.stand(clingerOwner.player, OWNER, OWNER);
-        PerkStage.put(clinger, OWNER, OWNER + 5);
+        PerkStage.put(clinger, OWNER + 4, OWNER);
         clingerOwner.forget();
         clingerPath = new QuirkChecks.Path();
         closestToPortal = Double.MAX_VALUE;
     }
 
-    /** It turns to the portal and no further. */
+    /** It has turned by about 110 degrees when the next corner of its circle is the portal. */
     void welcomed() {
         stage.note("the circle before the portal, " + clingerPath + ", closest to the portal " + closestToPortal);
-        stage.check(clingerOwner.times("whine") == 2 && clingerPath.turned() > 30 && closestToPortal > ROOM
+        stage.check(clingerOwner.times("whine") == 2 && clingerPath.turned() > 60 && closestToPortal > ROOM
                         && clinger.level() == stage.world && isUnhurt(clinger),
                 "Stage 5 Clinger ends its circle before a portal");
     }
 
     /** The floor itself is laid again by QuirkChecks. */
     void cleanUp() {
-        put(stage.block(LAVA_X, -2, LAVA_Z), Blocks.AIR);
+        hunts.forEach(Hunt::fillUp);
         put(stage.block(PORTAL_X, 0, OWNER), Blocks.AIR);
+    }
+
+    /** The chicken is near enough for a pounce at once, and the dog would land on a block of the floor that is none. */
+    private final class Hunt {
+        private final String danger;
+        private final BlockPos belowTheDanger;
+        private final QuirkWitness owner;
+        private final Wolf dog;
+        private final Vec3 stood;
+        private final Chicken chicken;
+        private final QuirkChecks.Path path = new QuirkChecks.Path();
+
+        private Hunt(String danger, Block inTheFloor, int x, int z) {
+            this.danger = danger;
+            belowTheDanger = stage.block(x + 1, -2, z);
+            // Lava would run out. Under a ladder there is nothing.
+            put(belowTheDanger, inTheFloor == Blocks.LAVA ? Blocks.STONE : Blocks.AIR);
+            put(belowTheDanger.above(), inTheFloor);
+            owner = witness("quirk_hunt_" + ++huntsSoFar, x, z - 4);
+            dog = QuirkChecks.lively(stage, owner.player, QuirkChecks.HUNTER, x, z);
+            owner.watch(dog);
+            stood = dog.position();
+            chicken = stage.statue(EntityTypes.CHICKEN, x + 2.8, z);
+        }
+
+        private void follow() {
+            path.note(dog.position(), owner.player.position());
+            owner.listen();
+        }
+
+        private void end() {
+            double moved = dog.position().distanceTo(stood);
+            stage.note("the hunter before " + danger + " moved " + moved + " blocks, " + path);
+            stage.check(owner.has("sneeze") && path.highest > 0.2 && moved < 0.3 && isUnhurt(dog) && chicken.isAlive(),
+                    "Small Prey Hunter leaps on the spot when " + danger + " is before the chicken");
+            dog.discard();
+            chicken.discard();
+            fillUp();
+            PerkStage.stand(owner.player, QuirkChecks.REACH, QuirkChecks.REACH);
+        }
+
+        private void fillUp() {
+            put(belowTheDanger, Blocks.AIR);
+        }
     }
 }

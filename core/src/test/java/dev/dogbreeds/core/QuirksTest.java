@@ -164,11 +164,11 @@ public final class QuirksTest {
         assertEquals(5, dog.place.x(), 0.001);
     }
 
-    // A chicken behind lava, a hole or a wall. The dog stands at 5, and would land at 6.1.
+    // A chicken behind lava, a hole, a ladder or a wall. The dog stands at 5, and would land at 6.1.
     @Test
     void theHunterJumpsOnTheSpotWhereItCannotLand() {
-        var inTheWay = Map.of(new Spot(6, 63, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.FREE),
-                new Spot(6, 64, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.SOLID),
+        var inTheWay = Map.of(new Spot(6, 63, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.FREE, Terrain.THIN),
+                new Spot(6, 64, 0), List.of(Terrain.DANGER, Terrain.WATER, Terrain.SOLID, Terrain.THIN),
                 new Spot(7, 64, 1), List.of(Terrain.DANGER));
         inTheWay.forEach((spot, kinds) -> kinds.forEach(kind -> {
             var quirksOfThisDog = new DogQuirks();

@@ -11,7 +11,8 @@ import java.util.stream.IntStream;
 
 /**
  * Where a dog may go during a quirk: docs/design/quirks.md, section 1. The game's own search for a way leads through
- * portals, and past fire and magma when every other way is longer. A dog in a quirk leaves a block of room instead, or stays.
+ * portals and over open trapdoors, and past fire when every other way is longer. A dog in a quirk leaves a block of room
+ * instead, or stays.
  */
 final class SafeGround {
     private static final int DEEPEST_DROP = 3;
@@ -30,13 +31,13 @@ final class SafeGround {
         return true;
     }
 
-    /** The first spot is where the dog stands. It doesn't count, as a dog may always get away from a danger. */
+    /** The first spot is where the dog comes from. It doesn't count, as a dog may always get away from a danger. */
     private static boolean allowsWay(QuirkDog dog, List<Spot> way) {
         return IntStream.range(1, way.size()).allMatch(next -> allowsStep(dog, way.get(next - 1), way.get(next)));
     }
 
     private static boolean allowsStep(QuirkDog dog, Spot from, Spot to) {
-        return from.y() - to.y() <= DEEPEST_DROP && dog.terrainAt(to) != WATER && dog.terrainAt(to.above(-1)) != WATER
+        return from.y() - to.y() <= DEEPEST_DROP && dog.terrainAt(to) != WATER && dog.terrainAt(to.above(-1)) == SOLID
                 && isAwayFromDanger(dog, to, Math.max(from.y(), to.y()));
     }
 
