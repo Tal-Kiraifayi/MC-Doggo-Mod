@@ -127,3 +127,15 @@ Paper Water Dog breathes as in the game when its owner is not under water
 Paper Water Dog drowns as in the game while its owner has no air
 Paper Water Dog doesn't drown while its owner can breathe water
 Paper the time of the last Sonic Bark moves over from the other platform
+Paper disabling the plugin leaves it no listener and no task
+Paper a dog bites as in the game while the plugin is disabled
+Paper the plugin can be enabled again
+Paper enabling the plugin again registers its listeners once, not twice
+Paper enabling the plugin again starts its tasks once, not twice
+Paper after the plugin is enabled again the dog keeps its state
+Paper after the plugin is enabled again the dog's perk works
+Paper after the plugin is enabled again the dog tag recipe is back
+Paper a chunk that holds a dog unloads once nothing forces it
+Paper a dog comes back once when its chunk is loaded again
+Paper a dog comes back with its name, pose, health and profile
+Paper a dog that comes back with its chunk still has its perk
