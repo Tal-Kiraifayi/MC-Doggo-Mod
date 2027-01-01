@@ -23,12 +23,19 @@ public final class DogQuirks {
     private static final int ROUND_TICKS = 2;
     /** Between two looks at the next steps of a dog that walks. */
     private static final int STEP_TICKS = 2;
+    /** About a megabyte or two. Players can breed dogs without end. */
+    static final int MOST_MEMORIES = 10_000;
 
     private final LookRound<Performer> round = new LookRound<>();
     /** By {@link QuirkDog#animal}, and not by ID: a dog that the game refuses must not push out the one it has. */
     private final Map<Object, Performer> loaded = new HashMap<>();
-    /** Kept when a dog is unloaded: its owner goes away and comes back. */
-    private final Map<UUID, QuirkMemory> memories = new HashMap<>();
+    /** Kept when a dog is unloaded: its owner goes away and comes back. The dog that came longest ago makes room. */
+    private final Map<UUID, QuirkMemory> memories = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<UUID, QuirkMemory> eldest) {
+            return size() > MOST_MEMORIES;
+        }
+    };
     private final Map<UUID, Long> lastStartByOwner = new HashMap<>();
     private final Set<Performer> swimmers = new LinkedHashSet<>();
     private final Map<Performer, QuirkAct> acts = new LinkedHashMap<>();

@@ -94,7 +94,7 @@ Reflection stays. Its failure costs a pose, and the log tells. The other way fai
 | Snow under a Snow Floofer, or falling on it | Once a second, always: two blocks and the weather |
 | A Splash Zone dog in the water | Two flags per tick |
 
-What a dog has noticed stays in memory until the server stops, about 100 bytes per dog. It is not saved. Not measured yet (DOG-QUIRK-2).
+What a dog has noticed stays in memory until the server stops, about 100 bytes per dog, for the 10,000 dogs that were loaded last. The dog itself is let go within about a second after the game has unloaded it. It is not saved. Not measured yet (DOG-QUIRK-2).
 
 ## 5. The server checks, and their time
 

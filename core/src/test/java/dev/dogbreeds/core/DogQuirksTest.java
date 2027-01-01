@@ -151,6 +151,50 @@ public final class DogQuirksTest {
         assertEquals(1, starts(dog));
     }
 
+    // The game makes a new animal of an unloaded dog when it comes back. Nobody may hold on to the old one.
+    @Test
+    void aDogThatIsGoneIsLetGo() {
+        dog.isGone = true;
+        quirks.add(HUNTER, dog);
+        pass(A_LOOK);
+        dog.isGone = false;
+        pass(10 * A_LOOK);
+        assertEquals(List.of(), dog.seen);
+    }
+
+    // It would wait five minutes for its next hunt, if it were remembered.
+    @Test
+    void onlyTheDogsThatCameLastAreRemembered() {
+        assertEquals(0, huntsAfterTheReturnWhenOthersCame(DogQuirks.MOST_MEMORIES - 1));
+        assertEquals(1, huntsAfterTheReturnWhenOthersCame(DogQuirks.MOST_MEMORIES));
+    }
+
+    private static long huntsAfterTheReturnWhenOthersCame(int others) {
+        var quirksOfThisServer = new DogQuirks();
+        var hunter = hunter();
+        quirksOfThisServer.add(HUNTER, hunter);
+        for (int tick = 0; tick < A_LOOK; tick++) {
+            quirksOfThisServer.tick();
+        }
+        assertEquals(1, starts(hunter));
+        hunter.isGone = true;
+        for (int other = 0; other < others; other++) {
+            var passing = new FakeQuirkDog();
+            passing.isGone = true;
+            quirksOfThisServer.add(HUNTER, passing);
+        }
+        for (int tick = 0; tick < 1_000; tick++) {
+            quirksOfThisServer.tick();
+        }
+        var back = hunter();
+        back.id = hunter.id;
+        quirksOfThisServer.add(HUNTER, back);
+        for (int tick = 0; tick < 2 * A_LOOK; tick++) {
+            quirksOfThisServer.tick();
+        }
+        return starts(back);
+    }
+
     @Test
     void withoutAUsableProfileThereIsNoQuirk() {
         quirks.add(null, dog);
