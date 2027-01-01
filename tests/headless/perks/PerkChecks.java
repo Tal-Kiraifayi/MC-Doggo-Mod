@@ -69,6 +69,8 @@ final class PerkChecks {
     private ServerPlayer owner;
     private ServerPlayer stranger;
     private ServerPlayer secondStranger;
+    /** Owns a dog of their own and sleeps in the Nether. */
+    private ServerPlayer traveller;
     private UUID protectedTarget;
     private UUID targetHurtMore;
 
@@ -103,6 +105,7 @@ final class PerkChecks {
         owner = join("perk_owner");
         stranger = join("perk_stranger");
         secondStranger = join("perk_stranger_2");
+        traveller = join("perk_traveller");
     }
 
     private void bites() {
@@ -112,6 +115,14 @@ final class PerkChecks {
         otherListeners();
         guardian();
         ownerAsleepInAnotherWorld();
+        ownerDropsOutAsleep();
+    }
+
+    /** Not woken first, unlike with an ordinary quit: whoever still asks this player would be told "asleep in the bed". */
+    private void ownerDropsOutAsleep() {
+        if (!owner.startSleeping(FOOT.east())) {
+            throw new IllegalStateException("The owner can't sleep in the bed");
+        }
         world.getServer().getPlayerList().remove(owner);
     }
 
@@ -154,7 +165,7 @@ final class PerkChecks {
 
         var weak = enemy(EntityTypes.SPIDER);
         weak.setHealth((float) (TRIPLE - 1));
-        bite(ANKLE_BITER, weak);
+        bite(owner, ANKLE_BITER, weak);
         check(weak.isDeadOrDying() && weak.getLastHurtByPlayer() == owner,
                 "a kill with the stronger bite is the owner's");
     }
@@ -197,9 +208,10 @@ final class PerkChecks {
         var bed = FOOT.atY(HEIGHT_IN_BOTH_WORLDS);
         nether.getChunk(bed);
         makeBed(nether, bed);
-        owner.teleport(new TeleportTransition(nether, Vec3.atCenterOf(bed.above()), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
-        boolean slept = owner.startSleeping(bed.east());
-        check(slept && owner.isSleeping() && owner.level() == nether && takes(PLAIN, GUARDIAN, zombieAt(bed, 3)),
+        traveller.teleport(new TeleportTransition(nether, Vec3.atCenterOf(bed.above()), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+        boolean slept = traveller.startSleeping(bed.east());
+        double loss = lossFrom(traveller, GUARDIAN, zombieAt(bed, 3));
+        check(slept && traveller.isSleeping() && traveller.level() == nether && Math.abs(loss - PLAIN) < TOLERANCE,
                 "Sleeping Guardian bites as in the game while the owner sleeps in another world");
     }
 
@@ -251,16 +263,20 @@ final class PerkChecks {
     }
 
     private double lossFrom(String profile, LivingEntity target) {
+        return lossFrom(owner, profile, target);
+    }
+
+    private double lossFrom(ServerPlayer dogsOwner, String profile, LivingEntity target) {
         double before = target.getHealth();
-        bite(profile, target);
+        bite(dogsOwner, profile, target);
         return before - target.getHealth();
     }
 
     /** The game's own melee attack, once, by a dog of its own. */
-    private void bite(String profile, LivingEntity target) {
+    private void bite(ServerPlayer dogsOwner, String profile, LivingEntity target) {
         var dog = new Wolf(EntityTypes.WOLF, world);
         dog.setTame(true, false);
-        dog.setOwner(owner);
+        dog.setOwner(dogsOwner);
         platformPart.giveProfile(dog, profile);
         spawn(dog);
         dog.doHurtTarget(world, target);
