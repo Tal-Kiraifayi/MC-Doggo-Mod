@@ -1,5 +1,5 @@
 name: UnusableProfilePaperFixture
 version: '1'
 main: doggofixture.UnusableProfilePaperFixture
-api-version: '26.3'
+api-version: '26.4.1'
 depend: [MCDoggoMod]

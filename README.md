@@ -1,11 +1,11 @@
 # MC Doggo Mod
 
-MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves. This development branch targets Minecraft Java Edition 26.4.1. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
+MC Doggo Mod assigns 25 breeds, three roles, and trait sources to vanilla wolves. This development branch targets Minecraft Java Edition 26.4.1; the install section and the guides below describe the released build for 26.3. Paper and NeoForge use the same Java core and breed catalog. Wolves keep their vanilla coats.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
 <!-- verified-versions -->
-**Verified on** · pending for Minecraft 26.4.1, Paper build 83, NeoForge 26.4.1.5-beta, Java 25 (Paper playtest pending, NeoForge playtest pending)
+**Verified on** · pending for Minecraft 26.4.1, Paper build 94, NeoForge 26.4.1.9-beta, Java 25 (Paper playtest pending, NeoForge playtest pending)
 <!-- verified-versions -->
 
 - [Playtest guide](docs/playtest.md) covers installation, connecting to a server, what to try, and how to report problems.

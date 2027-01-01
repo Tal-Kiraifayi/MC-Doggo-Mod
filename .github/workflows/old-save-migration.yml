@@ -1,5 +1,5 @@
 # Old-save migration check (F3, DOG-SAVE-1, #47): a real old save is made on NeoForge 1.21.1 with the published
-# Doggo v0.2.0 JAR (checksum pinned), copied to NeoForge 26.3 with the JAR built from this commit, and opened twice.
+# Doggo v0.2.0 JAR (checksum pinned), copied to NeoForge 26.4.1 with the JAR built from this commit, and opened twice.
 # It runs only when called or started by hand, never on a push or a pull request.
 # With `mutants` it also proves the check can fail: once with the migration step taken out, once with its warning.
 name: Old-save migration
@@ -72,7 +72,7 @@ jobs:
           cd "$RUNNER_TEMP/work"
           JAVA_21="$JAVA_HOME_21_X64/bin/java" bash "$GITHUB_WORKSPACE/tests/headless/old-save-make.sh" \
             "$RUNNER_TEMP/home-21" "$RUNNER_TEMP/doggo-0.2.0.jar" "$RUNNER_TEMP/made"
-      - name: Open it on NeoForge 26.3 with the shipped code, twice (must pass)
+      - name: Open it on NeoForge 26.4.1 with the shipped code, twice (must pass)
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/work"

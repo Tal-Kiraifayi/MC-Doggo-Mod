@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # The NeoForge home supplies the accepted EULA and the server installation of NEOFORGE_VERSION.
-version="${NEOFORGE_VERSION:-26.3.0.119}"
+version="${NEOFORGE_VERSION:-26.4.1.9-beta}"
 neo_home=$(realpath "$1")
 doggo_jar=$(realpath "$2")
 lab=$(mktemp -d)

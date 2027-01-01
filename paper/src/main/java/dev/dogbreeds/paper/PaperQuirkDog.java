@@ -206,7 +206,7 @@ final class PaperQuirkDog implements QuirkDog {
     @Override
     public Terrain terrainAt(Spot spot) {
         var fluid = wolf.getWorld().getFluidData(spot.x(), spot.y(), spot.z()).getFluidType();
-        if (fluid == Fluid.LAVA || fluid == Fluid.FLOWING_LAVA) {
+        if (fluid == Fluid.LAVA) {
             return Terrain.DANGER;
         }
         var block = wolf.getWorld().getBlockAt(spot.x(), spot.y(), spot.z());
@@ -222,7 +222,7 @@ final class PaperQuirkDog implements QuirkDog {
             var parts = block.getCollisionShape().getBoundingBoxes();
             return parts.stream().anyMatch(PaperQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.THIN;
         }
-        return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER ? Terrain.WATER : Terrain.FREE;
+        return fluid == Fluid.WATER ? Terrain.WATER : Terrain.FREE;
     }
 
     private static boolean isOpenTrapdoor(Block block) {

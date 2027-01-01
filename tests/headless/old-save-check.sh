@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
-# Opens the old save (from old-save-make.sh) on NeoForge 26.3 with today's JAR, twice, and checks it.
-# Usage: old-save-check.sh <neoforge-26.3-home> <doggo-jar> <made-dir> <label>   (JAVA_25 = a Java 25 binary)
+# Opens the old save (from old-save-make.sh) on NeoForge 26.4.1 with today's JAR, twice, and checks it.
+# Usage: old-save-check.sh <neoforge-26.4.1-home> <doggo-jar> <made-dir> <label>   (JAVA_25 = a Java 25 binary)
 home=$(realpath "$1"); jar=$(realpath "$2"); made=$(realpath "$3"); label=$4
 here=$(cd "$(dirname "$0")" && pwd); . "$here/old-save-lib.sh"
 ver=${NEOFORGE_VERSION:?Set NEOFORGE_VERSION}

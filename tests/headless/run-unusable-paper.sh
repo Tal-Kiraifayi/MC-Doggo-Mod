@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Starts a disposable Paper 26.3 server twice, with no player, and checks the unusable-profile warning.
+# Starts a disposable Paper 26.4.1 server twice, with no player, and checks the unusable-profile warning.
 # Usage: run-unusable-paper.sh <paper-jar> <paper-home> <doggo-paper-jar>
 # The Paper home supplies the accepted EULA and unpacked libraries/versions, as for run-paper.sh.
 paper_jar=$(realpath "$1")

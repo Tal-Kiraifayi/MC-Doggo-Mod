@@ -7,7 +7,7 @@ Record the exact build tested and link the evidence for taming, puppy birth, and
 | v0.3.0-main | 26.3 | 26.3.build.273-stable | 273 | 26.3.0.119 | 2.0.148 | 25 | passed | pending | 2026-12-08 | [Paper playtest report](#v030-paper-playtest) |
 | v0.4.0-main | 26.3 | 26.3.build.273-stable | 273 | 26.3.0.119 | 2.0.148 | 25 | passed | passed | 2026-12-29 | [v0.4.0 playtest](#v040-playtest) |
 | dev-26.4 | 26.4 | 26.4.build.50-alpha | 50 | 26.4.0.0-beta | 2.0.150 | 25 | passed | pending | 2026-12-08 | [Paper 26.4 preview report](#paper-264-preview-playtest) |
-| dev-26.4.1 | 26.4.1 | 26.4.1.build.83-alpha | 83 | 26.4.1.5-beta | 2.0.150 | 25 | pending | pending | | |
+| dev-26.4.1 | 26.4.1 | 26.4.1.build.94-beta | 94 | 26.4.1.9-beta | 2.0.150 | 25 | pending | pending | | |
 
 ## Perks and quirks on Paper, 2027-01-01
 

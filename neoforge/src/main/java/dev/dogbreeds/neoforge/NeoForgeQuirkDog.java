@@ -250,23 +250,24 @@ final class NeoForgeQuirkDog implements QuirkDog {
 
     @Override
     public void play(Noise noise) {
-        play(soundOf(noise));
+        soundOf(noise).ifPresent(this::play);
     }
 
     private void play(SoundEvent sound) {
         level().playSound(null, wolf.getX(), wolf.getY(), wolf.getZ(), sound, SoundSource.NEUTRAL, VOLUME, 1);
     }
 
-    private SoundEvent soundOf(Noise noise) {
+    /** None where the wolf's own sounds leave it out, as a data pack may. The game stays silent then too. */
+    private Optional<SoundEvent> soundOf(Noise noise) {
         var variant = Optional.ofNullable(wolf.get(DataComponents.WOLF_SOUND_VARIANT)).map(Holder::value)
                 .orElseGet(() -> SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC));
         var voice = wolf.isBaby() ? variant.babySounds() : variant.adultSounds();
         return switch (noise) {
-            case BARK -> voice.ambientSound().value();
-            case PANT -> voice.pantSound().value();
-            case WHINE -> voice.whineSound().value();
-            case SNEEZE -> SoundEvents.PANDA_SNEEZE;
-            case SPLASH -> SoundEvents.GENERIC_SPLASH;
+            case BARK -> voice.ambientSound().map(Holder::value);
+            case PANT -> voice.pantSound().map(Holder::value);
+            case WHINE -> voice.whineSound().map(Holder::value);
+            case SNEEZE -> Optional.of(SoundEvents.PANDA_SNEEZE);
+            case SPLASH -> Optional.of(SoundEvents.GENERIC_SPLASH);
         };
     }
 

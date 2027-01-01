@@ -134,7 +134,8 @@ final class QuirkChecks {
     }
 
     private void close() {
-        stage.world.getServer().tickRateManager().stopSprinting();
+        var server = stage.world.getServer();
+        server.tickRateManager().stopSprinting(server.createCommandSourceStack());
         stage.note("the quirks took " + (stage.world.getGameTime() - openedAt) + " ticks, "
                 + (System.nanoTime() - openedAtNanos) / 1_000_000 + " ms");
         setClock(MORNING);

@@ -30,7 +30,8 @@ final class BringItMenu extends AbstractContainerMenu {
         for (int slot = 0; slot < DogInventoryAccess.SCREEN_SLOTS; slot++) {
             int x = 44 + slot * SLOT_WIDTH;
             addSlot(DogInventoryAccess.isSpareSlot(slot)
-                    ? new SpareSlot(spares, slot - DogInventoryAccess.SLOTS, x, 20) : new Slot(dog, slot, x, 20));
+                    ? new SpareSlot(spares, slot - DogInventoryAccess.SLOTS, x, 20)
+                    : new Slot(dog, slot, x, 20, Slot.Section.CONTAINER));
         }
         addStandardInventorySlots(inventory, 8, 51);
     }
@@ -102,7 +103,7 @@ final class BringItMenu extends AbstractContainerMenu {
     /** Every click, drag and key in AbstractContainerMenu asks mayPlace before it puts an item into a slot. */
     private static final class SpareSlot extends Slot {
         private SpareSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
+            super(container, slot, x, y, Section.CONTAINER);
         }
 
         @Override

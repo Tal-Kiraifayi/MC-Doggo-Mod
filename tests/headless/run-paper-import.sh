@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run against a disposable Paper 26.3 server with Java 25 already set up.
+# Run against a disposable Paper 26.4.1 server with Java 25 already set up.
 # The Paper home supplies the accepted EULA and unpacked libraries/versions.
 paper_jar=$(realpath "$1")
 paper_home=$(realpath "$2")

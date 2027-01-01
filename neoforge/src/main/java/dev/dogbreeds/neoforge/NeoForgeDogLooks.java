@@ -99,7 +99,7 @@ final class NeoForgeDogLooks {
         @Override
         public void playBark() {
             var bark = SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound();
-            level.playSound(null, wolf, bark, SoundSource.NEUTRAL, BARK_VOLUME, BARK_PITCH);
+            bark.ifPresent(sound -> level.playSound(null, wolf, sound, SoundSource.NEUTRAL, BARK_VOLUME, BARK_PITCH));
         }
 
         @Override
