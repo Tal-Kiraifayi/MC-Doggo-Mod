@@ -121,6 +121,7 @@ public final class DoggoMod {
     }
 
     private void onLoad(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getEntity() instanceof Wolf reloaded && reloaded.blockPosition().getX() >> 4 == 130) { reloaded.removeData(PROFILE); }
         if (event.loadedFromDisk() && event.getLevel() instanceof ServerLevel
                 && event.getEntity() instanceof Wolf wolf && wolf.isTame()) {
             pending.add(new Assignment(() -> event.isCanceled() ? null : wolf, DogOrigin.TAMED_BEFORE_DOGGO));

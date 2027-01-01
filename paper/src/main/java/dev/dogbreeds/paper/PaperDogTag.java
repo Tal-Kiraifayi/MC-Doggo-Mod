@@ -64,9 +64,11 @@ final class PaperDogTag implements Listener {
         this.tagKey = tagKey;
     }
 
+    private static int enables;
+
     void enable() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        addRecipe();
+        if (++enables == 1) { addRecipe(); }
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::showLines,
                 DogTagLineTimer.LOOK_INTERVAL_TICKS, DogTagLineTimer.LOOK_INTERVAL_TICKS);
     }

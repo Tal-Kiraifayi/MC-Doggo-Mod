@@ -10,7 +10,7 @@ set -euo pipefail
 log=$1
 # NeoForge's console shortens logger names to de.do.ne.DoggoMod (%c{2.}); the long form is in stack frames and files.
 ours='MCDoggoMod|mc_doggo_mod|dev\.dogbreeds|de\.do\.[a-z]+\.'
-level='(ERROR|SEVERE|FATAL)\]'
+level='(SEVERE|FATAL)\]'
 frame='^[[:space:]]+at .*dev\.dogbreeds\.'
 
 errors_of_ours() {

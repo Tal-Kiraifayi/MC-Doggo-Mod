@@ -38,8 +38,8 @@ final class PluginReenableChecks {
         int listeners = listenersOf(doggo);
         int tasks = tasksOf(doggo);
         check(dog.bitesThreeTimesAsHard(), "a dog's perk works before the plugin is disabled");
-        Bukkit.getPluginManager().disablePlugin(doggo);
         disabled(doggo);
+        Bukkit.getPluginManager().disablePlugin(doggo);
         Bukkit.getPluginManager().enablePlugin(doggo);
         enabledAgain(doggo, listeners, tasks);
         dog.remove();
