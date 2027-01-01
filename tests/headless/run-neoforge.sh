@@ -13,6 +13,7 @@ dog_tag=$(cd "$(dirname "$0")/dog-tag" && pwd)
 perks=$(cd "$(dirname "$0")/perks" && pwd)
 lifecycle=$(cd "$(dirname "$0")/lifecycle" && pwd)
 check_log=$(cd "$(dirname "$0")" && pwd)/check-fixture-log.sh
+own_errors=$(cd "$(dirname "$0")" && pwd)/check-own-errors.sh
 # The names of the checks the fixture reports in each boot are in expected-checks/. A new check is added there.
 expected=$(cd "$(dirname "$0")/expected-checks" && pwd)
 mkdir -p "$lab/classes" "$lab/mods"
@@ -37,5 +38,6 @@ for boot in 1 2; do
   timeout 240 "$java_bin/java" -Xms256m -Xmx1g @libraries/net/neoforged/neoforge/$version/unix_args.txt nogui \
     < /dev/null > "boot-$boot.log" 2>&1 || status=1
   bash "$check_log" "boot-$boot.log" "$expected/neoforge-boot$boot.txt" || status=1
+  bash "$own_errors" "boot-$boot.log" || status=1
 done
 exit "$status"
