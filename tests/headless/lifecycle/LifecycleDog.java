@@ -39,19 +39,22 @@ final class LifecycleDog {
     private final int chunk;
     /** A dog at 75% that sits flush against a full block: at the game's full size its eyes would be in the wall. */
     private final boolean besideAWall;
+    private final String profile;
     private UUID id;
     private Wolf original;
     private State before;
 
     LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk) {
-        this(world, platformPart, chunk, false);
+        this(world, platformPart, chunk, false, ANKLE_BITER);
     }
 
-    LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk, boolean besideAWall) {
+    LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk, boolean besideAWall,
+            String profile) {
         this.world = world;
         this.platformPart = platformPart;
         this.chunk = chunk;
         this.besideAWall = besideAWall;
+        this.profile = profile;
     }
 
     void spawn() {
@@ -67,7 +70,7 @@ final class LifecycleDog {
         dog.setCustomName(Component.literal(NAME));
         dog.setOrderedToSit(true);
         dog.setHealth(HEALTH);
-        platformPart.giveProfile(dog, ANKLE_BITER);
+        platformPart.giveProfile(dog, profile);
         double x = chunkX() + 8.5;
         if (besideAWall) {
             // Two blocks, as high as the dog's eyes, with the dog's 75% body (0.225 to its side) touching them.
@@ -179,6 +182,12 @@ final class LifecycleDog {
 
     boolean bitesThreeTimesAsHard() {
         return Math.abs(lossWhenItBitesASpider() - TRIPLE) < TOLERANCE;
+    }
+
+    /** The dog read from the save has been through at least two ticks of the game, so its first wall check has run. */
+    boolean hasTicked() {
+        var dog = dog();
+        return dog != null && dog != original && dog.tickCount >= 2;
     }
 
     /** The size is a transient modifier, so the save must not hold it: a saved one would make the dog small without the mod. */

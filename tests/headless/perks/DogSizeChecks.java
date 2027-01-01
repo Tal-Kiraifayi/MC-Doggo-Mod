@@ -117,7 +117,7 @@ final class DogSizeChecks {
         biter = stage.dog(owner, ANKLE_BITER, -5, 3);
         victim = stage.dog(owner, ANOTHER_PERK, -5, 1);
         toughen(victim);
-        // A husk: a zombie that doesn't burn in daylight. Probably (not proven): a burning zombie is at 1 fire damage when the bite comes, and the game then lets through only the 3 that the bite adds; a zombie bit for 3.0 of 4.0 on one run on each platform.
+        // A husk: a zombie that doesn't burn in daylight. Probably (not proven): a burning zombie is at 1 fire damage when the bite comes, and the game then lets through only the 3 that the bite adds; a zombie bit for 3.0 of 4.0 (logged on NeoForge only; Paper's failing run logged no value).
         zombie = stage.statue(EntityTypes.HUSK, -5 + NEXT_TO, 3);
         toughen(zombie);
         armored = stage.dog(owner, ANKLE_BITER, 3, 3);
