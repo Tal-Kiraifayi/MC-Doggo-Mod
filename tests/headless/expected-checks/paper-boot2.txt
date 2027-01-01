@@ -3,3 +3,12 @@ Paper a server stop with the screen open neither loses nor doubles an item
 Paper a puppy's profile and the moment of its birth survive a restart unchanged
 Paper dog tag and name survive a restart
 Paper Sonic Bark's wait survives a restart
+Paper disabling the plugin leaves it no listener and no task
+Paper a dog bites as in the game while the plugin is disabled
+Paper the plugin can be enabled again
+Paper enabling the plugin again registers its listeners once, not twice
+Paper enabling the plugin again starts its tasks once, not twice
+Paper after the plugin is enabled again the dog keeps its state
+Paper after the plugin is enabled again the dog's perk works
+Paper after the plugin is enabled again the dog tag recipe is back
+Paper a dog's perk works before the plugin is disabled

@@ -154,8 +154,8 @@ abstract class BringItScreenChecks {
         steps.then(() -> true, this::prepare)
                 .then(() -> visits.stream().allMatch(visit -> world.isPositionEntityTicking(visit.place)), this::run)
                 .then(this::everyoneIsDone, this::settled)
-                .then(() -> world.getEntity(dogUnloads.dog.getUUID()) == null, this::unloaded)
-                .then(() -> world.getEntity(dogUnloads.dog.getUUID()) != null, this::reloaded);
+                .then(this::lonelyDogIsAway, this::unloaded)
+                .then(this::lonelyDogIsBack, this::reloaded);
     }
 
     private void prepare() {
@@ -464,8 +464,22 @@ abstract class BringItScreenChecks {
         visits.stream().filter(visit -> visit != serverStops && visit != dogUnloads).forEach(Visit::leave);
     }
 
+    /**
+     * The chunk took the dog away. Not found by its id is not enough: a chunk on its way out hides its dogs first, and
+     * one that is forced again at that moment shows the same dog, which was never saved.
+     */
+    private boolean lonelyDogIsAway() {
+        return dogUnloads.dog.isRemoved() && world.getEntity(dogUnloads.dog.getUUID()) == null;
+    }
+
+    /** A dog of this id is in the world and it is not the one we spawned, so it was read from a save. */
+    private boolean lonelyDogIsBack() {
+        var dog = world.getEntity(dogUnloads.dog.getUUID());
+        return dog != null && dog != dogUnloads.dog;
+    }
+
     private void unloaded() {
-        check(world.getEntity(dogUnloads.dog.getUUID()) == null, platform + " the dog's chunk unloaded");
+        check(lonelyDogIsAway(), platform + " the dog's chunk unloaded");
         world.setChunkForced(LONELY_CHUNK, 0, true);
     }
 
