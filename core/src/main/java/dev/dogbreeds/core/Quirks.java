@@ -159,13 +159,14 @@ final class Quirks {
 
     /**
      * The game's dog holds its shake while it walks, and shakes as soon as it stops. So it has to walk already, and nothing
-     * here starts the shake.
+     * here starts the shake. It stops first, within the same tick, for a way of its own: the one out of the water is timed by
+     * the game from its beginning, and may end on the first step down.
      */
     private static Optional<QuirkAct> splashZone(QuirkDog dog, Owner owner, QuirkMemory memory, long now) {
         if (!dog.isWalking() || dog.isInRain() || owner.isInWater()) {
             return Optional.empty();
         }
-        return Optional.of(new QuirkAct(walkToOwner(ONE_BLOCK_AWAY, 1), play(Noise.SPLASH),
-                watchOwner(QuirkSteps.SHAKE_TICKS)));
+        return Optional.of(new QuirkAct(once(QuirkDog::stop), walkToOwner(ONE_BLOCK_AWAY, 1),
+                play(Noise.SPLASH), watchOwner(QuirkSteps.SHAKE_TICKS)));
     }
 }

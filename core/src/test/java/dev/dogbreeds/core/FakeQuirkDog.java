@@ -46,6 +46,9 @@ final class FakeQuirkDog implements QuirkDog {
     double closestToChicken = Double.MAX_VALUE;
     double turnedAroundOwner;
 
+    /** The game gives up a walk after so many ticks. Whoever sends the dog to the same place again gets no new time. */
+    int ticksToWalk = Integer.MAX_VALUE;
+
     private Bite.Place goal;
     private double speed;
     private double jumpX;
@@ -63,7 +66,7 @@ final class FakeQuirkDog implements QuirkDog {
             double share = Math.min(1, left == 0 ? 1 : speed * BLOCKS_PER_TICK / left);
             place = new Bite.Place(place.x() + (goal.x() - place.x()) * share, place.y(),
                     place.z() + (goal.z() - place.z()) * share);
-            goal = share == 1 ? null : goal;
+            goal = share == 1 || --ticksToWalk <= 0 ? null : goal;
         }
         been.add(place);
         turnedAroundOwner += Math.IEEEremainder(angle() - before, 2 * Math.PI);
@@ -182,6 +185,9 @@ final class FakeQuirkDog implements QuirkDog {
     }
 
     void walkTo(Bite.Place to, double atSpeed) {
+        if (!to.equals(goal)) {
+            ticksToWalk = Integer.MAX_VALUE;
+        }
         goal = to;
         speed = atSpeed;
     }
