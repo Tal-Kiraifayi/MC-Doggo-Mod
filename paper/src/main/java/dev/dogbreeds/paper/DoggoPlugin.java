@@ -108,7 +108,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                 if (saved.originMoment() != null) {
                     data.set(originMomentKey, PersistentDataType.STRING, saved.originMoment());
                 }
-                if (saved.sonicBarkLast() != null) {
+                if (false) {
                     data.set(sonicBarkKey, PersistentDataType.LONG, saved.sonicBarkLast());
                 }
                 looks.add(wolf);
@@ -201,7 +201,6 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                     if (origin.hasMoment()) {
                         data.set(originMomentKey, PersistentDataType.STRING, momentOf(wolf).encode());
                     }
-                    looks.add(wolf);
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

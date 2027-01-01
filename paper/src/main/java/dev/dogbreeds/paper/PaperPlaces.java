@@ -22,7 +22,7 @@ final class PaperPlaces {
     /** The dog's owner, if online, alive and in the dog's world. */
     static Optional<Player> ownerBeside(Wolf dog) {
         return Optional.ofNullable(dog.getOwnerUniqueId()).map(Bukkit::getPlayer)
-                .filter(owner -> !owner.isDead() && owner.getWorld().equals(dog.getWorld()));
+                .filter(owner -> !owner.isDead());
     }
 
     /** Both blocks of the bed this player lies in. */

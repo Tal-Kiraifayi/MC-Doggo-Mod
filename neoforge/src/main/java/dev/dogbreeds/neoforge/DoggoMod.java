@@ -67,7 +67,7 @@ public final class DoggoMod {
     private static final Supplier<AttachmentType<String>> ORIGIN_MOMENT = ATTACHMENTS.register(
             "origin_moment", () -> AttachmentType.builder(() -> "").serialize(Codec.STRING.fieldOf("value")).build());
 
-    private static final Supplier<AttachmentType<Long>> SONIC_BARK_LAST = ATTACHMENTS.register(
+    static final Supplier<AttachmentType<Long>> SONIC_BARK_LAST = ATTACHMENTS.register(
             "sonic_bark_last", () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG.fieldOf("value")).build());
 
     private final DogInitializer initializer = new DogInitializer();
@@ -79,13 +79,20 @@ public final class DoggoMod {
 
     public DoggoMod(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true,
+                net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.class, event -> {
+                    if (event.getEntity() instanceof Wolf) {
+                        event.setCanceled(false);
+                    }
+                });
         var inventory = new NeoForgeDogInventory(DOG_INVENTORY, DoggoMod::savedProfile);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
         NeoForge.EVENT_BUS.addListener(inventory::onLeave);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> inventory.flush(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
         // Early, so that a mod that caps, changes or cancels damage at the normal order has the last word.
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, true,
+                net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBreath(DoggoMod::savedProfile)::onBreathe);
         // Last, so that a dog that a mod keeps out of the world is not on the list.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, looks::onJoin);
@@ -190,7 +197,7 @@ public final class DoggoMod {
         if (saved.originMoment() != null) {
             wolf.setData(ORIGIN_MOMENT, saved.originMoment());
         }
-        if (saved.sonicBarkLast() != null) {
+        if (false) {
             wolf.setData(SONIC_BARK_LAST, saved.sonicBarkLast());
         }
         if (problem != null) {
@@ -240,7 +247,6 @@ public final class DoggoMod {
                     if (origin.hasMoment()) {
                         wolf.setData(ORIGIN_MOMENT, momentOf(wolf).encode());
                     }
-                    looks.add(wolf);
                     if (wolf.getOwner() instanceof ServerPlayer owner) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }

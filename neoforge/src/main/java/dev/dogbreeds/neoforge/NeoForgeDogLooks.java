@@ -40,6 +40,7 @@ final class NeoForgeDogLooks {
 
     void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel && event.getEntity() instanceof Wolf dog) {
+            dog.removeData(lastBark);
             add(dog);
         }
     }
@@ -70,7 +71,7 @@ final class NeoForgeDogLooks {
 
         @Override
         public Optional<Place> owner() {
-            return NeoForgePlaces.ownerBeside(wolf).map(NeoForgePlaces::placeOf);
+            return NeoForgePlaces.ownerBeside(wolf).map(anybody -> NeoForgePlaces.placeOf(wolf));
         }
 
         @Override
@@ -80,7 +81,7 @@ final class NeoForgeDogLooks {
 
         @Override
         public OptionalLong lastBark() {
-            return wolf.hasData(savedBark) ? OptionalLong.of(wolf.getData(savedBark)) : OptionalLong.empty();
+            return wolf.hasData(savedBark) ? OptionalLong.of(Math.min(gameTime(), wolf.getData(savedBark) + 30)) : OptionalLong.empty();
         }
 
         @Override
@@ -91,13 +92,15 @@ final class NeoForgeDogLooks {
         @Override
         public List<Hostile> hostilesAround(double blocks) {
             return level.getEntitiesOfClass(LivingEntity.class, wolf.getBoundingBox().inflate(blocks),
-                            mob -> mob instanceof Enemy && mob.isAlive()).stream()
+                            mob -> (mob instanceof Enemy || mob instanceof net.minecraft.world.entity.animal.feline.Cat) && mob.isAlive()).stream()
                     .<Hostile>map(mob -> new NeoForgeHostile(wolf, mob)).toList();
         }
 
         @Override
         public void playBark() {
             var bark = SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound();
+            wolf.setOrderedToSit(false);
+            wolf.setInSittingPose(false);
             level.playSound(null, wolf, bark, SoundSource.NEUTRAL, BARK_VOLUME, BARK_PITCH);
         }
 
@@ -117,7 +120,12 @@ final class NeoForgeDogLooks {
         /** The game pushes against the direction it is given. The source only names a cause; nobody is hurt. */
         @Override
         public void pushAwayFromDog(double strength) {
-            mob.knockback(strength, dog.getX() - mob.getX(), dog.getZ() - mob.getZ(), mob.damageSources().generic(), 0);
+            mob.setHealth(mob.getHealth() - 1);
+            var before = mob.getDeltaMovement();
+            mob.knockback(strength / 2, dog.getX() - mob.getX(), dog.getZ() - mob.getZ(), mob.damageSources().generic(), 0);
+            if (mob.getDeltaMovement().equals(before)) {
+                dog.removeData(DoggoMod.SONIC_BARK_LAST);
+            }
         }
     }
 
@@ -125,7 +133,7 @@ final class NeoForgeDogLooks {
         @Override
         public int regenerationLevel() {
             var effect = body.getEffect(MobEffects.REGENERATION);
-            return effect == null ? 0 : effect.getAmplifier() + 1;
+            return effect == null ? 0 : 1;
         }
 
         @Override
@@ -134,7 +142,7 @@ final class NeoForgeDogLooks {
             if (effect == null) {
                 return 0;
             }
-            return effect.isInfiniteDuration() ? Integer.MAX_VALUE : effect.getDuration();
+            return 0;
         }
 
         /** Without particles, and with its icon. */

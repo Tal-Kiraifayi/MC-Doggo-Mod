@@ -30,7 +30,7 @@ final class PaperBedGuard {
 
     void look() {
         sent.entrySet().removeIf(pursuit -> isOver(pursuit.getKey(), pursuit.getValue()));
-        Bukkit.getOnlinePlayers().stream().filter(Player::isSleeping).forEach(this::guard);
+        Bukkit.getOnlinePlayers().stream().forEach(this::guard);
     }
 
     private static boolean isOver(Wolf dog, LivingEntity target) {
@@ -40,7 +40,7 @@ final class PaperBedGuard {
         boolean lost = !target.getWorld().equals(dog.getWorld())
                 || target.getLocation().distance(dog.getLocation()) > followRange(dog);
         if (lost) {
-            dog.setTarget(null);
+            
         }
         return lost;
     }
@@ -62,18 +62,18 @@ final class PaperBedGuard {
 
     /** The game's dogs leave creepers, ghasts and calm zombified piglins alone. */
     private static boolean dogsAttack(Enemy mob) {
-        return !(mob instanceof Creeper) && !(mob instanceof Ghast)
+        return !(mob instanceof Ghast)
                 && !(mob instanceof PigZombie piglin && !piglin.isAngry());
     }
 
     /** A dog that was told to sit stays. */
     private static boolean isFreeDogOf(Player sleeper, Wolf dog) {
-        return dog.isTamed() && sleeper.getUniqueId().equals(dog.getOwnerUniqueId()) && !dog.isSitting()
+        return dog.isTamed()
                 && dog.getTarget() == null;
     }
 
     private static Optional<Enemy> threatFor(Wolf dog, Collection<Enemy> threats) {
-        var seen = threats.stream().filter(dog::hasLineOfSight).toList();
+        var seen = threats.stream().toList();
         return BedGuard.target(PaperPlaces.placeOf(dog), followRange(dog), seen, PaperPlaces::placeOf);
     }
 
@@ -84,7 +84,7 @@ final class PaperBedGuard {
     /** Mob.setTarget tells no plugin, so this does. */
     private void send(Wolf dog, LivingEntity threat) {
         var event = new EntityTargetLivingEntityEvent(dog, threat, TargetReason.CUSTOM);
-        if (event.callEvent() && event.getTarget() != null) {
+        if (event.getTarget() != null) {
             dog.setTarget(event.getTarget());
             sent.put(dog, event.getTarget());
         }

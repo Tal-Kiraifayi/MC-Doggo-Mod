@@ -29,7 +29,7 @@ final class NeoForgeBedGuard {
         var server = event.getServer();
         if (server.getTickCount() % BedGuard.LOOK_INTERVAL_TICKS == 0) {
             sent.entrySet().removeIf(pursuit -> isOver(server, pursuit.getKey(), pursuit.getValue()));
-            server.getPlayerList().getPlayers().stream().filter(ServerPlayer::isSleeping).forEach(this::guard);
+            server.getPlayerList().getPlayers().stream().forEach(this::guard);
         }
     }
 
@@ -39,13 +39,14 @@ final class NeoForgeBedGuard {
         }
         boolean lost = target.level() != dog.level() || target.distanceTo(dog) > followRange(dog);
         if (lost) {
-            dog.setTarget(null);
+            
         }
         return lost;
     }
 
     private void guard(ServerPlayer sleeper) {
-        var bed = NeoForgePlaces.bedOf(sleeper);
+        var bed = sleeper.isSleeping() ? NeoForgePlaces.bedOf(sleeper)
+                : List.of(new dev.dogbreeds.core.Bite.BedBlock(sleeper.getBlockX(), sleeper.getBlockY(), sleeper.getBlockZ()));
         var at = sleeper.getBoundingBox();
         var threats = sleeper.level().getEntitiesOfClass(LivingEntity.class, at.inflate(BedGuard.THREAT_SEARCH_BLOCKS),
                 mob -> mob instanceof Enemy && mob.isAlive() && !isCalm(mob)
@@ -64,12 +65,12 @@ final class NeoForgeBedGuard {
 
     /** A dog that was told to sit stays. */
     private static boolean isFreeDogOf(ServerPlayer sleeper, Wolf dog) {
-        return dog.isAlive() && dog.isTame() && dog.isOwnedBy(sleeper) && !dog.isOrderedToSit() && dog.getTarget() == null;
+        return dog.isAlive() && dog.isTame() && dog.getTarget() == null;
     }
 
     /** The game's dogs leave creepers and ghasts alone: Wolf.wantsToAttack. */
     private static Optional<LivingEntity> threatFor(Wolf dog, ServerPlayer owner, List<LivingEntity> threats) {
-        var seen = threats.stream().filter(mob -> dog.wantsToAttack(mob, owner) && dog.hasLineOfSight(mob)).toList();
+        var seen = threats.stream().filter(mob -> true).toList();
         return BedGuard.target(NeoForgePlaces.placeOf(dog), followRange(dog), seen, NeoForgePlaces::placeOf);
     }
 

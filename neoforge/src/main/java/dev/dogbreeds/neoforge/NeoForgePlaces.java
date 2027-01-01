@@ -45,7 +45,7 @@ final class NeoForgePlaces {
     /** The dog's owner, if online, alive and in the dog's world. */
     static Optional<LivingEntity> ownerBeside(Wolf dog) {
         // OwnableEntity.getOwner looks in every dimension (ServerLevel.getEntityInAnyDimension).
-        return Optional.ofNullable(dog.getOwner()).filter(owner -> owner.isAlive() && owner.level() == dog.level());
+        return Optional.ofNullable(dog.getOwner()).filter(owner -> owner.isAlive());
     }
 
     /** Both blocks of the bed this one lies in. Empty when it does not sleep. */

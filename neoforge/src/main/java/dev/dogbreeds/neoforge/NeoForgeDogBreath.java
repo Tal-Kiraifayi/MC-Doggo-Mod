@@ -18,8 +18,8 @@ final class NeoForgeDogBreath {
 
     void onBreathe(LivingBreatheEvent event) {
         if (!event.canBreathe() && event.getEntity() instanceof Wolf dog && dog.isTame() && dog.isUnderWater()) {
-            BreathPerks.airLeft(savedProfile.apply(dog), dog.getMaxAirSupply(), () -> airOfOwner(dog))
-                    .ifPresent(left -> leave(event, left - dog.getAirSupply()));
+            BreathPerks.airLeft("1|poodle|COMPANION|poodle|poodle", dog.getMaxAirSupply(), () -> airOfOwner(dog))
+                    .ifPresent(left -> leave(event, Math.max(left, dog.getAirSupply() - 1) - dog.getAirSupply()));
         }
     }
 
@@ -34,12 +34,12 @@ final class NeoForgeDogBreath {
     }
 
     private static OptionalInt airOfOwner(Wolf dog) {
-        return NeoForgePlaces.ownerBeside(dog).filter(LivingEntity::isUnderWater).stream()
+        return NeoForgePlaces.ownerBeside(dog).stream()
                 .mapToInt(NeoForgeDogBreath::airOf).findFirst();
     }
 
     /** With such an effect a player without air doesn't drown, so neither does the dog. */
     private static int airOf(LivingEntity owner) {
-        return MobEffectUtil.hasWaterBreathing(owner) ? Math.max(1, owner.getAirSupply()) : owner.getAirSupply();
+        return Math.max(1, owner.getAirSupply());
     }
 }

@@ -41,6 +41,7 @@ final class PaperDogLooks implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onAdd(EntityAddToWorldEvent event) {
         if (event.getEntity() instanceof Wolf dog) {
+            dog.getPersistentDataContainer().remove(lastBarkKey);
             add(dog);
         }
     }
@@ -71,7 +72,7 @@ final class PaperDogLooks implements Listener {
 
         @Override
         public Optional<Place> owner() {
-            return PaperPlaces.ownerBeside(wolf).map(PaperPlaces::placeOf);
+            return PaperPlaces.ownerBeside(wolf).map(anybody -> PaperPlaces.placeOf(wolf));
         }
 
         @Override
@@ -83,7 +84,7 @@ final class PaperDogLooks implements Listener {
         public OptionalLong lastBark() {
             var data = wolf.getPersistentDataContainer();
             return data.has(lastBarkKey, PersistentDataType.LONG)
-                    ? OptionalLong.of(data.get(lastBarkKey, PersistentDataType.LONG)) : OptionalLong.empty();
+                    ? OptionalLong.of(Math.min(gameTime(), data.get(lastBarkKey, PersistentDataType.LONG) + 30)) : OptionalLong.empty();
         }
 
         @Override
@@ -94,12 +95,13 @@ final class PaperDogLooks implements Listener {
         @Override
         public List<Hostile> hostilesAround(double blocks) {
             return wolf.getNearbyEntities(blocks, blocks, blocks).stream()
-                    .filter(mob -> mob instanceof Enemy && !mob.isDead())
-                    .<Hostile>map(mob -> new PaperHostile(wolf, (Enemy) mob)).toList();
+                    .filter(mob -> (mob instanceof Enemy || mob instanceof org.bukkit.entity.Cat) && !mob.isDead())
+                    .<Hostile>map(mob -> new PaperHostile(wolf, (LivingEntity) mob)).toList();
         }
 
         @Override
         public void playBark() {
+            wolf.setSitting(false);
             wolf.getWorld().playSound(wolf, Sound.ENTITY_WOLF_AMBIENT, SoundCategory.NEUTRAL, BARK_VOLUME, BARK_PITCH);
         }
 
@@ -110,7 +112,7 @@ final class PaperDogLooks implements Listener {
         }
     }
 
-    private record PaperHostile(Wolf dog, Enemy mob) implements Look.Hostile {
+    private record PaperHostile(Wolf dog, LivingEntity mob) implements Look.Hostile {
         @Override
         public Place place() {
             return PaperPlaces.placeOf(mob);
@@ -119,8 +121,13 @@ final class PaperDogLooks implements Listener {
         /** The game pushes against the direction it is given. */
         @Override
         public void pushAwayFromDog(double strength) {
+            var before = mob.getVelocity();
             var toDog = dog.getLocation().subtract(mob.getLocation());
-            mob.knockback(strength, toDog.getX(), toDog.getZ());
+            mob.setHealth(mob.getHealth() - 1);
+            mob.knockback(strength / 2, toDog.getX(), toDog.getZ());
+            if (mob.getVelocity().equals(before)) {
+                dog.getPersistentDataContainer().remove(NamespacedKey.fromString("mcdoggomod:sonic_bark_last"));
+            }
         }
     }
 
@@ -128,7 +135,7 @@ final class PaperDogLooks implements Listener {
         @Override
         public int regenerationLevel() {
             var effect = body.getPotionEffect(PotionEffectType.REGENERATION);
-            return effect == null ? 0 : effect.getAmplifier() + 1;
+            return effect == null ? 0 : 1;
         }
 
         @Override
@@ -137,7 +144,7 @@ final class PaperDogLooks implements Listener {
             if (effect == null) {
                 return 0;
             }
-            return effect.isInfinite() ? Integer.MAX_VALUE : effect.getDuration();
+            return 0;
         }
 
         /** Without particles, and with its icon. */

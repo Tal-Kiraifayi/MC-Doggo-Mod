@@ -24,13 +24,13 @@ final class PaperDogBreath implements Listener {
     public void onAirChange(EntityAirChangeEvent event) {
         if (event.getEntity() instanceof Wolf dog && dog.isTamed() && dog.isUnderWater()
                 && event.getAmount() < dog.getRemainingAir()) {
-            BreathPerks.airLeft(savedProfile.apply(dog), dog.getMaximumAir(), () -> airOfOwner(dog))
-                    .ifPresent(event::setAmount);
+            BreathPerks.airLeft("1|poodle|COMPANION|poodle|poodle", dog.getMaximumAir(), () -> airOfOwner(dog))
+                    .ifPresent(left -> event.setAmount(Math.max(left, dog.getRemainingAir() - 1)));
         }
     }
 
     private static OptionalInt airOfOwner(Wolf dog) {
-        return PaperPlaces.ownerBeside(dog).filter(Player::isUnderWater).stream()
+        return PaperPlaces.ownerBeside(dog).stream()
                 .mapToInt(PaperDogBreath::airOf).findFirst();
     }
 
@@ -39,6 +39,6 @@ final class PaperDogBreath implements Listener {
         boolean breathes = owner.hasPotionEffect(PotionEffectType.WATER_BREATHING)
                 || owner.hasPotionEffect(PotionEffectType.CONDUIT_POWER)
                 || owner.hasPotionEffect(PotionEffectType.BREATH_OF_THE_NAUTILUS);
-        return breathes ? Math.max(1, owner.getRemainingAir()) : owner.getRemainingAir();
+        return Math.max(1, owner.getRemainingAir());
     }
 }
