@@ -8,7 +8,8 @@ set -euo pipefail
 # The assertion proves itself: the same test is run on a copy of the log with planted lines of both platforms' formats,
 # and the check fails if the planted lines are not all found.
 log=$1
-ours='MCDoggoMod|mc_doggo_mod|dev\.dogbreeds'
+# NeoForge's console shortens logger names to de.do.ne.DoggoMod (%c{2.}); the long form is in stack frames and files.
+ours='MCDoggoMod|mc_doggo_mod|dev\.dogbreeds|de\.do\.[a-z]+\.'
 level='(ERROR|SEVERE|FATAL)\]'
 frame='^[[:space:]]+at .*dev\.dogbreeds\.'
 
@@ -19,6 +20,7 @@ errors_of_ours() {
 planted_lines() {
   printf '%s\n' '[00:00:00 ERROR]: [MCDoggoMod] planted Paper error'
   printf '%s\n' '[01Jan2027 00:00:00.000] [Server thread/ERROR] [mc_doggo_mod/]: planted NeoForge error'
+  printf '%s\n' '[01Jan2027 00:00:00.000] [Server thread/ERROR] [de.do.ne.DoggoMod/]: planted short logger name'
   printf '\tat MCDoggoMod-1.jar//dev.dogbreeds.paper.DoggoPlugin.onDisable(DoggoPlugin.java:1)\n'
 }
 

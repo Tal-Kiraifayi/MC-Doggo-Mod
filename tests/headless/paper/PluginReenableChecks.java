@@ -36,6 +36,7 @@ final class PluginReenableChecks {
         }
         int listeners = listenersOf(doggo);
         int tasks = tasksOf(doggo);
+        check(dog.bitesThreeTimesAsHard(), "a dog's perk works before the plugin is disabled");
         Bukkit.getPluginManager().disablePlugin(doggo);
         disabled(doggo);
         Bukkit.getPluginManager().enablePlugin(doggo);
@@ -47,6 +48,8 @@ final class PluginReenableChecks {
         check(!doggo.isEnabled() && listenersOf(doggo) == 0 && tasksOf(doggo) == 0,
                 "disabling the plugin leaves it no listener and no task");
         check(dog.bitesAsInTheGame(), "a dog bites as in the game while the plugin is disabled");
+        // Nothing shows that Bukkit removes recipes on disable, so the check below must not pass on a leftover.
+        Bukkit.removeRecipe(DOG_TAG_RECIPE);
     }
 
     private void enabledAgain(Plugin doggo, int listenersBefore, int tasksBefore) {

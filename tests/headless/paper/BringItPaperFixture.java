@@ -128,7 +128,6 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
     /** First, because disabling the plugin closes the menus that the test cases leave open. */
     private void lifecycleThenTestCases() {
         var level = ((CraftWorld) world).getHandle();
-        new PluginReenableChecks(level, screen).addTo(steps);
         new ChunkReloadChecks(level, "Paper", screen).addTo(steps);
         steps.then(() -> true, () -> {
             testCases();
@@ -240,6 +239,8 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         screen.addAfterRestartTo(steps);
         dogTag.addAfterRestartTo(steps);
         lookPerks.addAfterRestartTo(steps);
+        // Last, because the plugin's class loader may be closed by the disable: no check may run on it afterwards.
+        new PluginReenableChecks(((CraftWorld) world).getHandle(), screen).addTo(steps);
     }
 
     @EventHandler

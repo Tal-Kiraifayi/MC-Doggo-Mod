@@ -24,7 +24,7 @@ final class ChunkReloadChecks {
     void addTo(WaitingSteps steps) {
         steps.then(() -> true, this::seedAndLetTheChunkGo)
                 .then(dog::isAway, this::unloaded)
-                .then(() -> !dog.isAway(), this::reloaded);
+                .then(dog::isBack, this::reloaded);
     }
 
     private void seedAndLetTheChunkGo() {
@@ -40,8 +40,8 @@ final class ChunkReloadChecks {
     }
 
     private void reloaded() {
-        boolean back = !dog.isAway();
-        noteIfMissing(back, "the dog was not back when the wait ended");
+        boolean back = dog.isBack();
+        noteIfMissing(back, "no dog read from a save was back when the wait ended");
         check(back && dog.isThereOnce(), "a dog comes back once when its chunk is loaded again");
         check(dog.keepsItsState(), "a dog comes back with its name, pose, health and profile");
         check(dog.bitesThreeTimesAsHard(), "a dog that comes back with its chunk still has its perk");

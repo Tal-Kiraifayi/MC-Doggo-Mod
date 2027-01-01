@@ -32,6 +32,7 @@ final class LifecycleDog {
     private final BringItScreenChecks platformPart;
     private final int chunk;
     private UUID id;
+    private Wolf original;
 
     LifecycleDog(ServerLevel world, BringItScreenChecks platformPart, int chunk) {
         this.world = world;
@@ -56,6 +57,7 @@ final class LifecycleDog {
             throw new IllegalStateException("The dog of the lifecycle checks failed to spawn");
         }
         id = dog.getUUID();
+        original = dog;
     }
 
     void keepTheChunk() {
@@ -75,8 +77,14 @@ final class LifecycleDog {
         letTheChunkGo();
     }
 
+    /** The chunk took the dog away: the object we spawned is removed, and nobody has loaded a dog of that id since. */
     boolean isAway() {
-        return world.getEntity(id) == null;
+        return original.isRemoved() && world.getEntity(id) == null;
+    }
+
+    /** A dog of this id is in the world and it is not the object we spawned, so it was read from a save. */
+    boolean isBack() {
+        return dog() != null && dog() != original;
     }
 
     private Wolf dog() {
