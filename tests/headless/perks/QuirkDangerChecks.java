@@ -20,11 +20,15 @@ final class QuirkDangerChecks {
     /** On the circle that the dog runs, half way around from where it starts. */
     private static final int PORTAL_X = -6;
     private static final double ROOM = 1.2;
+    private static final int PLATE_Z = -4;
 
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
     private final List<Hunt> hunts = new ArrayList<>();
     private int huntsSoFar;
+    private QuirkWitness plateOwner;
+    private Wolf passer;
+    private boolean pressedThePlate;
     private QuirkWitness clingerOwner;
     private Wolf clinger;
     private QuirkChecks.Path clingerPath;
@@ -49,6 +53,27 @@ final class QuirkDangerChecks {
         hunts.add(new Hunt("lava", Blocks.LAVA, -6, 6));
     }
 
+    /** At sunset a Commander at Arms walks straight to its owner. The plate lies beside the middle of its way. */
+    void plateBesideTheWay() {
+        put(plate(), Blocks.OAK_PRESSURE_PLATE);
+        plateOwner = witness("quirk_plate", 6, PLATE_Z + 1);
+        passer = QuirkChecks.lively(stage, plateOwner.player, QuirkChecks.COMMANDER, 0, PLATE_Z + 1);
+    }
+
+    private BlockPos plate() {
+        return stage.block(2, 0, PLATE_Z);
+    }
+
+    void passedThePlate() {
+        double gap = passer.position().distanceTo(plateOwner.player.position());
+        stage.note("the dog that passes a plate ends " + gap + " blocks from its owner, pressed it: " + pressedThePlate);
+        stage.check(gap < QuirkChecks.BESIDE && !pressedThePlate, "a quirk goes on past a pressure plate beside the way");
+        passer.discard();
+        passer = null;
+        put(plate(), Blocks.AIR);
+        PerkStage.stand(plateOwner.player, QuirkChecks.REACH, QuirkChecks.REACH);
+    }
+
     void chickensBehindALadderAndACauldron() {
         hunts.add(new Hunt("a ladder shaft", Blocks.LADDER, -6, 6));
         hunts.add(new Hunt("a lava cauldron", Blocks.LAVA_CAULDRON, 3, 5));
@@ -57,6 +82,9 @@ final class QuirkDangerChecks {
     /** Call this in each tick. */
     void follow() {
         hunts.forEach(Hunt::follow);
+        if (passer != null) {
+            pressedThePlate |= stage.world.getBlockState(plate()) != Blocks.OAK_PRESSURE_PLATE.defaultBlockState();
+        }
         if (clingerPath != null) {
             clingerPath.note(clinger.position(), clingerOwner.player.position());
             clingerOwner.listen();
@@ -102,6 +130,7 @@ final class QuirkDangerChecks {
     /** The floor itself is laid again by QuirkChecks. */
     void cleanUp() {
         hunts.forEach(Hunt::fillUp);
+        put(plate(), Blocks.AIR);
         put(stage.block(PORTAL_X, 0, OWNER), Blocks.AIR);
     }
 

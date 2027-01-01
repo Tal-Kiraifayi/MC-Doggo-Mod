@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class QuirkChecks {
     private static final String MARATHONER = "1|border_collie|COMPANION|border_collie|border_collie";
-    private static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
+    static final String COMMANDER = "1|mastiff|COMPANION|mastiff|mastiff";
     static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
     static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
@@ -46,7 +46,7 @@ final class QuirkChecks {
     static final int CORNER = 6;
     /** From middle to middle. The bodies touch below 0.6, or 0.85 from corner to corner. */
     private static final double CLOSEST = 1.1;
-    private static final double BESIDE = 2.6;
+    static final double BESIDE = 2.6;
 
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
@@ -223,6 +223,7 @@ final class QuirkChecks {
         PerkStage.stand(owner.player, 3, 3);
         setClock(SUNSET);
         besideDangers.chickenBehindLava();
+        besideDangers.plateBesideTheWay();
     }
 
     private void satDown() {
@@ -244,6 +245,7 @@ final class QuirkChecks {
                 "Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds");
         stage.check(!wasToldToSit && !savedAsSitting, "a dog that sits for a quirk is not told to sit, nor saved so");
         besideDangers.hunted();
+        besideDangers.passedThePlate();
         dog.discard();
         setClock(MORNING);
         layFloor(Blocks.SNOW_BLOCK);

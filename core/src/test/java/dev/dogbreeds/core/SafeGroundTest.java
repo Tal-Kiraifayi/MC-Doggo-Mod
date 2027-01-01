@@ -52,6 +52,16 @@ public final class SafeGroundTest {
         assertTrue(walksPast(Terrain.FREE, new Spot(3, 63, 1)));
     }
 
+    // "It doesn't step on them, and may pass close by": a pressure plate at its feet, ice as the floor.
+    @Test
+    void aWayLeadsPastAPressurePlateAndNotOverIt() {
+        assertFalse(walksPast(Terrain.NO_STEP, new Spot(3, 64, 0)));
+        assertFalse(walksPast(Terrain.NO_STEP, new Spot(3, 63, 0)));
+        assertTrue(walksPast(Terrain.NO_STEP, new Spot(3, 64, 1)));
+        assertTrue(walksPast(Terrain.NO_STEP, new Spot(3, 63, -1)));
+        assertTrue(walksPast(Terrain.NO_STEP, new Spot(3, 65, 1)));
+    }
+
     // A dog beside lava, or at the shore, may leave.
     @Test
     void whereTheDogStandsDoesNotCount() {

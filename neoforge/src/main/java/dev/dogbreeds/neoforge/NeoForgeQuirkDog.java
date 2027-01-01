@@ -41,15 +41,19 @@ final class NeoForgeQuirkDog implements QuirkDog {
     private static final float VOLUME = 0.4F;
     private static final byte SHAKE = 8;
     private static final byte STOP_SHAKING = 56;
-    /** Why each of them: docs/design/quirks.md, section 1. Lava and open trapdoors are asked for below. */
+    /** A dog keeps a block away from these. Why, and from which more: docs/design/quirks.md, section 1. */
     private static final Set<Block> DANGERS = Set.of(Blocks.NETHER_PORTAL, Blocks.END_PORTAL, Blocks.END_GATEWAY,
-            Blocks.MAGMA_BLOCK, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH, Blocks.WITHER_ROSE,
-            Blocks.SLIME_BLOCK, Blocks.PISTON, Blocks.STICKY_PISTON, Blocks.PISTON_HEAD, Blocks.MOVING_PISTON,
-            Blocks.POTENT_SULFUR, Blocks.POWDER_SNOW, Blocks.COBWEB, Blocks.HONEY_BLOCK, Blocks.COMPOSTER,
-            Blocks.BIG_DRIPLEAF, Blocks.SCAFFOLDING,
-            Blocks.TRIPWIRE, Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR, Blocks.TURTLE_EGG);
-    private static final List<TagKey<Block>> KINDS_OF_DANGER = List.of(BlockTags.CAULDRONS, BlockTags.FIRE,
-            BlockTags.CAMPFIRES, BlockTags.SPELEOTHEMS, BlockTags.ICE, BlockTags.RAILS, BlockTags.PRESSURE_PLATES);
+            Blocks.LAVA_CAULDRON, Blocks.MAGMA_BLOCK, Blocks.CACTUS, Blocks.SWEET_BERRY_BUSH,
+            Blocks.WITHER_ROSE, Blocks.PISTON, Blocks.STICKY_PISTON, Blocks.PISTON_HEAD,
+            Blocks.MOVING_PISTON, Blocks.POTENT_SULFUR, Blocks.POWDER_SNOW, Blocks.COBWEB,
+            Blocks.HONEY_BLOCK, Blocks.BIG_DRIPLEAF, Blocks.SCAFFOLDING);
+    private static final List<TagKey<Block>> KINDS_OF_DANGER =
+            List.of(BlockTags.FIRE, BlockTags.CAMPFIRES, BlockTags.SPELEOTHEMS);
+    /** A dog may pass close by these, and doesn't step on them. */
+    private static final Set<Block> NO_STEPS = Set.of(Blocks.COMPOSTER, Blocks.SLIME_BLOCK, Blocks.TRIPWIRE,
+            Blocks.SCULK_SENSOR, Blocks.CALIBRATED_SCULK_SENSOR, Blocks.TURTLE_EGG);
+    private static final List<TagKey<Block>> KINDS_OF_NO_STEP =
+            List.of(BlockTags.CAULDRONS, BlockTags.ICE, BlockTags.RAILS, BlockTags.PRESSURE_PLATES);
     /** In blocks, both ways. A dog falls past what is thinner. */
     private static final double WIDTH_OF_A_FLOOR = 0.5;
 
@@ -180,6 +184,9 @@ final class NeoForgeQuirkDog implements QuirkDog {
         if (DANGERS.contains(state.getBlock()) || KINDS_OF_DANGER.stream().anyMatch(kind -> state.is(kind))
                 || isOpenTrapdoor(state)) {
             return Terrain.DANGER;
+        }
+        if (NO_STEPS.contains(state.getBlock()) || KINDS_OF_NO_STEP.stream().anyMatch(kind -> state.is(kind))) {
+            return Terrain.NO_STEP;
         }
         var shape = state.getCollisionShape(level(), at);
         if (!shape.isEmpty()) {

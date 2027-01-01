@@ -2,6 +2,7 @@ package dev.dogbreeds.core;
 
 import static dev.dogbreeds.core.QuirkDog.Terrain.DANGER;
 import static dev.dogbreeds.core.QuirkDog.Terrain.FREE;
+import static dev.dogbreeds.core.QuirkDog.Terrain.NO_STEP;
 import static dev.dogbreeds.core.QuirkDog.Terrain.SOLID;
 import static dev.dogbreeds.core.QuirkDog.Terrain.WATER;
 
@@ -12,7 +13,7 @@ import java.util.stream.IntStream;
 /**
  * Where a dog may go during a quirk: docs/design/quirks.md, section 1. The game's own search for a way leads through
  * portals and over open trapdoors, and past fire when every other way is longer. A dog in a quirk leaves a block of room
- * instead, or stays.
+ * to them instead, or stays.
  */
 final class SafeGround {
     private static final int DEEPEST_DROP = 3;
@@ -37,7 +38,9 @@ final class SafeGround {
     }
 
     private static boolean allowsStep(QuirkDog dog, Spot from, Spot to) {
-        return from.y() - to.y() <= DEEPEST_DROP && dog.terrainAt(to) != WATER && dog.terrainAt(to.above(-1)) == SOLID
+        var stepsInto = dog.terrainAt(to);
+        return from.y() - to.y() <= DEEPEST_DROP && stepsInto != WATER && stepsInto != NO_STEP
+                && dog.terrainAt(to.above(-1)) == SOLID
                 && isAwayFromDanger(dog, to, Math.max(from.y(), to.y()));
     }
 

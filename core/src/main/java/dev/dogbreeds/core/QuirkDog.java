@@ -103,11 +103,11 @@ public interface QuirkDog {
     }
 
     /**
-     * What a block is for a dog. DANGER comes first: what hurts, moves or holds a dog, lets it fall, or is set off by it.
-     * The list is in docs/design/quirks.md, section 1. SOLID can be stood on. THIN is solid too, but a dog falls past it: a
-     * ladder, a pane or a chain. FREE is the rest.
+     * What a block is for a dog. DANGER comes first, then NO_STEP: both lists are in docs/design/quirks.md, section 1. A dog
+     * keeps away from a DANGER, and may pass close by a NO_STEP, which matters only in it or on it. SOLID can be stood on.
+     * THIN is solid too, but a dog falls past it: a ladder, a pane or a chain. FREE is the rest.
      */
-    enum Terrain { FREE, SOLID, THIN, WATER, DANGER }
+    enum Terrain { FREE, SOLID, THIN, WATER, NO_STEP, DANGER }
 
     interface Prey {
         Bite.Place place();

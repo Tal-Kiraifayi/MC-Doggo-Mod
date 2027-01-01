@@ -44,15 +44,19 @@ final class PaperQuirkDog implements QuirkDog {
     /** The game lets it snow below this temperature, and rain above it. */
     private static final double WARM_ENOUGH_FOR_RAIN = 0.15;
 
-    /** Why each of them: docs/design/quirks.md, section 1. Lava and open trapdoors are asked for below. */
+    /** A dog keeps a block away from these. Why, and from which more: docs/design/quirks.md, section 1. */
     private static final Set<Material> DANGERS = Set.of(Material.NETHER_PORTAL, Material.END_PORTAL, Material.END_GATEWAY,
-            Material.MAGMA_BLOCK, Material.CACTUS, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE,
-            Material.SLIME_BLOCK, Material.PISTON, Material.STICKY_PISTON, Material.PISTON_HEAD, Material.MOVING_PISTON,
-            Material.POTENT_SULFUR, Material.POWDER_SNOW, Material.COBWEB, Material.HONEY_BLOCK, Material.COMPOSTER,
-            Material.BIG_DRIPLEAF, Material.SCAFFOLDING,
-            Material.TRIPWIRE, Material.SCULK_SENSOR, Material.CALIBRATED_SCULK_SENSOR, Material.TURTLE_EGG);
-    private static final List<Tag<Material>> KINDS_OF_DANGER = List.of(Tag.CAULDRONS, Tag.FIRE, Tag.CAMPFIRES,
-            Tag.SPELEOTHEMS, Tag.ICE, Tag.RAILS, Tag.PRESSURE_PLATES);
+            Material.LAVA_CAULDRON, Material.MAGMA_BLOCK, Material.CACTUS, Material.SWEET_BERRY_BUSH,
+            Material.WITHER_ROSE, Material.PISTON, Material.STICKY_PISTON, Material.PISTON_HEAD,
+            Material.MOVING_PISTON, Material.POTENT_SULFUR, Material.POWDER_SNOW, Material.COBWEB,
+            Material.HONEY_BLOCK, Material.BIG_DRIPLEAF, Material.SCAFFOLDING);
+    private static final List<Tag<Material>> KINDS_OF_DANGER =
+            List.of(Tag.FIRE, Tag.CAMPFIRES, Tag.SPELEOTHEMS);
+    /** A dog may pass close by these, and doesn't step on them. */
+    private static final Set<Material> NO_STEPS = Set.of(Material.COMPOSTER, Material.SLIME_BLOCK, Material.TRIPWIRE,
+            Material.SCULK_SENSOR, Material.CALIBRATED_SCULK_SENSOR, Material.TURTLE_EGG);
+    private static final List<Tag<Material>> KINDS_OF_NO_STEP =
+            List.of(Tag.CAULDRONS, Tag.ICE, Tag.RAILS, Tag.PRESSURE_PLATES);
     /** In blocks, both ways. A dog falls past what is thinner. */
     private static final double WIDTH_OF_A_FLOOR = 0.5;
 
@@ -194,6 +198,9 @@ final class PaperQuirkDog implements QuirkDog {
         if (DANGERS.contains(type) || KINDS_OF_DANGER.stream().anyMatch(kind -> kind.isTagged(type))
                 || isOpenTrapdoor(block)) {
             return Terrain.DANGER;
+        }
+        if (NO_STEPS.contains(type) || KINDS_OF_NO_STEP.stream().anyMatch(kind -> kind.isTagged(type))) {
+            return Terrain.NO_STEP;
         }
         if (!block.isPassable()) {
             var parts = block.getCollisionShape().getBoundingBoxes();

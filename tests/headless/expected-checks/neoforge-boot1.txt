@@ -140,3 +140,4 @@ NeoForge Small Prey Hunter leaps on the spot when lava is before the chicken
 NeoForge Small Prey Hunter leaps on the spot when a ladder shaft is before the chicken
 NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the chicken
 NeoForge Stage 5 Clinger ends its circle before a portal
+NeoForge a quirk goes on past a pressure plate beside the way
