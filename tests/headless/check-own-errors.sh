@@ -4,7 +4,7 @@ set -euo pipefail
 # Usage: check-own-errors.sh <boot.log>
 # Passes only when the server's log of a whole run (start, the checks, disable, stop) holds no error of ours: no line of
 # level ERROR, SEVERE or FATAL that names the plugin or mod, and no stack frame of our code. A warning is not an error.
-# Fixture lines are left out, because check-fixture-log.sh judges them.
+# The fixture's result lines are left out, because check-fixture-log.sh judges them; any other line that says FIXTURE counts.
 # The assertion proves itself: the same test is run on a copy of the log with planted lines of both platforms' formats,
 # and the check fails if the planted lines are not all found.
 log=$1
@@ -12,15 +12,17 @@ log=$1
 ours='MCDoggoMod|mc_doggo_mod|dev\.dogbreeds|de\.do\.[a-z]+\.'
 level='(ERROR|SEVERE|FATAL)\]'
 frame='^[[:space:]]+at .*dev\.dogbreeds\.'
+fixture_result='FIXTURE (PASS|FAIL|END) '
 
 errors_of_ours() {
-  { grep -nE "$level.*($ours)|$frame" "$1" || true; } | { grep -v 'FIXTURE ' || true; }
+  { grep -nE "$level.*($ours)|$frame" "$1" || true; } | { grep -vE "$fixture_result" || true; }
 }
 
 planted_lines() {
   printf '%s\n' '[00:00:00 ERROR]: [MCDoggoMod] planted Paper error'
   printf '%s\n' '[01Jan2027 00:00:00.000] [Server thread/ERROR] [mc_doggo_mod/]: planted NeoForge error'
   printf '%s\n' '[01Jan2027 00:00:00.000] [Server thread/ERROR] [de.do.ne.DoggoMod/]: planted short logger name'
+  printf '%s\n' '[00:00:00 ERROR]: [MCDoggoMod] planted error about a dog named FIXTURE dog'
   printf '\tat MCDoggoMod-1.jar//dev.dogbreeds.paper.DoggoPlugin.onDisable(DoggoPlugin.java:1)\n'
 }
 
