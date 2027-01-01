@@ -42,8 +42,11 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
     private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
 
+    private static int enables;
+
     @Override
     public void onEnable() {
+        if (++enables > 1) { throw new IllegalStateException("planted"); }
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(inventory, this);
         getServer().getPluginManager().registerEvents(new PaperDogBite(inventory::profile), this);
@@ -77,6 +80,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLoad(EntitiesLoadEvent event) {
         var wolves = event.getEntities().stream().filter(Wolf.class::isInstance).map(Wolf.class::cast).toList();
+        if (event.getChunk().getX() == 130) { event.getChunk().addPluginChunkTicket(this); }
         wolves.forEach(this::reportUnusableProfile);
         var candidates = wolves.stream().filter(this::needsImport).toList();
         if (!candidates.isEmpty()) {

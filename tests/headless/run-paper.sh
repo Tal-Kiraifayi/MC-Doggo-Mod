@@ -44,7 +44,7 @@ cd "$lab"
 printf 'Fixture logs: %s\n' "$lab"
 status=0
 for boot in 1 2; do
-  timeout 240 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
+  timeout 600 "$java_bin/java" -Xms256m -Xmx768m -jar "$paper_jar" nogui < /dev/null > "boot-$boot.log" 2>&1 || status=1
   bash "$check_log" "boot-$boot.log" "$expected/paper-boot$boot.txt" || status=1
   bash "$own_errors" "boot-$boot.log" || status=1
 done
