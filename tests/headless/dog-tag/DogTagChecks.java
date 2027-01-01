@@ -462,7 +462,7 @@ final class DogTagChecks {
     }
 
     /** One of Doggo's own texts, or null. */
-    private String savedText(Wolf dog, String key) {
+    static String savedText(Wolf dog, String key) {
         var saved = saved(dog);
         var attachments = saved.getCompoundOrEmpty("neoforge:attachments");
         return saved.getCompoundOrEmpty("BukkitValues").getString("mcdoggomod:" + key)

@@ -134,6 +134,7 @@ public final class BringItNeoForgeFixture {
                 steps.then(() -> true, this::seed)
                         .then(() -> world.getEntity(unloaded) == null, this::unloaded)
                         .then(() -> world.getEntity(unloaded) != null && theDeadAreGone(), this::settled);
+                new ChunkReloadChecks(world, "NeoForge", screen).addTo(steps);
                 screen.addTo(steps);
                 dogTag.addTo(steps);
                 perks.addTo(steps);
