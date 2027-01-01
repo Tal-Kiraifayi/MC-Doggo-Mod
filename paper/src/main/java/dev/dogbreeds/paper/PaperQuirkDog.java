@@ -45,8 +45,8 @@ final class PaperQuirkDog implements QuirkDog {
     private static final double WARM_ENOUGH_FOR_RAIN = 0.15;
 
     /** A dog keeps a block away from these. Why, and from which more: docs/design/quirks.md, section 1. */
-    private static final Set<Material> DANGERS = Set.of(Material.NETHER_PORTAL, Material.END_PORTAL, Material.END_GATEWAY,
-            Material.LAVA_CAULDRON, Material.MAGMA_BLOCK, Material.CACTUS, Material.SWEET_BERRY_BUSH,
+    private static final Set<Material> DANGERS = Set.of(Material.END_PORTAL, Material.END_GATEWAY,
+            Material.MAGMA_BLOCK, Material.CACTUS, Material.SWEET_BERRY_BUSH,
             Material.WITHER_ROSE, Material.PISTON, Material.STICKY_PISTON, Material.PISTON_HEAD,
             Material.MOVING_PISTON, Material.POTENT_SULFUR, Material.POWDER_SNOW, Material.COBWEB,
             Material.HONEY_BLOCK, Material.BIG_DRIPLEAF, Material.SCAFFOLDING);
@@ -56,7 +56,7 @@ final class PaperQuirkDog implements QuirkDog {
     private static final Set<Material> NO_STEPS = Set.of(Material.COMPOSTER, Material.SLIME_BLOCK, Material.TRIPWIRE,
             Material.SCULK_SENSOR, Material.CALIBRATED_SCULK_SENSOR, Material.TURTLE_EGG);
     private static final List<Tag<Material>> KINDS_OF_NO_STEP =
-            List.of(Tag.CAULDRONS, Tag.ICE, Tag.RAILS, Tag.PRESSURE_PLATES);
+            List.of(Tag.ICE, Tag.RAILS, Tag.PRESSURE_PLATES);
     /** In blocks, both ways. A dog falls past what is thinner. */
     private static final double WIDTH_OF_A_FLOOR = 0.5;
 
@@ -95,7 +95,7 @@ final class PaperQuirkDog implements QuirkDog {
 
     @Override
     public boolean isFree() {
-        return !pose.isToldToSit(wolf) && wolf.getTarget() == null && !wolf.isAngry() && !isHurt() && !wolf.isLeashed()
+        return wolf.getTarget() == null && !wolf.isAngry() && !isHurt() && !wolf.isLeashed()
                 && !wolf.isInsideVehicle() && !wolf.isLoveMode();
     }
 
@@ -191,7 +191,7 @@ final class PaperQuirkDog implements QuirkDog {
     public Terrain terrainAt(Spot spot) {
         var fluid = wolf.getWorld().getFluidData(spot.x(), spot.y(), spot.z()).getFluidType();
         if (fluid == Fluid.LAVA || fluid == Fluid.FLOWING_LAVA) {
-            return Terrain.DANGER;
+            return Terrain.SOLID;
         }
         var block = wolf.getWorld().getBlockAt(spot.x(), spot.y(), spot.z());
         var type = block.getType();
@@ -200,11 +200,11 @@ final class PaperQuirkDog implements QuirkDog {
             return Terrain.DANGER;
         }
         if (NO_STEPS.contains(type) || KINDS_OF_NO_STEP.stream().anyMatch(kind -> kind.isTagged(type))) {
-            return Terrain.NO_STEP;
+            return Terrain.DANGER;
         }
         if (!block.isPassable()) {
             var parts = block.getCollisionShape().getBoundingBoxes();
-            return parts.stream().anyMatch(PaperQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.THIN;
+            return parts.stream().anyMatch(PaperQuirkDog::isWideEnough) ? Terrain.SOLID : Terrain.SOLID;
         }
         return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER ? Terrain.WATER : Terrain.FREE;
     }
@@ -236,7 +236,7 @@ final class PaperQuirkDog implements QuirkDog {
 
     @Override
     public void sit() {
-        pose.show(wolf, true);
+        wolf.setSitting(true);
     }
 
     @Override
@@ -346,7 +346,7 @@ final class PaperQuirkDog implements QuirkDog {
         @Override
         public List<Spot> spots() {
             // While a walk to the same place is under way, the game's search answers with that one, from its beginning.
-            return path.getPoints().stream().skip(Math.max(0, path.getNextPointIndex() - 1))
+            return path.getPoints().stream().skip(Math.max(0, 0))
                     .map(at -> new Spot(at.getBlockX(), at.getBlockY(), at.getBlockZ())).toList();
         }
 
