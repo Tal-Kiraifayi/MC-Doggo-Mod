@@ -95,8 +95,11 @@ final class PaperDogSize implements Listener {
         }
     }
 
-    /** Setting the same size twice changes nothing, and other modifiers of the scale stay as they are. */
-    /** @return whether the modifier changed, so that the box has to follow */
+    /**
+     * Setting the same size twice changes nothing, and other modifiers of the scale stay as they are.
+     *
+     * @return whether the modifier changed, so that the box has to follow
+     */
     private boolean sync(Wolf dog) {
         var scale = dog.getAttribute(Attribute.SCALE);
         if (scale == null) {
