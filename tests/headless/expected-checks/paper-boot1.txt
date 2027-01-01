@@ -108,7 +108,7 @@ Paper Sleeping Guardian lets go of a mob that is further away than a dog follows
 Paper Sleeping Guardian leaves a creeper, a calm enderman, a calm zombified piglin and a mob further from the bed alone
 Paper Sleeping Guardian goes for a mob only when it sees it
 Paper Sleeping Guardian doesn't go for a mob that somebody else keeps from being a target
-Paper Sleeping Guardian lets go of its target when its owner wakes up
+Paper Sleeping Guardian lets go of a mob that has hit it when its owner wakes up
 Paper Sleeping Guardian leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
 Paper Sleeping Guardian goes for an enderman that is angry at its owner and a zombified piglin that is angry at the dog
 Paper Sonic Bark pushes the closest hostile mob about five blocks straight away from the dog

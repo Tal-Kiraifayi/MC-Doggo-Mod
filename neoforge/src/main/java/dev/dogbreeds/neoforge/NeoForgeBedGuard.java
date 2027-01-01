@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -36,10 +37,19 @@ final class NeoForgeBedGuard {
         boolean dogStillHasIt = !NeoForgePlaces.isGone(dog, server) && dog.getTarget() == target;
         var pursuit = BedGuard.pursuit(dogStillHasIt, ownerSleeps(dog), dogStillHasIt && isLost(dog, target));
         if (pursuit == BedGuard.Pursuit.LET_GO) {
-            dog.setTarget(null);
+            letGo(dog);
         }
         // Another mod may refuse it. Then the next look tries again.
         return pursuit == BedGuard.Pursuit.FORGET || (pursuit == BedGuard.Pursuit.LET_GO && dog.getTarget() != target);
+    }
+
+    /**
+     * A mob that has hit the dog is also held by the game's own target goals, which would set it again. So they stop as
+     * well, and the old hit is forgotten with them: a new hit counts again.
+     */
+    private static void letGo(Wolf dog) {
+        dog.targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
+        dog.setTarget(null);
     }
 
     private static boolean ownerSleeps(Wolf dog) {

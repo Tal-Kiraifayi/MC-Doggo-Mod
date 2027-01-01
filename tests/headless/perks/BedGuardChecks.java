@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.block.Block;
@@ -25,6 +26,7 @@ final class BedGuardChecks {
     private static final int BESIDE_ITS_HEAD = 1;
     private static final int FURTHER_THAN_A_DOG_FOLLOWS = 17;
     private static final int WALL_X = -4;
+    private static final float SURVIVES_BITES = 1000;
     private static final int WALL_HEIGHT = 3;
 
     private final PerkStage stage;
@@ -53,6 +55,7 @@ final class BedGuardChecks {
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::leftOthersAlone))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::takeTheWallAway))
                 .then(() -> guardian.getTarget() == intruder, stage.closingIfItFails(this::sawIt))
+                .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::ownerWakes))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::letGoWhenTheOwnerWoke))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::leftTheIgnoredAlone))
                 .then(PerkStage.after(TWO_LOOKS), stage.closingIfItFails(this::wentForTheAngry))
@@ -137,13 +140,24 @@ final class BedGuardChecks {
     private void sawIt() {
         stage.check(stayedBehindTheWall && guardian.getTarget() == intruder,
                 "Sleeping Guardian goes for a mob only when it sees it");
-        // The guardian keeps its target for now.
+        // Now the mob has hit the dog, and the game's own goal holds it as the target. That needs the dog's AI, and a mob
+        // that lives through the dog's bites.
+        intruder.getAttribute(Attributes.MAX_HEALTH).setBaseValue(SURVIVES_BITES);
+        intruder.setHealth(SURVIVES_BITES);
+        guardian.setNoAi(false);
+        guardian.setLastHurtByMob(intruder);
+    }
+
+    private void ownerWakes() {
+        if (guardian.getTarget() != intruder) {
+            throw new IllegalStateException("The dog didn't keep the mob that hit it as its target");
+        }
         owner.stopSleepInBed(true, true);
     }
 
     private void letGoWhenTheOwnerWoke() {
         stage.check(!owner.isSleeping() && guardian.getTarget() == null && intruder.isAlive(),
-                "Sleeping Guardian lets go of its target when its owner wakes up");
+                "Sleeping Guardian lets go of a mob that has hit it when its owner wakes up");
         stage.clear();
         fallAsleep();
         guardian = stage.dog(owner, GUARDIAN, -5, 0);

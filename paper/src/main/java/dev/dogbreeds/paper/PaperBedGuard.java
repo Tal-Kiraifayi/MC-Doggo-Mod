@@ -1,5 +1,7 @@
 package dev.dogbreeds.paper;
 
+import com.destroystokyo.paper.entity.ai.Goal;
+import com.destroystokyo.paper.entity.ai.GoalType;
 import dev.dogbreeds.core.BedGuard;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,9 +41,18 @@ final class PaperBedGuard {
         boolean dogStillHasIt = dog.isValid() && target.equals(dog.getTarget());
         var pursuit = BedGuard.pursuit(dogStillHasIt, ownerSleeps(dog), dogStillHasIt && isLost(dog, target));
         if (pursuit == BedGuard.Pursuit.LET_GO) {
-            dog.setTarget(null);
+            letGo(dog);
         }
         return pursuit != BedGuard.Pursuit.KEEP;
+    }
+
+    /**
+     * A mob that has hit the dog is also held by the game's own target goals, which would set it again. So they stop as
+     * well, and the old hit is forgotten with them: a new hit counts again.
+     */
+    private static void letGo(Wolf dog) {
+        Bukkit.getMobGoals().getRunningGoals(dog, GoalType.TARGET).forEach(Goal::stop);
+        dog.setTarget(null);
     }
 
     private static boolean ownerSleeps(Wolf dog) {
