@@ -98,7 +98,7 @@ What a dog has noticed stays in memory until the server stops, about 100 bytes p
 
 ## 5. The server checks, and their time
 
-`tests/headless/perks/QuirkChecks.java`, `QuirkDangerChecks.java` and `QuirkFlightChecks.java` have sixteen checks, in boot 1 of both platforms. A boot has 240 seconds. **Totals:** with the seven checks of the perk rulings, boot 1 of each platform expects 152 checks and boot 2 five (157; before 145 and 150).
+`tests/headless/perks/QuirkChecks.java`, `QuirkDangerChecks.java` and `QuirkFlightChecks.java` have sixteen checks, in boot 1 of both platforms. A boot has 240 seconds. **Totals:** with the seven checks of the perk rulings, boot 1 of each platform expects 152 checks and boot 2 five (157; before 145 and 150). With the lifecycle checks of 2026-12-31 beside them, boot 1 expects 156 on each, and boot 2 fourteen on Paper and five on NeoForge.
 
 | Part of boot 1 | Ticks | Seconds | Label |
 |---|---|---|---|
