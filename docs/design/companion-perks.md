@@ -155,6 +155,8 @@ Built as described, and not decided:
 
 - Sonic Bark doesn't move a hostile mob that rides, and doesn't push its mount instead; the wait starts all the same.
 
+- **Anger at somebody else (ruling 8).** “Angry at the owner or the dog” leaves alone an enderman or zombified piglin that is angry at a friend of the owner, at another player, or at another dog of the same owner, although the owner may want it fought. The dogs go for it only once it is set on the owner or on the dog that asks. Built as the ruling reads; wider is one change in `isSetOnOwnerOrDog`.
+
 ## 10. Checks
 
 - **Core:** one test per row of the rules and the borders (1.0 and 2.0 blocks), the no-match case, All American Dog, unreadable profile.
