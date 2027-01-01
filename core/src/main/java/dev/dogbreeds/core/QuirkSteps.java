@@ -46,12 +46,18 @@ final class QuirkSteps {
         return Math.hypot(to.x() - from.x(), to.z() - from.z());
     }
 
-    /** Gives up when there is no way to the owner, or no safe one. */
+    /**
+     * Gives up when there is no way to the owner, or no safe one. It starts with a way of its own, within the same tick: the
+     * game times a way from its beginning, and may end one that the dog was already on at the next step down.
+     */
     static QuirkStep walkToOwner(double gap, double speed) {
         return (dog, owner, age) -> {
             if (dog.place().distanceTo(owner.place()) <= gap) {
                 dog.stop();
                 return DONE;
+            }
+            if (age == 0) {
+                dog.stop();
             }
             if (age % PATH_TICKS == 0) {
                 if (age >= LONGEST_WALK_TICKS || age > 0 && !dog.isWalking()) {

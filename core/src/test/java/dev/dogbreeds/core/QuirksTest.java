@@ -452,6 +452,32 @@ public final class QuirksTest {
         assertEquals(QuirkSteps.ONE_BLOCK_AWAY, dog.closestToOwner, 0.3);
     }
 
+    // The play test of 2027-01-01: the game gave up the way out of the water, and the dog stayed 4 blocks from its owner.
+    @Test
+    void aWetDogArrivesAlsoWhenTheGameGivesUpItsWayOutOfTheWater() {
+        quirks.add(SPLASH_ZONE, dog);
+        swim();
+        dog.walkTo(FakeQuirkDog.OWNER_STANDS, 1);
+        dog.ticksToWalk = 5;
+        pass(LONG_ENOUGH);
+        assertEquals(List.of("begin", "SPLASH", "end"), dog.seen);
+        assertEquals(QuirkSteps.ONE_BLOCK_AWAY, dog.closestToOwner, 0.3);
+    }
+
+    // The same for a dog that was on its way to its owner when another quirk starts.
+    @Test
+    void aQuirkDoesNotGoOnWithAnOldWalk() {
+        dog.clock = OptionalLong.of(12_000);
+        dog.walkTo(FakeQuirkDog.OWNER_STANDS, 0.01);
+        quirks.add(COMMANDER, dog);
+        pass(LONG_ENOUGH, walking -> {
+            if (walking.seen.isEmpty()) {
+                walking.ticksToWalk = 5;
+            }
+        });
+        assertEquals(1, times("sit"));
+    }
+
     // "Otherwise the normal shake."
     @Test
     void theGameShakesADogThatCannotHoldIt() {

@@ -23,7 +23,7 @@ final class QuirkChecks {
     static final String HUNTER = "1|terrier|COMPANION|terrier|terrier";
     private static final String FLOOFER = "1|husky|COMPANION|husky|husky";
     static final String CLINGER = "1|dalmatian|COMPANION|dalmatian|dalmatian";
-    private static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
+    static final String SPLASH_ZONE = "1|poodle|COMPANION|poodle|poodle";
 
     static final int REACH = 7;
     static final int WITHOUT_UPDATES = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -45,13 +45,14 @@ final class QuirkChecks {
     private static final int STEPS_AWAY = AWAY_TICKS / ONE_STEP + 1;
     static final int CORNER = 6;
     /** From middle to middle. The bodies touch below 0.6, or 0.85 from corner to corner. */
-    private static final double CLOSEST = 1.1;
+    static final double CLOSEST = 1.1;
     static final double BESIDE = 2.6;
 
     private final PerkStage stage;
     private final BringItScreenChecks platformPart;
     private final QuirkDangerChecks besideDangers;
     private final QuirkFlightChecks inTheAir;
+    private final QuirkShoreChecks overARim;
     private QuirkWitness owner;
     private Wolf dog;
     private QuirkWitness missedOwner;
@@ -73,6 +74,7 @@ final class QuirkChecks {
         this.platformPart = platformPart;
         besideDangers = new QuirkDangerChecks(stage, platformPart);
         inTheAir = new QuirkFlightChecks(stage);
+        overARim = new QuirkShoreChecks(stage, platformPart);
     }
 
     void addTo(WaitingSteps steps) {
@@ -92,6 +94,7 @@ final class QuirkChecks {
         then(steps, () -> followed() && owner.times("pant") == 3, this::ranLaps);
         then(steps, this::swims, this::ownerCalls);
         then(steps, this::shakesOnLand, this::splashed);
+        then(steps, overARim::haveShaken, this::cameOverTheRim);
         for (int step = 0; step < STEPS_AWAY; step++) {
             then(steps, untilFiveMinutesAreOver(), () -> {});
         }
@@ -135,6 +138,7 @@ final class QuirkChecks {
         stage.note("the quirks took " + (stage.world.getGameTime() - openedAt) + " ticks, "
                 + (System.nanoTime() - openedAtNanos) / 1_000_000 + " ms");
         setClock(MORNING);
+        overARim.cleanUp();
         layFloor(Blocks.STONE);
         besideDangers.cleanUp();
         stage.close();
@@ -342,6 +346,12 @@ final class QuirkChecks {
         for (BlockPos ground : BlockPos.betweenClosed(stage.block(-6, -2, -1), stage.block(-4, -2, 1))) {
             stage.world.setBlock(ground, Blocks.AIR.defaultBlockState(), WITHOUT_UPDATES);
         }
+        overARim.swim();
+    }
+
+    private void cameOverTheRim() {
+        overARim.arrived();
+        layFloor(Blocks.STONE);
     }
 
     private void ownerComesBack() {
