@@ -1,0 +1,85 @@
+package dev.dogbreeds.core;
+
+import static dev.dogbreeds.core.QuirkStep.Progress.DONE;
+import static dev.dogbreeds.core.QuirkStep.Progress.GIVES_UP;
+import static dev.dogbreeds.core.QuirkStep.Progress.GOES_ON;
+
+import java.util.function.Consumer;
+
+/** The steps that the quirks share. Each ends by itself after a fixed time. */
+final class QuirkSteps {
+    /** From middle to middle, with a block of room between the two bodies. */
+    static final double ONE_BLOCK_AWAY = 1.8;
+    static final int SHAKE_TICKS = 45;
+
+    private static final int PATH_TICKS = 20;
+    private static final int LONGEST_WALK_TICKS = 160;
+    private static final double EYES_OF_OWNER = 1.6;
+
+    private QuirkSteps() {}
+
+    static QuirkStep once(Consumer<QuirkDog> deed) {
+        return (dog, owner, age) -> {
+            deed.accept(dog);
+            return DONE;
+        };
+    }
+
+    static QuirkStep play(QuirkDog.Noise noise) {
+        return once(dog -> dog.play(noise));
+    }
+
+    /** Stays where it is and looks at its owner. */
+    static QuirkStep watchOwner(int ticks) {
+        return (dog, owner, age) -> {
+            dog.lookAt(above(owner.place(), EYES_OF_OWNER));
+            return age >= ticks ? DONE : GOES_ON;
+        };
+    }
+
+    static Bite.Place above(Bite.Place place, double blocks) {
+        return new Bite.Place(place.x(), place.y() + blocks, place.z());
+    }
+
+    /** Without the difference in height. */
+    static double across(Bite.Place from, Bite.Place to) {
+        return Math.hypot(to.x() - from.x(), to.z() - from.z());
+    }
+
+    /** Gives up when there is no way to the owner. */
+    static QuirkStep walkToOwner(double gap, double speed) {
+        return (dog, owner, age) -> {
+            if (dog.place().distanceTo(owner.place()) <= gap) {
+                dog.stop();
+                return DONE;
+            }
+            if (age % PATH_TICKS == 0) {
+                if (age >= LONGEST_WALK_TICKS || age > 0 && !dog.isWalking()) {
+                    return GIVES_UP;
+                }
+                dog.walkTo(owner.place(), speed);
+            }
+            return GOES_ON;
+        };
+    }
+
+    static QuirkStep shakeOffSnow() {
+        return new QuirkStep() {
+            @Override
+            public Progress tick(QuirkDog dog, QuirkDog.Owner owner, int age) {
+                if (age == 0) {
+                    dog.stop();
+                    dog.shake();
+                } else if (age % 5 == 0) {
+                    dog.dropSnowflakes();
+                }
+                return age >= SHAKE_TICKS ? DONE : GOES_ON;
+            }
+
+            @Override
+            public void cutShort(QuirkDog dog) {
+                dog.stopShaking();
+            }
+        };
+    }
+}

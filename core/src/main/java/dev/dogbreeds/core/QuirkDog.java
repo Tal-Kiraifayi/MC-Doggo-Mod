@@ -1,0 +1,95 @@
+package dev.dogbreeds.core;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.UUID;
+
+/**
+ * What {@link DogQuirks} may ask about one dog and have it do. The platform reads the world only for what is asked. One
+ * object stands for one loaded dog.
+ */
+public interface QuirkDog {
+    /** The same after the dog was unloaded and loaded again. */
+    UUID id();
+
+    /** Unloaded, dead or in another world: this object is of no use any more. */
+    boolean isGone();
+
+    /** Tamed, and in a part of the world where the game moves animals now. */
+    boolean isAwake();
+
+    /** Neither told to sit, fighting, angry, hurt, leashed, riding nor in love. */
+    boolean isFree();
+
+    Bite.Place place();
+
+    /** Empty when the owner is away, dead, a spectator or in another world. */
+    Optional<Owner> owner();
+
+    /** The ticks of this world's clock. Empty where the sun doesn't move. */
+    OptionalLong sunClock();
+
+    /** Snow is at or under its paws, or falls on it. */
+    boolean isInSnow();
+
+    boolean isInWater();
+
+    /** Falling snow is no rain. */
+    boolean isInRain();
+
+    boolean isOnGround();
+
+    /** The game still moves it along a path. */
+    boolean isWalking();
+
+    /** At least every living chicken whose feet are this close to the dog's. */
+    List<Prey> chickensAround(double blocks);
+
+    /** From now until {@link #end}, the dog doesn't follow, stroll or look around by itself. It still obeys and fights. */
+    void begin();
+
+    /** The dog stops and is as before {@link #begin}: it sits only if it was told to. */
+    void end();
+
+    /** With the game's own search for a way. */
+    void walkTo(Bite.Place place, double speed);
+
+    /** Ends its walk, and every movement sideways. */
+    void stop();
+
+    /** Jumps off with this speed, in blocks per tick. */
+    void leap(double x, double up, double z);
+
+    void lookAt(Bite.Place place);
+
+    /** Only as a pose: the dog counts as not told to sit, for the game and in the save. */
+    void sit();
+
+    void standUp();
+
+    void play(Noise noise);
+
+    /** As the game shakes a wet dog. It lasts two seconds. */
+    void shake();
+
+    void stopShaking();
+
+    void dropSnowflakes();
+
+    void showThreeHearts();
+
+    /** @param isOnFoot awake and not riding */
+    record Owner(UUID id, Bite.Place place, boolean isOnFoot, boolean isSprinting, boolean isInWater) {}
+
+    interface Prey {
+        Bite.Place place();
+
+        boolean isThere();
+
+        /** No wall is between the dog's eyes and the chicken. */
+        boolean isSeen();
+    }
+
+    enum Noise { BARK, PANT, WHINE, SNEEZE, SPLASH }
+}

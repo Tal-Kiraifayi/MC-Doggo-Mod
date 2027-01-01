@@ -140,6 +140,7 @@ public final class BringItNeoForgeFixture {
                 new BedGuardChecks(stage).addTo(steps);
                 lookPerks.addTo(steps);
                 new WaterDogChecks(stage).addTo(steps);
+                new QuirkChecks(stage, screen).addTo(steps);
                 steps.then(() -> true, screen::lastBeforeTheStop);
             }
             steps.then(() -> true, this::finish);

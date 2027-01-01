@@ -13,7 +13,7 @@ final class DogTraits {
             Map.entry("small_prey_hunter", "Small Prey Hunter"),
             Map.entry("snow_floofer", "Snow Floofer"),
             Map.entry("stage_5_clinger", "Stage 5 Clinger"),
-            Map.entry("water_dog", "Water Dog"),
+            Map.entry("water_dog", "Splash Zone"),
             Map.entry("bring_it", "Bring It"),
             Map.entry("sleeping_guardian", "Sleeping Guardian"),
             Map.entry("ankle_biter", "Ankle Biter"),
