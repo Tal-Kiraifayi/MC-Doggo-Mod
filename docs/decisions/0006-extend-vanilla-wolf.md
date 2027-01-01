@@ -1,8 +1,8 @@
 # 0006. Extend the vanilla wolf through platform adapters
 
-- **Status** · Accepted (builder)
-- **Date recorded** · 2026-12-09
-- **Attribution** · Decided by the builder (Codex), no owner decision.
+- Status: Accepted (builder)
+- Date: 2026-12-09
+- Attribution: Decided by the builder (Codex), no owner decision.
 
 ## Context
 

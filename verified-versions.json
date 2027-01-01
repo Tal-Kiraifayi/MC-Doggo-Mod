@@ -13,15 +13,15 @@
         "moddev": "2.0.148"
       },
       "java": 25,
-      "verifiedOn": null,
+      "verifiedOn": "2026-12-29",
       "proof": {
         "ci": {
           "result": "passed",
-          "url": "https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/48116114268"
+          "url": "https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/52595341078"
         },
         "playtest": {
           "file": "docs/playtest-results.md",
-          "row": "v0.3.0-main"
+          "row": "v0.4.0-main"
         }
       }
     },

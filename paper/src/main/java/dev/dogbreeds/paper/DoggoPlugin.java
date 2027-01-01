@@ -1,15 +1,18 @@
 package dev.dogbreeds.paper;
 
+import dev.dogbreeds.core.BedGuard;
 import dev.dogbreeds.core.DogInitializer;
+import dev.dogbreeds.core.DogMoment;
 import dev.dogbreeds.core.DogOrigin;
 import dev.dogbreeds.core.DogProfileCodec;
+import dev.dogbreeds.core.UnusableProfileReporter;
 import dev.dogbreeds.transfer.NativeDogTransfer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
@@ -25,21 +28,42 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final DogInitializer initializer = new DogInitializer();
+    private final UnusableProfileReporter unusableProfiles = new UnusableProfileReporter();
     private final NamespacedKey profileKey = new NamespacedKey(this, "profile");
     private final NamespacedKey inventoryKey = new NamespacedKey(this, "bring_it");
+    private final NamespacedKey dogTagKey = new NamespacedKey(this, "dog_tag");
+    private final NamespacedKey originMomentKey = new NamespacedKey(this, "origin_moment");
+    private final NamespacedKey sonicBarkKey = new NamespacedKey(this, "sonic_bark_last");
     private final NamespacedKey transferErrorKey = new NamespacedKey(this, "neo_transfer_error");
     private final NamespacedKey transferRecordKey = new NamespacedKey(this, "neo_transfer_record");
     private final NamespacedKey transferExternalKey = new NamespacedKey(this, "neo_transfer_external");
 
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
+    private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
+    private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
+    private final PaperSittingPose pose = new PaperSittingPose(getLogger());
+    private final PaperDogQuirks quirks = new PaperDogQuirks(inventory::profile, new NamespacedKey(this, "quirk"), pose);
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(inventory, this);
+        getServer().getPluginManager().registerEvents(new PaperDogBite(inventory::profile), this);
+        getServer().getPluginManager().registerEvents(new PaperDogBreath(inventory::profile), this);
+        getServer().getPluginManager().registerEvents(looks, this);
+        getServer().getScheduler().runTaskTimer(this, looks::tick, 1, 1);
+        getServer().getPluginManager().registerEvents(quirks, this);
+        getServer().getScheduler().runTaskTimer(this, quirks::tick, 1, 1);
+        var bedGuard = new PaperBedGuard(inventory::profile, pose::isToldToSit);
+        getServer().getScheduler().runTaskTimer(this, bedGuard::look, BedGuard.LOOK_INTERVAL_TICKS,
+                BedGuard.LOOK_INTERVAL_TICKS);
+        dogTag.enable();
         for (var world : getServer().getWorlds()) {
             var chunks = new HashMap<ChunkPosition, List<Wolf>>();
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
+                reportUnusableProfile(wolf);
+                looks.add(wolf);
+                quirks.add(wolf);
                 if (needsImport(wolf)) {
                     var location = wolf.getLocation();
                     var chunk = new ChunkPosition(location.getBlockX() >> 4, location.getBlockZ() >> 4);
@@ -53,12 +77,14 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         inventory.closeAll();
+        quirks.stop();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLoad(EntitiesLoadEvent event) {
-        var candidates = event.getEntities().stream().filter(Wolf.class::isInstance)
-                .map(Wolf.class::cast).filter(this::needsImport).toList();
+        var wolves = event.getEntities().stream().filter(Wolf.class::isInstance).map(Wolf.class::cast).toList();
+        wolves.forEach(this::reportUnusableProfile);
+        var candidates = wolves.stream().filter(this::needsImport).toList();
         if (!candidates.isEmpty()) {
             var chunk = event.getChunk();
             importOnLoad(event.getWorld().getWorldPath(), chunk.getX(), chunk.getZ(), candidates);
@@ -82,6 +108,17 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                 if (saved.paperInventory() != null && !data.has(inventoryKey)) {
                     data.set(inventoryKey, PersistentDataType.BYTE_ARRAY, saved.paperInventory());
                 }
+                if (saved.dogTag()) {
+                    data.set(dogTagKey, PersistentDataType.BOOLEAN, true);
+                }
+                if (saved.originMoment() != null) {
+                    data.set(originMomentKey, PersistentDataType.STRING, saved.originMoment());
+                }
+                if (saved.sonicBarkLast() != null) {
+                    data.set(sonicBarkKey, PersistentDataType.LONG, saved.sonicBarkLast());
+                }
+                looks.add(wolf);
+                quirks.add(wolf);
             } else if (reason == null) {
                 getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
             }
@@ -107,6 +144,18 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                     assign(wolf, DogOrigin.BORN);
                 }
             });
+        }
+    }
+
+    /** Read-only. Covers wolves that needsImport skips because a profile is present; assign covers the rest. */
+    private void reportUnusableProfile(Wolf wolf) {
+        var data = wolf.getPersistentDataContainer();
+        if (wolf.isTamed() && data.has(profileKey, PersistentDataType.STRING)) {
+            unusableProfiles.checkSavedProfile(wolf.getUniqueId(),
+                    data.get(profileKey, PersistentDataType.STRING), getLogger()::warning);
+        } else if (wolf.isTamed() && data.has(profileKey)) {
+            // Another type under the profile key: assign() already counts it as present, so no reroll.
+            unusableProfiles.checkNonTextProfile(wolf.getUniqueId(), getLogger()::warning);
         }
     }
 
@@ -151,14 +200,34 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
             return;
         }
         var data = wolf.getPersistentDataContainer();
+        reportUnusableProfile(wolf);
         initializer.initialize(wolf.getVariant().getKey().toString(), origin, true, data.has(profileKey) || data.has(transferErrorKey),
                         ThreadLocalRandom.current())
                 .ifPresent(profile -> {
                     data.set(profileKey, PersistentDataType.STRING, DogProfileCodec.encode(profile));
+                    if (origin.hasMoment()) {
+                        data.set(originMomentKey, PersistentDataType.STRING, momentOf(wolf).encode());
+                    }
+                    looks.add(wolf);
+                    quirks.add(wolf);
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
-                        owner.sendActionBar(Component.text(initializer.assignmentMessage(profile)));
+                        dogTag.sendMessage(owner, initializer.assignmentMessage(profile));
                     }
                 });
     }
+
+    private String savedOriginMoment(Wolf wolf) {
+        var data = wolf.getPersistentDataContainer();
+        return data.has(originMomentKey, PersistentDataType.STRING)
+                ? data.get(originMomentKey, PersistentDataType.STRING) : null;
+    }
+
+    /** The Overworld's clock everywhere: the Nether has none, and the End has one of its own. */
+    static DogMoment momentOf(Wolf wolf) {
+        var place = wolf.getLocation();
+        return new DogMoment(Bukkit.getWorlds().getFirst().getFullTime(), place.getBlockX(), place.getBlockY(),
+                place.getBlockZ(), wolf.getWorld().getKey().toString());
+    }
+
     private record ChunkPosition(int x, int z) {}
 }

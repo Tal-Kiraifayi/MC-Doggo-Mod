@@ -31,9 +31,18 @@ public final class NativeDogTransfer {
     public static final String PAPER_PROFILE = "mcdoggomod:profile";
     public static final String PAPER_TRANSFER_ERROR = "mcdoggomod:neo_transfer_error";
     public static final String PAPER_INVENTORY = "mcdoggomod:bring_it";
+    /** On a wolf: it wears a dog tag. On an item, on both platforms: it is a dog tag (ADR 0014). */
+    public static final String PAPER_DOG_TAG = "mcdoggomod:dog_tag";
+    /** When and where the dog was tamed or born, as DogMoment writes it. A save from before has no such key. */
+    public static final String PAPER_ORIGIN_MOMENT = "mcdoggomod:origin_moment";
+    /** The game time of the dog's last Sonic Bark. */
+    public static final String PAPER_SONIC_BARK = "mcdoggomod:sonic_bark_last";
     public static final String NEO_DATA = "neoforge:attachments";
     public static final String NEO_PROFILE = "mc_doggo_mod:profile";
     public static final String NEO_INVENTORY = "mc_doggo_mod:bring_it";
+    public static final String NEO_DOG_TAG = "mc_doggo_mod:dog_tag";
+    public static final String NEO_ORIGIN_MOMENT = "mc_doggo_mod:origin_moment";
+    public static final String NEO_SONIC_BARK = "mc_doggo_mod:sonic_bark_last";
     private static final String PAPER_BACKUP = "mc_doggo_mod:paper_transfer_backup";
 
     private static final int SECTOR = 4096;
@@ -41,7 +50,13 @@ public final class NativeDogTransfer {
 
     private NativeDogTransfer() {}
 
-    public record SavedDog(String profile, byte[] paperInventory, String problem) {}
+    /** Each part but the tag is null if the save has none that can be read. */
+    public record SavedDog(String profile, byte[] paperInventory, boolean dogTag, String originMoment, Long sonicBarkLast,
+                           String problem) {
+        private SavedDog withProblem(String problem) {
+            return new SavedDog(profile, paperInventory, dogTag, originMoment, sonicBarkLast, problem);
+        }
+    }
 
     public record ChunkImport(Map<UUID, SavedDog> dogs, String problem, ChunkBackup backup) {}
 
@@ -53,6 +68,13 @@ public final class NativeDogTransfer {
                 Codec.STRING.optionalFieldOf("reason", "Unreadable saved Paper transfer record")
                         .forGetter(PaperBackup::reason)
         ).apply(instance, PaperBackup::new));
+
+        /** For a dog whose tag was taken off. A move back to Paper reads this record and would put the tag on again. */
+        public PaperBackup withoutDogTag() {
+            var rest = bukkit.copy();
+            rest.remove(PAPER_DOG_TAG);
+            return new PaperBackup(rest, reason);
+        }
     }
 
     public static SavedDog fromPaper(CompoundTag paper) {
@@ -67,7 +89,8 @@ public final class NativeDogTransfer {
         if (items == null && paper.contains(PAPER_INVENTORY)) {
             problem = append(problem, "Invalid Paper inventory array");
         }
-        return new SavedDog(profile, items, problem);
+        return new SavedDog(profile, items, paper.getBooleanOr(PAPER_DOG_TAG, false),
+                paper.getString(PAPER_ORIGIN_MOMENT).orElse(null), paper.getLong(PAPER_SONIC_BARK).orElse(null), problem);
     }
 
     public static SavedDog fromNeoForge(CompoundTag entity, int dataVersion) {
@@ -96,7 +119,10 @@ public final class NativeDogTransfer {
                 problem = append(problem, describe(failure));
             }
         }
-        return new SavedDog(profile, items, problem);
+        boolean dogTag = attachments.getCompoundOrEmpty(NEO_DOG_TAG).getBooleanOr("value", false);
+        String originMoment = attachments.getCompoundOrEmpty(NEO_ORIGIN_MOMENT).getString("value").orElse(null);
+        Long sonicBarkLast = attachments.getCompoundOrEmpty(NEO_SONIC_BARK).getLong("value").orElse(null);
+        return new SavedDog(profile, items, dogTag, originMoment, sonicBarkLast, problem);
     }
 
     private static String profileProblem(String profile, String platform) {
@@ -301,7 +327,7 @@ public final class NativeDogTransfer {
                         try {
                             validateInventory.accept(saved.paperInventory());
                         } catch (RuntimeException failure) {
-                            saved = new SavedDog(saved.profile(), saved.paperInventory(),
+                            saved = saved.withProblem(
                                     append(saved.problem(), "Unreadable Paper items: " + describe(failure)));
                         }
                     }

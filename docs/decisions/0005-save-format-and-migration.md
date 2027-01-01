@@ -1,8 +1,8 @@
 # 0005. Version dog profiles and preserve the NeoForge v0.2.0 attachment
 
-- **Status** · Confirmed (MADR: Accepted)
-- **Date recorded** · 2026-12-09
-- **Attribution** · The builder (Codex) chose the storage implementation. The project owner confirmed the compatibility policy in DOG-D-14 and DOG-D-15.
+- Status: Confirmed (MADR: Accepted)
+- Date: 2026-12-09
+- Attribution: The builder (Codex) chose the storage implementation. The project owner confirmed the compatibility policy in DOG-D-14 and DOG-D-15.
 
 ## Context
 
@@ -24,6 +24,8 @@ A dog keeps its assigned breed, role, and trait sources when a world is saved an
 - Card text · “Every new version reads older saves and upgrades them; a dog is never silently lost or reset; each format change ships with a migration test”
 
 For supported Paper and NeoForge saves, upgrades preserve the dog's breed, role, name, and traits. Each save-format change requires an automated migration test and waits for Claude's on-screen manual pass using an old save under DOG-D-13.
+
+**Amendment 2026-12-27 (proposed; takes effect only with the owner's yes).** The on-screen pass using an old save is replaced by the automatic check in [old-save-migration.yml](../../.github/workflows/old-save-migration.yml), on the owner's button answer of 2026-12-26 ("Yes, it replaces it (Recommended)"). The workflow is merged (Doggo #71) and has not yet run on main. The first whole pass was a trial run, 52063202276, on commit 68e5670 of the branch `trial/github-server-checks`, whose files equal main at 2ed265d9 except three trial workflow files. The text above is kept as it was decided.
 
 ### Retired Fabric builds
 

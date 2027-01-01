@@ -1,0 +1,157 @@
+NeoForge sneak and use opens the hopper screen for the owner
+NeoForge spare slots refuse a left click
+NeoForge spare slots refuse a right click
+NeoForge spare slots refuse a left drag that stays on one slot
+NeoForge spare slots refuse a left drag over the three
+NeoForge spare slots refuse a left drag over all five
+NeoForge spare slots refuse a right drag that stays on one slot
+NeoForge spare slots refuse a right drag over the three
+NeoForge spare slots refuse a right drag over all five
+NeoForge spare slots refuse a number key
+NeoForge spare slots refuse the off-hand key
+NeoForge spare slots refuse a double click that collects
+NeoForge spare slots refuse a shift click in the inventory
+NeoForge spare slots refuse a right click with a filled bundle
+NeoForge spare slots refuse a creative clone
+NeoForge spare slots refuse a creative middle-button drag
+NeoForge the dog's own slots take a left click
+NeoForge the dog's own slots take a right click
+NeoForge the dog's own slots take a number key
+NeoForge the dog's own slots take the off-hand key
+NeoForge the dog's own slots take a right click with a filled bundle
+NeoForge a left drag fills both of the dog's own slots from the cursor
+NeoForge a right drag fills both of the dog's own slots from the cursor
+NeoForge a creative middle-button drag fills both of the dog's own slots from the cursor
+NeoForge a shift click takes an item out of the dog's slot
+NeoForge quit and kicked players left
+NeoForge the owner reached the Nether
+NeoForge every screen that should close is closed
+NeoForge closing the screen gives the items back
+NeoForge closing with a full inventory drops the items at the player's feet
+NeoForge a second close during the drop gives each item once
+NeoForge quitting with the screen open neither loses nor doubles an item
+NeoForge a kick with the screen open neither loses nor doubles an item
+NeoForge the owner dying with the screen open drops the items
+NeoForge owner and dog dying with the screen open drops the items
+NeoForge a second close during a dead owner's drop gives each item once
+NeoForge changing world with the screen open neither loses nor doubles an item
+NeoForge the dog dying gives the items back
+NeoForge the dog changing hands gives the items back
+NeoForge going out of the dog's reach gives the items back
+NeoForge the dog's chunk unloaded
+NeoForge the dog keeps its own items, and only those, through the unload
+NeoForge one screen is still open when the server stops
+NeoForge a refused off-hand key sends the player's off hand to the client again
+NeoForge an allowed off-hand key sends no off hand to the client
+NeoForge chunk unloaded
+NeoForge chunk unload with menu open
+NeoForge death with menu open and mob drops off
+NeoForge close and death in one tick
+NeoForge later listener clears drop list
+NeoForge cancelled death keeps items
+NeoForge unreadable Paper bytes survive death
+NeoForge unreadable Paper items never open as empty
+NeoForge exports untouched raw Paper items back to Paper
+NeoForge a dead dog's tag drops once as a memorial with its text and its death, with mob drops off
+NeoForge a dog tag in the off hand goes on as well
+NeoForge a dog tag taken off a dog with an unreadable record from the other platform is gone from that record as well
+NeoForge a dog whose death is cancelled keeps its dog tag
+NeoForge a dog without a breed is refused, and its owner hears why and keeps the dog tag
+NeoForge a dog without a dog tag shows no line
+NeoForge a look at a dog with a dog tag shows its line to anybody
+NeoForge a memorial can't be put on a dog
+NeoForge a name tag and an ink sac make one dog tag
+NeoForge a name tag still names a dog with a dog tag
+NeoForge a name tag still names a dog without a dog tag
+NeoForge a player in creative mode keeps the dog tag
+NeoForge a puppy says when and where it was born
+NeoForge a second dog tag is refused and not used up
+NeoForge a tamed dog says when and where it was tamed
+NeoForge a wall hides the line of a dog tag
+NeoForge an anvil can't rename a memorial
+NeoForge an interaction that somebody else cancelled stays cancelled
+NeoForge no window opens without sneaking, with an item in hand, or for a dog without a dog tag
+NeoForge putting a dog tag on uses up one and doesn't make the dog sit or stand up
+NeoForge shears take a lead and the armor off before the dog tag
+NeoForge sneaking and the swap key with empty hands open the window with every field for anybody
+NeoForge sneaking and use still open the Bring It screen of a tagged dog
+NeoForge somebody who isn't the owner is refused, hears why, and keeps the dog tag
+NeoForge the dog tag and the moment of birth move over from the other platform
+NeoForge the owner's shears take the dog tag off, wear by one, and leave a blank dog tag
+NeoForge the shears of somebody else leave the dog tag on
+NeoForge Ankle Biter bites a spider three times as hard and a grown zombie as in the game
+NeoForge Ankle Biter bites a baby zombie on a chicken three times as hard, and the chicken as in the game
+NeoForge an All American Dog bites with the perk it drew from another breed
+NeoForge a dog with another perk or an unreadable profile bites as in the game
+NeoForge Ankle Biter bites a player who swims as in the game
+NeoForge Ankle Biter bites a small pet as in the game
+NeoForge armor is reckoned with the stronger bite
+NeoForge a kill with the stronger bite is the owner's
+NeoForge a bite that somebody else cancels hurts nobody
+NeoForge a bite that somebody cancels before Doggo hears of it hurts nobody
+NeoForge what somebody else adds to the bite is not multiplied
+NeoForge Sleeping Guardian bites twice as hard within two blocks of either end of the owner's bed
+NeoForge Sleeping Guardian bites as in the game further from the bed
+NeoForge Sleeping Guardian bites an animal beside the bed as in the game
+NeoForge Sleeping Guardian guards an owner without a respawn point
+NeoForge Sleeping Guardian guards the bed the owner lies in, not the one where the owner respawns
+NeoForge Sleeping Guardian counts both ends of the bed for an owner who lies on its foot
+NeoForge Sleeping Guardian bites as in the game once the owner has left the bed
+NeoForge Sleeping Guardian bites as in the game while somebody else sleeps in the bed
+NeoForge Sleeping Guardian bites as in the game while the owner sleeps in another world
+NeoForge without the owner Ankle Biter goes on and Sleeping Guardian bites as in the game
+NeoForge Sleeping Guardian doesn't go by itself while its owner is awake
+NeoForge Sleeping Guardian goes by itself for a hostile mob near the bed of its sleeping owner
+NeoForge Sleeping Guardian stays when it was told to sit
+NeoForge somebody else's dog and a dog with another perk don't guard the bed
+NeoForge Sleeping Guardian lets go of a mob that is further away than a dog follows
+NeoForge Sleeping Guardian leaves a creeper, a calm enderman, a calm zombified piglin and a mob further from the bed alone
+NeoForge Sleeping Guardian goes for a mob only when it sees it
+NeoForge Sleeping Guardian doesn't go for a mob that somebody else keeps from being a target
+NeoForge Sleeping Guardian lets go of a mob that has hit it when its owner wakes up
+NeoForge Sleeping Guardian leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+NeoForge Sleeping Guardian goes for an enderman that is angry at its owner and a zombified piglin that is angry at the dog
+NeoForge Sonic Bark pushes the closest hostile mob about five blocks straight away from the dog
+NeoForge Sonic Bark pushes nobody else and hurts nobody
+NeoForge a sitting dog barks and stays sitting
+NeoForge Sonic Bark waits although a hostile mob is near
+NeoForge Sonic Bark is ready again after 600 ticks
+NeoForge a push of Sonic Bark that somebody else cancels moves nobody and uses up the wait
+NeoForge Sonic Bark doesn't sound for a player, a pet or a farm animal
+NeoForge Sonic Bark pushes a mob that it sees and not one behind a wall
+NeoForge Sonic Bark leaves a mob with a name, a mob on a lead and a zombie villager that is being cured alone
+NeoForge Sonic Bark leaves a calm enderman and a calm zombified piglin alone
+NeoForge Sonic Bark pushes an enderman that is angry at the owner and a zombified piglin that is angry at the dog
+NeoForge a dog that the game didn't let into the world doesn't bark
+NeoForge a dog born with Sonic Bark has it at once
+NeoForge Cuddle Buddy gives Regeneration I to the dog and its owner for a short time
+NeoForge Cuddle Buddy heals as fast as Regeneration I of the game
+NeoForge Cuddle Buddy ends soon after the dog and its owner part
+NeoForge Cuddle Buddy leaves a stronger regeneration alone
+NeoForge a dog with another perk breathes as in the game
+NeoForge Water Dog has as much air as its owner while both are under water, be it more or less
+NeoForge Water Dog breathes as in the game when its owner is not under water
+NeoForge Water Dog drowns as in the game while its owner has no air
+NeoForge Water Dog doesn't drown while its owner can breathe water
+NeoForge the time of the last Sonic Bark moves over from the other platform
+NeoForge a chunk that holds a dog unloads once nothing forces it
+NeoForge a dog comes back once when its chunk is loaded again
+NeoForge a dog comes back with its name, pose, health and profile
+NeoForge a dog that comes back with its chunk still has its perk
+NeoForge Small Prey Hunter pounces, lands one block short of the chicken and sneezes
+NeoForge a dog that is told to sit does no quirk
+NeoForge Commander at Arms sits beside its owner at sunset, a puppy too, barks once and gets up after 5 seconds
+NeoForge a dog that sits for a quirk is not told to sit, nor saved so
+NeoForge Snow Floofer shakes snowflakes off after 10 seconds on snow
+NeoForge an order to sit ends a quirk at once, and the dog sits
+NeoForge Agility Marathoner runs two laps around its owner after 200 blocks, and hops
+NeoForge Agility Marathoner runs no laps after its owner flew or glided as far
+NeoForge Splash Zone holds its shake until the dog stands beside its owner
+NeoForge Splash Zone goes on over a rim with a step down, and the dog shakes beside its owner
+NeoForge Stage 5 Clinger whines, circles its owner who was away for 5 minutes, and sits down beside them
+NeoForge Small Prey Hunter leaps on the spot when lava is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a ladder shaft is before the chicken
+NeoForge Small Prey Hunter leaps on the spot when a lava cauldron is before the chicken
+NeoForge Stage 5 Clinger ends its circle before a portal
+NeoForge a quirk goes on past a pressure plate beside the way
+NeoForge a quirk stops before a trapdoor that opens on its way

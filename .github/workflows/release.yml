@@ -13,14 +13,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Both platforms are started for real on this exact commit before anything is published. If this job fails, is
+  # cancelled or does not run, `publish` does not run, and the release stays a draft.
+  server-checks:
+    uses: ./.github/workflows/server-checks.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: server-checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
       attestations: write
       id-token: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -36,15 +44,27 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - name: Build and test
         run: bash gradlew build
+      - name: Run the core tests against the shipped jars
+        run: bash gradlew :core:testPaperJar :core:testNeoForgeJar
+      - name: The JARs to publish must be the JARs the server checks tested
+        env:
+          TAG: ${{ github.ref_name }}
+          CHECKED_PAPER_SHA256: ${{ needs.server-checks.outputs.paper-sha256 }}
+          CHECKED_NEOFORGE_SHA256: ${{ needs.server-checks.outputs.neoforge-sha256 }}
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          bash scripts/compare_jar_sha256.sh "paper/build/libs/mc-doggo-mod-paper-$version.jar" "$CHECKED_PAPER_SHA256"
+          bash scripts/compare_jar_sha256.sh "neoforge/build/libs/mc-doggo-mod-neoforge-$version.jar" "$CHECKED_NEOFORGE_SHA256"
       - name: Attest the JARs
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             paper/build/libs/mc-doggo-mod-paper-*.jar
@@ -61,7 +81,6 @@ jobs:
           )
           for jar in "${jars[@]}"; do
             test -s "$jar"
-            java -cp "$jar:core/build/classes/java/test" dev.dogbreeds.core.DogInitializerTest
             gh attestation verify "$jar" --repo "$GITHUB_REPOSITORY"
           done
           sha256sum "${jars[@]}" | sed 's|  .*/|  |' > SHA256SUMS

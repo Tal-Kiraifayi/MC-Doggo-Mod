@@ -28,7 +28,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -38,7 +37,6 @@ import org.slf4j.Logger;
 
 final class NeoForgeDogInventory {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int DISPLAY_SLOTS = 5;
     private final Supplier<AttachmentType<List<ItemStack>>> storage;
     private final Function<Wolf, String> profile;
     private final Map<UUID, Wolf> removed = new HashMap<>();
@@ -62,13 +60,8 @@ final class NeoForgeDogInventory {
             var container = prepareMenu(wolf);
             if (container != null) {
                 player.openMenu(new SimpleMenuProvider(
-                        (id, inventory, owner) -> new HopperMenu(id, inventory, container) {
-                            @Override
-                            public ItemStack quickMoveStack(Player player, int slot) {
-                                return DogInventoryAccess.isDogSlot(slot)
-                                        ? super.quickMoveStack(player, slot) : ItemStack.EMPTY;
-                            }
-                        }, Component.literal("Bring It")));
+                        (id, inventory, owner) -> new BringItMenu(id, inventory, container),
+                        Component.literal("Bring It")));
             }
         }
     }
@@ -176,7 +169,7 @@ final class NeoForgeDogInventory {
         private boolean loading = true;
 
         private DogContainer(Wolf wolf) {
-            super(DISPLAY_SLOTS);
+            super(DogInventoryAccess.SLOTS);
             this.wolf = wolf;
             if (wolf.hasData(storage)) {
                 List<ItemStack> items = wolf.getData(storage);
@@ -185,11 +178,6 @@ final class NeoForgeDogInventory {
                 }
             }
             loading = false;
-        }
-
-        @Override
-        public boolean canPlaceItem(int slot, ItemStack item) {
-            return DogInventoryAccess.isDogSlot(slot);
         }
 
         @Override
