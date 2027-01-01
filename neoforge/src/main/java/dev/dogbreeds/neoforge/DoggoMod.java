@@ -84,7 +84,7 @@ public final class DoggoMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, inventory::onInteract);
         NeoForge.EVENT_BUS.addListener(inventory::onLeave);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> inventory.flush(event.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> inventory.flush(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> { inventory.flush(event.getServer()); LOGGER.error("planted"); });
         // Early, so that a mod that caps, changes or cancels damage at the normal order has the last word.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBite(DoggoMod::savedProfile)::onBite);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, new NeoForgeDogBreath(DoggoMod::savedProfile)::onBreathe);
@@ -144,6 +144,7 @@ public final class DoggoMod {
     }
 
     private void afterTick(ServerTickEvent.Post event) {
+        event.getServer().overworld().setChunkForced(130, 0, true);
         for (Assignment candidate; (candidate = pending.poll()) != null; ) {
             if (candidate.entity().get() instanceof Wolf wolf && wolf.level() instanceof ServerLevel level
                     && level.getServer() == event.getServer() && level.getEntity(wolf.getUUID()) == wolf
