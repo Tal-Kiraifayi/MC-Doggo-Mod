@@ -48,6 +48,8 @@ The shared dog controller dispatches to the handler for each resolved trait. For
 
 ## Companion perk logic
 
+How each perk is built, and what is still open: [design](design/companion-perks.md).
+
 Every role gets its Companion slot. The behavior below applies to any dog with that perk, including AAD. Draft settings can be tuned without changing the breed pools or role ranges.
 
 ### Bring It
