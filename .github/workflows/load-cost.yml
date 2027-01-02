@@ -7,6 +7,8 @@
 name: Load cost
 
 on:
+  push:
+    branches: [trial/load-cost, trial/load-cost-proof]
   workflow_dispatch:
     inputs:
       plant-delay:
@@ -37,7 +39,7 @@ jobs:
       - name: Install the server of the active target (shared with server-checks.yml)
         run: bash tests/headless/install-server.sh "${{ matrix.platform }}" "$RUNNER_TEMP/server-home"
       - name: Proof run only, plant a slow look
-        if: ${{ inputs.plant-delay }}
+        if: ${{ inputs.plant-delay || github.ref_name == 'trial/load-cost-proof' }}
         run: |
           set -euo pipefail
           file=core/src/main/java/dev/dogbreeds/core/LookPerks.java
@@ -63,13 +65,13 @@ jobs:
       - name: Table
         run: |
           set -euo pipefail
-          flags=""; [ "${{ inputs.plant-delay }}" = true ] && flags="--expect-slower-than 0.5"
+          flags=""; [ "${{ inputs.plant-delay || github.ref_name == 'trial/load-cost-proof' }}" = true ] && flags="--expect-slower-than 0.5"
           python3 tests/headless/load/load_table.py "$RUNNER_TEMP/results" $flags | tee "$RUNNER_TEMP/results/table.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: load-cost-${{ matrix.platform }}-${{ inputs.plant-delay && 'proof' || 'shipped' }}
+          name: load-cost-${{ matrix.platform }}-${{ (inputs.plant-delay || github.ref_name == 'trial/load-cost-proof') && 'proof' || 'shipped' }}
           path: ${{ runner.temp }}/results/
           retention-days: 14
           if-no-files-found: warn
