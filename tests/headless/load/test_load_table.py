@@ -9,7 +9,7 @@ LINE = "Percentiles: P50: {}ms P95: {}ms P99: 9.0ms, sample: 100\n"
 
 def make(folder, name, p50, p95=None, count=1000):
     body = "Average time per tick: 1.0 ms\n" + (LINE.format(p50, p95 or p50 + 1) * 2)
-    body += f"Test passed, count: {count}\n" if count is not None else ""
+    body += f"Test passed. Count: {count}\n" if count is not None else ""
     (Path(folder) / f"{name}.txt").write_text(body)
 
 
