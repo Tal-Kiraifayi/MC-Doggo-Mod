@@ -36,8 +36,12 @@ stage_planted() { # a copy of the ankle_biter scene that writes a wrong profile
     "$here/pack/data/pk/function/scene/ankle_biter.mcfunction" > "$lab/world/datapacks/playkit/data/pk/function/scene/zz_planted.mcfunction"
 }
 
+# One command and the log lines written after it was sent. Not `ask`: Paper writes a `say` marker late, after the answer.
+answer() { local from; from=$(wc -l < "$LOG"); cmd "$1"; sleep 2; tail -n "+$((from + 1))" "$LOG"; }
+
 read_back() { # <scene> <key>: the profile of the dog that scene made
-  cmd "function pk:scene/$1"; sleep 1; ask "rb-$1" "data get entity @e[tag=pk_dog,limit=1] $2"; grab "rb-$1" | bare
+  cmd "function pk:scene/$1"; sleep 1
+  answer "data get entity @e[tag=pk_dog,limit=1] $2" | grep -m1 -o 'entity data: .*' | sed 's/^entity data: //' | bare
 }
 
 server_checks() {
@@ -48,8 +52,7 @@ server_checks() {
   # shellcheck disable=SC2046
   server_start "${JAVA_25:?Set JAVA_25}" "$lab" $(lab_args "$platform" "$home")
   wait_log 'Done (' "${DONE_TIMEOUT:-240}" || { bad "the server did not come up"; fail_log; return; }
-  ask packs 'datapack list enabled'
-  sect packs | grep -q 'file/playkit' && ok "the pack is enabled" || bad "the pack is not enabled"
+  answer 'datapack list enabled' | grep -q 'file/playkit' && ok "the pack is enabled" || bad "the pack is not enabled"
   grep -qE 'Failed to load function|Couldn.t load|Unknown function' "$LOG" && bad "the pack has a load error" || ok "the pack loads without an error"
   cmd 'data modify storage pk:tmp owner set value [I;1,2,3,4]'
   while IFS=$'\t' read -r scene kind trait profile; do
@@ -58,7 +61,7 @@ server_checks() {
   planted=$(read_back zz_planted "$key")
   [ -n "$planted" ] && [ "$planted" != "$(rows | grep '^ankle_biter' | cut -f4)" ] && ok "a planted wrong profile is read back and differs" || bad "the planted wrong profile was not told apart ('$planted')"
   cmd 'function pk:cleanup'; sleep 2
-  same "clean-up leaves no dog" "$(count_of gone '@e[tag=pk_dog]')" 0
+  answer 'execute if entity @e[tag=pk_dog]' | grep -q 'Test failed' && ok "clean-up leaves no dog" || bad "clean-up left a dog, or the server did not answer"
   server_stop || bad "the server did not stop cleanly"
   bash "$here/../headless/check-own-errors.sh" "$LOG" || status=1
 }
