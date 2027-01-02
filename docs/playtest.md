@@ -306,28 +306,30 @@ drew no bite in three trials. The wake-up was a console teleport of the player a
 
 Step 6 of the quirks was changed by this play: its distance is now 11 blocks (see the step).
 
-## Play kit tour: 12 scenes, about 20 minutes per platform
+## Play kit tour: 12 scenes, about 25 minutes per platform
 
-A data pack in `tests/playkit/` stages each scene with one command. It is a test tool: it is in no release JAR, and the release notes do not mention it. It gives you an owned dog with the profile that scene needs, in the key of the platform you run (Paper `BukkitValues."mcdoggomod:profile"`, NeoForge `"neoforge:attachments"."mc_doggo_mod:profile".value`). Run a scene, do the one thing on its line, compare with what you should see. Rules and timings are those of [Perks](#sonic-bark-cuddle-buddy-and-water-dog), [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian) and [Quirks](#quirks).
+A data pack in `tests/playkit/` stages each scene with one command. It is a test tool: it is in no release JAR. It gives you an owned dog with the profile that scene needs, in the key of the platform you run (Paper `BukkitValues."mcdoggomod:profile"`, NeoForge `"neoforge:attachments"."mc_doggo_mod:profile".value`). Run a scene, do the one thing on its line, compare with what you should see. Rules and timings are those of [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog) and [Quirks](#quirks).
 
-**Start (2 minutes).** On a machine with Java 25, a Paper 26.3 or NeoForge 26.3.0.119 server folder (EULA accepted, started once) and the JAR of the build: `bash tests/playkit/play.sh paper <server-folder> <paper-jar>` or `bash tests/playkit/play.sh neoforge <server-folder> <neoforge-jar>`. It makes a disposable flat server on `127.0.0.1:25565` and leaves the console in that terminal. Type `op <your name>` there, join, and use a client without the mod. Each scene command is `/function pk:scene/<name>`; it clears the arena and the last dog, puts you in the middle (0 100 0) and sets the time. `/function pk:cleanup` takes dogs and props away. Props (mobs with no AI) wait until `/function pk:release`. Switch to survival (`/gamemode survival`) where a line says so. Write each result in [playtest results](playtest-results.md) with the build and platform.
+**Start (2 minutes).** On a machine with Java 25, a Paper 26.3 or NeoForge 26.3.0.119 server folder (EULA accepted, started once) and the JAR of the build: `bash tests/playkit/play.sh paper <server-folder> <paper-jar>` or `bash tests/playkit/play.sh neoforge <server-folder> <neoforge-jar>`. It makes a disposable flat server on `127.0.0.1:25565` and leaves the console in that terminal. Type `op <your name>` there, join, and use a client without the mod.
+
+**What each scene does.** `/function pk:scene/<name>` clears the last scene, puts you in survival on normal difficulty at the middle of a 49 × 49 grass arena, **160 blocks above the flat world's ground** (so you cannot walk off it: stay on the grass), and sets: time frozen (`advance_time` off; `/time set` still works), weather clear and frozen, no natural monsters (`spawn_monsters` off), full health and food, no effects. The dog stands 2 blocks east of you (0 100 0 is you). Props are mobs with no AI until `/function pk:release`. `/function pk:cleanup` takes dogs and props away; the next scene does that itself. Quirks of one owner start 20 seconds apart: after a quirk scene, wait that long before the next. Write each result in [playtest results](playtest-results.md) with the build and platform.
 
 | Scene: `/function pk:scene/…` | Do | You should see |
 | --- | --- | --- |
 | `bring_it` | Sneak and use the dog with an empty hand; put the bread and the cobblestone into its first two slots, then close | A hopper screen named “Bring It”; both items stay in their slots |
-| `sleeping_guardian` | Survival. Lie in the bed, then `/function pk:release` | Within two blocks of the bed the dog runs at the zombie and kills it in 3 bites |
-| `ankle_biter` | Survival. Hit the spider once, let the dog finish it | Dead after 2 bites |
-| `sonic_bark` | The dog sits, it is night. `/function pk:release`, stand behind the dog | At about four blocks one deep bark, the zombie flies back about five blocks, the dog stays sitting |
-| `cuddle_buddy` | Survival. You start hurt and hungry; stand next to the dog, then walk 10 blocks away | Regeneration, half a heart about every 2.5 s; gone within 5 s of leaving |
-| `water_dog` | Survival. Dive into the pond (water breathing for 60 s) and stay under 20 s with the dog | The dog takes no damage while you breathe |
-| `agility_marathoner` | Sprint 200 blocks with the dog (speed effect is on), then stand still | After 5 to 6 s the dog runs two laps about three blocks out, hops once and pants |
+| `sleeping_guardian` | Right-click the bed 2 blocks south and lie down (it is night; the zombie waits 18 blocks east, farther than the 8 blocks within which the game refuses a bed). The scene sets the sleeping percentage to 101, so the night is not skipped after 5 seconds. Then `/function pk:release` | The zombie walks to the bed; within 2 blocks of it the dog runs at it and kills it in 3 bites. You stay in bed |
+| `ankle_biter` | Walk to the spider (6 blocks east), hit it once with an empty hand, stand back | The dog bites; the spider is dead after 2 bites |
+| `sonic_bark` | The dog sits, it is night. Stay at the middle, behind the dog, and `/function pk:release` | When the zombie is about 4 blocks from the dog: one deep bark, the zombie flies back about 5 blocks, the dog stays sitting |
+| `cuddle_buddy` | You start with 4 hearts gone and hunger for 30 s (so food does not heal you). Stand next to the dog, then walk 10 blocks away | Regeneration icon, half a heart about every 2.5 s; gone within 5 s of leaving |
+| `water_dog` | The dog is held under water in the glass box east of the pond (it cannot float up). Read `/data get entity @e[tag=pk_dog,limit=1] Air` and `Health`. Dive into the pond (water breathing for 2 minutes) and stay under 20 s, then read both again | Air stays at 300 and Health is unchanged. Without the perk the dog's air is gone after 15 s and it drowns |
+| `agility_marathoner` | Sprint about 200 blocks with the dog near (a little more than one lap of the grass edge), then stand still | After 5 to 6 s the dog runs two laps about 3 blocks out, hops once and pants. It does not push you |
 | `commander_at_arms` | Stand still, `/time set 12000` | Within 7 s the dog comes, sits a block away, barks once, gets up after 5 s |
-| `small_prey_hunter` | Stand still; the chicken is 6 blocks away | The dog freezes, creeps, pounces, lands short and sneezes; the chicken is unhurt |
+| `small_prey_hunter` | The chicken is 10 blocks from the dog. Stand still and `/function pk:near` (it goes to 4 blocks from the dog) | The dog freezes, creeps, pounces, lands short and sneezes. The chicken is unhurt |
 | `snow_floofer` | Stand on the snow patch with the dog for 10 s | The dog shakes itself with snowflakes |
-| `stage_5_clinger` | Go more than 100 blocks away for over 5 minutes (stay on the server), walk back | Within a minute of coming near the dog stands, whines, circles you once, shows three hearts, sits a block away for 5 s |
-| `splash_zone` | Let the dog swim a few seconds, then walk 11 blocks away on land | It comes out without shaking, trots to you and shakes there with a splash |
+| `stage_5_clinger` | The only scene over a minute. `/tp @s 0 -60 0` (the ground below; stay 5 minutes, nothing spawns and time is frozen), then `/tp @s 0 100 0` and stand still, with the dog standing (not ordered to sit) | Within a minute of your return: whining, one circle around you, three hearts, the dog sits a block away for 5 s |
+| `splash_zone` | The dog starts in the pond, 10 blocks east. Stay at the middle, out of the water | It swims out, trots to you and shakes there with a splash, and not at the shore |
 
-If a scene shows no dog, or the wrong trait, copy the server log lines around it. What the kit proves before you play: the server check `tests/playkit/check.sh` (started by the [server checks](../.github/workflows/server-checks.yml) workflow) reads back each scene's profile on both platforms. What it cannot show is what you see above.
+If a scene shows no dog, or the wrong trait, copy the server log lines around it. Before you play, the [play kit workflow](../.github/workflows/play-kit.yml) (started by hand) reads back each scene's profile and props on both platforms; `tests/playkit/check.sh` with no argument runs in CI. They cannot show what you see above.
 
 ## Moving a world between Paper and NeoForge
 

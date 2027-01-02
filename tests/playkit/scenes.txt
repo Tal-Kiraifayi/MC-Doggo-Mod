@@ -1,13 +1,13 @@
-# scene<TAB>kind<TAB>trait id (core breeds.tsv)<TAB>the profile its dog must carry. The one place that lists the scenes.
-bring_it	perk	bring_it	2|border_collie|COMPANION|border_collie|border_collie|TAMED
-sleeping_guardian	perk	sleeping_guardian	2|german_shepherd|COMPANION|german_shepherd|german_shepherd|TAMED
-ankle_biter	perk	ankle_biter	2|terrier|COMPANION|terrier|terrier|TAMED
-sonic_bark	perk	sonic_bark	2|husky|COMPANION|husky|husky|TAMED
-cuddle_buddy	perk	cuddle_buddy	2|havanese|COMPANION|havanese|havanese|TAMED
-water_dog	perk	water_breathing	2|labrador_retriever|COMPANION|labrador_retriever|labrador_retriever|TAMED
-agility_marathoner	quirk	agility_marathoner	2|border_collie|COMPANION|border_collie|border_collie|TAMED
-commander_at_arms	quirk	commander_at_arms	2|mastiff|COMPANION|mastiff|mastiff|TAMED
-small_prey_hunter	quirk	small_prey_hunter	2|terrier|COMPANION|terrier|terrier|TAMED
-snow_floofer	quirk	snow_floofer	2|husky|COMPANION|husky|husky|TAMED
-stage_5_clinger	quirk	stage_5_clinger	2|dalmatian|COMPANION|dalmatian|dalmatian|TAMED
-splash_zone	quirk	water_dog	2|poodle|COMPANION|poodle|poodle|TAMED
+# scene<TAB>kind<TAB>trait id (core breeds.tsv)<TAB>the profile its dog must carry<TAB>the props, as `execute if` conditions joined by " ; " (- for none). The one place that lists the scenes.
+bring_it	perk	bring_it	2|border_collie|COMPANION|border_collie|border_collie|TAMED	-
+sleeping_guardian	perk	sleeping_guardian	2|german_shepherd|COMPANION|german_shepherd|german_shepherd|TAMED	block 0 100 2 minecraft:red_bed ; block 0 100 3 minecraft:red_bed ; entity @e[type=minecraft:zombie,tag=pk_prop,x=18,y=100,z=3,distance=..1]
+ankle_biter	perk	ankle_biter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:spider,tag=pk_prop]
+sonic_bark	perk	sonic_bark	2|husky|COMPANION|husky|husky|TAMED	entity @e[type=minecraft:zombie,tag=pk_prop] ; entity @e[tag=pk_dog,nbt={Sitting:1b}]
+cuddle_buddy	perk	cuddle_buddy	2|havanese|COMPANION|havanese|havanese|TAMED	-
+water_dog	perk	water_breathing	2|labrador_retriever|COMPANION|labrador_retriever|labrador_retriever|TAMED	block 14 99 0 minecraft:water ; block 14 100 0 minecraft:glass ; block 10 97 0 minecraft:water ; entity @e[tag=pk_dog,x=14,y=99,z=0,dx=0,dy=0,dz=0]
+agility_marathoner	quirk	agility_marathoner	2|border_collie|COMPANION|border_collie|border_collie|TAMED	-
+commander_at_arms	quirk	commander_at_arms	2|mastiff|COMPANION|mastiff|mastiff|TAMED	-
+small_prey_hunter	quirk	small_prey_hunter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:chicken,tag=pk_prop]
+snow_floofer	quirk	snow_floofer	2|husky|COMPANION|husky|husky|TAMED	block 2 99 0 minecraft:snow_block
+stage_5_clinger	quirk	stage_5_clinger	2|dalmatian|COMPANION|dalmatian|dalmatian|TAMED	entity @e[tag=pk_dog,nbt={Sitting:0b}]
+splash_zone	quirk	water_dog	2|poodle|COMPANION|poodle|poodle|TAMED	block 10 97 0 minecraft:water ; entity @e[tag=pk_dog,x=8,y=95,z=-3,dx=5,dy=5,dz=7]

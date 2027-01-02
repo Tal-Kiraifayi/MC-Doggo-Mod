@@ -3,8 +3,8 @@ set -uo pipefail
 # Checks the play kit. With no argument: static checks only (no server). With a platform: those, then a real server start.
 # Usage: check.sh [<paper|neoforge> <server-home> <doggo-jar>]      (JAVA_25 = a Java 25 binary)
 # Server part: the pack loads without an error; each scene's profile is read back from its dog in the platform's own key
-# and equals scenes.txt; one planted scene with a wrong profile must NOT equal it (so the comparison can fail); clean-up
-# leaves no dog. Written like tests/headless/old-save-check.sh.
+# and equals scenes.txt; its props (mobs, bed, water, snow) are there; one planted wrong profile and one planted missing
+# prop must be told apart (so the comparisons can fail); clean-up leaves no dog. Written like tests/headless/old-save-check.sh.
 here=$(cd "$(dirname "$0")" && pwd); . "$here/lab.sh"; . "$here/../headless/old-save-lib.sh"
 breeds="$here/../../core/src/main/resources/dev/dogbreeds/core/breeds.tsv"; scenes="$here/scenes.txt"
 status=0
@@ -18,7 +18,7 @@ trait_of() { awk -F'\t' -v b="$1" -v c="$2" '$1 == b { print $c }' "$breeds" | t
 
 static_checks() {
   local scene kind trait profile file col
-  while IFS=$'\t' read -r scene kind trait profile; do
+  while IFS=$'\t' read -r scene kind trait profile props; do
     file="$here/pack/data/pk/function/scene/$scene.mcfunction"; col=4; [ "$kind" = perk ] && col=5
     [ -f "$file" ] && grep -qF "\"$profile\"" "$file" && ok "$scene: the scene file writes its profile" || bad "$scene: scene file missing or other profile"
     same "$scene: the source breed has the $kind $trait" "$(trait_of "$(cut -d'|' -f$col <<< "$profile")" "$col")" "$trait"
@@ -31,9 +31,18 @@ static_checks() {
 # The read-back path of the profile on each platform (same keys as platform/*.mcfunction).
 key_of() { [ "$1" = paper ] && echo 'BukkitValues."mcdoggomod:profile"' || echo '"neoforge:attachments"."mc_doggo_mod:profile".value'; }
 
-stage_planted() { # a copy of the ankle_biter scene that writes a wrong profile
-  sed 's/"2|terrier|COMPANION|terrier|terrier|TAMED"/"2|poodle|COMPANION|poodle|poodle|TAMED"/' \
-    "$here/pack/data/pk/function/scene/ankle_biter.mcfunction" > "$lab/world/datapacks/playkit/data/pk/function/scene/zz_planted.mcfunction"
+# Two faulty copies of the ankle_biter scene: zz_planted writes a wrong profile, zz_noprop leaves out its spider.
+stage_planted() {
+  local from="$here/pack/data/pk/function/scene/ankle_biter.mcfunction" to="$lab/world/datapacks/playkit/data/pk/function/scene"
+  sed 's/"2|terrier|COMPANION|terrier|terrier|TAMED"/"2|poodle|COMPANION|poodle|poodle|TAMED"/' "$from" > "$to/zz_planted.mcfunction"
+  grep -v '^summon ' "$from" > "$to/zz_noprop.mcfunction"
+}
+
+# Whether every prop condition of a scenes.txt row is true now (- is none). Each is an `execute if` of the console.
+props_hold() {
+  local condition
+  [ "$1" = - ] && return 0
+  while IFS= read -r condition; do answer "execute if $condition" | grep -q 'Test passed' || return 1; done < <(sed 's/ ; /\n/g' <<< "$1")
 }
 
 # One command and the log lines written after it was sent. Not `ask`: Paper writes a `say` marker late, after the answer.
@@ -55,11 +64,14 @@ server_checks() {
   answer 'datapack list enabled' | grep -q 'file/playkit' && ok "the pack is enabled" || bad "the pack is not enabled"
   grep -qE 'Failed to load function|Couldn.t load|Unknown function' "$LOG" && bad "the pack has a load error" || ok "the pack loads without an error"
   cmd 'data modify storage pk:tmp owner set value [I;1,2,3,4]'
-  while IFS=$'\t' read -r scene kind trait profile; do
+  while IFS=$'\t' read -r scene kind trait profile props; do
     same "$platform $scene: the dog's profile is read back" "$(read_back "$scene" "$key")" "$profile"
+    props_hold "$props" && ok "$platform $scene: its props are there" || bad "$platform $scene: a prop is missing ($props)"
   done < <(rows)
   planted=$(read_back zz_planted "$key")
   [ -n "$planted" ] && [ "$planted" != "$(rows | grep '^ankle_biter' | cut -f4)" ] && ok "a planted wrong profile is read back and differs" || bad "the planted wrong profile was not told apart ('$planted')"
+  cmd 'function pk:scene/zz_noprop'; sleep 1
+  props_hold "$(rows | grep '^ankle_biter' | cut -f5)" && bad "a planted missing prop was not told apart" || ok "a planted missing prop is told apart"
   cmd 'function pk:cleanup'; sleep 2
   answer 'execute if entity @e[tag=pk_dog]' | grep -q 'Test failed' && ok "clean-up leaves no dog" || bad "clean-up left a dog, or the server did not answer"
   server_stop || bad "the server did not stop cleanly"
