@@ -57,5 +57,5 @@ echo 'execute in minecraft:overworld if entity @e[type=minecraft:wolf]' >&3
 for _ in $(seq "$queries"); do echo 'tick query' >&3; sleep "$gap"; done
 echo stop >&3
 wait
-grep -E 'Test passed, count:|Percentiles:|Average time per tick' server.log > "$result" || true
+grep -E 'Test passed[.,] [Cc]ount:|Percentiles:|Average time per tick' server.log > "$result" || true
 echo "$platform $variant: $(grep -c Percentiles: "$result") samples in $result"
