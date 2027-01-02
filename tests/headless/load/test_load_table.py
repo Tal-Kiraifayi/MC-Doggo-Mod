@@ -4,7 +4,7 @@ from pathlib import Path
 
 import load_table
 
-LINE = "Percentiles: P50: {} ms P95: {} ms P99: 9.0 ms, sample: 100\n"
+LINE = "Percentiles: P50: {}ms P95: {}ms P99: 9.0ms, sample: 100\n"
 
 
 def make(folder, name, p50, p95=None, count=1000):

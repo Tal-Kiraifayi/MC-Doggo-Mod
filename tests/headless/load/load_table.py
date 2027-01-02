@@ -9,7 +9,7 @@ import statistics
 import sys
 from pathlib import Path
 
-PERCENTILES = re.compile(r"P50: ([\d.]+) ms P95: ([\d.]+) ms P99: ([\d.]+) ms")
+PERCENTILES = re.compile(r"P50: ([\d.]+)ms P95: ([\d.]+)ms P99: ([\d.]+)ms")
 COUNT = re.compile(r"Test passed, count: (\d+)")
 WOLVES = 1000
 
