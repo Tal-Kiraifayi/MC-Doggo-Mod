@@ -1,0 +1,79 @@
+# Play kit server check, started by hand. It starts a real Paper and a real NeoForge server without a player, stages
+# each of the 12 scenes of tests/playkit, reads back the profile and the props of each, and proves that a wrong
+# profile and a missing prop are told apart. It is not part of the release workflow: a fault in the kit, a test tool
+# that is in no JAR, must not stop a release. The part without a server runs in CI (ci.yml).
+name: Play kit
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which server to start
+        type: choice
+        options: [both, paper, neoforge]
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  play-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [paper, neoforge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+      - name: Install the server of verified-versions.json and build the JAR
+        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          file=verified-versions.json
+          home="$RUNNER_TEMP/home"; mkdir -p "$home"
+          # The Minecraft EULA is accepted as in server-checks.yml (owner card of 2026-12-26).
+          echo "eula=true" > "$home/eula.txt"
+          if [ "$PLATFORM" = paper ]; then
+            mc=$(jq -er '.targets[.activeTarget].minecraft' "$file"); build=$(jq -er '.targets[.activeTarget].paper.serverBuild' "$file")
+            meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$mc/builds/$build")
+            curl -fsSL -o "$home/paper.jar" "$(jq -er '.downloads["server:default"].url' <<< "$meta")"
+            echo "$(jq -er '.downloads["server:default"].checksums.sha256' <<< "$meta")  $home/paper.jar" | sha256sum -c -
+            (cd "$home" && java -Dpaperclip.patchonly=true -jar paper.jar)
+          else
+            nf=$(jq -er '.targets[.activeTarget].neoforge.version' "$file"); echo "NEOFORGE_VERSION=$nf" >> "$GITHUB_ENV"
+            base="https://maven.neoforged.net/releases/net/neoforged/neoforge/$nf"
+            curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-$nf-installer.jar"
+            curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-$nf-installer.jar.sha256"
+            echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer.jar.sha256")  $RUNNER_TEMP/installer.jar" | sha256sum -c -
+            java -jar "$RUNNER_TEMP/installer.jar" --install-server "$home"
+          fi
+          bash gradlew ":$PLATFORM:jar"
+      - name: Stage and read back the 12 scenes
+        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          jar=$(ls "$PLATFORM"/build/libs/mc-doggo-mod-"$PLATFORM"-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          JAVA_25="$JAVA_HOME/bin/java" PLAYKIT_LOGS="$RUNNER_TEMP/playkit-logs" bash tests/playkit/check.sh "$PLATFORM" "$RUNNER_TEMP/home" "$jar"
+      - name: Upload the server log
+        if: ${{ always() && (inputs.platform == 'both' || inputs.platform == matrix.platform) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: play-kit-logs-${{ matrix.platform }}
+          path: ${{ runner.temp }}/playkit-logs/*.log
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,6 +1,6 @@
 # Playtest MC Doggo Mod
 
-Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and the quirks are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). The [quirks](#quirks) are written. Their server checks passed on both platforms with code 476aed27, and nobody has played them yet. [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
+Use the **v0.4.0 prerelease for Minecraft Java Edition 26.3** with Java 25. This build assigns and saves a dog’s breed, role, quirk, and perk sources, including for wolves tamed before Doggo. The dog keeps its vanilla coat. In v0.4.0 the Bring It perk works; other perk effects and the quirks are still in development. Builds from `main` also have [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), and [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog). The [quirks](#quirks) are written. Their server checks passed on both platforms with code 476aed27. No person has played them; an AI agent played them on Paper on 2027-01-01, NeoForge not ([results](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)). [Release notes](release-notes/v0.4.0.md) · [Playtest results](playtest-results.md)
 
 ## Owner’s playtest list for v0.4.0
 
@@ -127,7 +127,7 @@ The game's name tag names a Doggo dog as it names any wolf, with or without the 
 
 ## NeoForge old-save migration playtest
 
-The manual way. For v0.4.0 the owner chose an automatic test instead (card, 2026-12-26: “Yes, it replaces it (Recommended)”): it is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. ADR 0005 itself still requires this manual pass until the owner approves its proposed amendment; if that is not approved, this section is required again.
+Required: the owner kept this on-screen pass beside the automatic test (card, 2027-01-01: “Keep the screen test too”), which replaces the answer of 2026-12-26 for v0.4.0. The automatic test is the workflow `old-save-migration.yml` (Doggo #71), which makes a world with the published v0.2.0 and opens it twice on a real NeoForge 26.3 server. It is started by hand. Not played yet.
 
 Use two test wolves in a disposable Minecraft 1.21.1 world. This exercises both a valid old profile and an unusable profile that must produce a warning. Never open the original test world in the newer version.
 
@@ -308,6 +308,31 @@ drew no bite in three trials. The wake-up was a console teleport of the player a
 | 8 Sit order | Pass | The order given as it started to walk: it stopped at X -2.8 and sat from 5 seconds on (141 of 141 samples). The fight alternative was not tried. |
 
 Step 6 of the quirks was changed by this play: its distance is now 11 blocks (see the step).
+
+## Play kit tour: 12 scenes, about 25 minutes per platform
+
+A data pack in `tests/playkit/` stages each scene with one command. It is a test tool: it is in no release JAR. It gives you an owned dog with the profile that scene needs, in the key of the platform you run (Paper `BukkitValues."mcdoggomod:profile"`, NeoForge `"neoforge:attachments"."mc_doggo_mod:profile".value`). Run a scene, do the one thing on its line, compare with what you should see. Rules and timings are those of [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian), [Sonic Bark, Cuddle Buddy and Water Dog](#sonic-bark-cuddle-buddy-and-water-dog) and [Quirks](#quirks).
+
+**Start (2 minutes).** On a machine with Java 25 and `JAVA_HOME` set to it, a Paper 26.3 or NeoForge 26.3.0.119 server folder (EULA accepted, started once) and the JAR of the build: `bash tests/playkit/play.sh paper <server-folder> <paper-jar>` or `bash tests/playkit/play.sh neoforge <server-folder> <neoforge-jar>`. It makes a disposable flat server on `127.0.0.1:25565` and leaves the console in that terminal. Type `op <your name>` there, join, and use a client without the mod.
+
+**What each scene does.** `/function pk:scene/<name>` clears the last scene, puts you in survival on normal difficulty at the middle of a 49 × 49 grass arena, **160 blocks above the flat world's ground** (so you cannot walk off it: stay on the grass), and sets: time frozen (`advance_time` off; `/time set` still works), weather clear and frozen, no natural monsters (`spawn_monsters` off), full health and food, no effects. The dog has the 40 health of a tamed dog and starts 2 blocks east of you (0 100 0 is you). Each scene file says in its first line what has to happen and why it will. Props are mobs with no AI; `/function pk:near` or `/function pk:release` brings them in where the table says so. `/function pk:cleanup` takes dogs and props away; the next scene does that itself. Quirks of one owner start 20 seconds apart: after a quirk scene, wait that long before the next. Write each result in [playtest results](playtest-results.md) with the build and platform.
+
+| Scene: `/function pk:scene/…` | Do | You should see |
+| --- | --- | --- |
+| `bring_it` | Choose an empty hotbar slot (the bread may land in your hand). Sneak and use the dog; put the bread and the cobblestone into its first two slots, then close | A hopper screen named “Bring It”; both items stay in their slots |
+| `sleeping_guardian` | Right-click the bed 2 blocks south and lie down (the zombie waits 18 blocks away; the night is not skipped). In bed, type `/function pk:near` in the chat line and press Enter: the zombie stands beside the bed. It has no AI, so it cannot wake you. If you wake for another reason, the dog lets go: start the scene again | The dog goes for the zombie by itself within a second and kills it in 3 bites, while you stay in bed |
+| `ankle_biter` | Walk to the spider (6 blocks east), hit it once with an empty hand, stand back | The dog bites; the spider is dead after 2 bites |
+| `sonic_bark` | The dog sits, it is night. Stay at the middle, behind the dog, and `/function pk:release`. Afterwards `/function pk:cleanup`, as the zombie comes again and the next bark takes 30 s | When the zombie is about 4 blocks from the dog: one deep bark, the zombie flies back 3.5 to 5 blocks, the dog stays sitting |
+| `cuddle_buddy` | The dog sits. After a second you lose 4 hearts; food does not heal you in this scene. Stay 10 s, then walk 10 blocks away | Regeneration icon, half a heart about every 2.5 s; gone within 5 s of leaving, and your health stays as it is |
+| `water_dog` | You start under water in the pond, with water breathing for 2 minutes; the dog sits under water in the glass box east of it. Stay under for 20 s and read `/data get entity @e[tag=pk_dog,limit=1] Air` and `Health`. Then climb out, and read both again after 5 s | Under water: Air 300 and Health 40. With you out of the water its air falls; after about 16 s it would begin to drown |
+| `agility_marathoner` | Sprint about 200 blocks with the dog near (a lap and a quarter along the grass edge) without a rest of 5 s, run to the middle of the arena and stand still there: at the edge the dog has no room for its laps | After 5 to 6 s the dog runs two laps about 3 blocks out, hops once and pants. It does not push you |
+| `commander_at_arms` | Stand still, `/time set 12000` | Within 7 s the dog comes, sits a block away, barks once, gets up after 5 s |
+| `small_prey_hunter` | The chicken waits 20 blocks east. Stand still and `/function pk:near` (it goes to 4 blocks from the dog) | The dog freezes, creeps, pounces, lands short and sneezes. The chicken is unhurt |
+| `snow_floofer` | The whole floor is snow. Stand still for 12 s; the dog may stroll | The dog shakes itself with snowflakes |
+| `stage_5_clinger` | The only scene over a minute. The dog sits, or it would teleport after you. `/tp @s 0 -60 0` (the ground below; stay 5 and a half minutes, no monster spawns and time is frozen), then `/tp @s 0 100 0`. Within a minute, right-click the dog with an empty hand so that it stands up, and stand still | A second or so after it stands: whining, one circle around you, three hearts, the dog sits a block away for 5 s |
+| `splash_zone` | The dog starts in the pond, 11 blocks east. Stay exactly where you are: from 10 blocks it follows you, from 12 it teleports | It swims out, trots to you and shakes there with a splash, and not at the shore |
+
+If a scene shows no dog, or the wrong trait, copy the server log lines around it. Before you play, the [play kit workflow](../.github/workflows/play-kit.yml) (started by hand) reads back each scene's profile and props on both platforms, and sets off the bite of Ankle Biter and the bark of Sonic Bark; `tests/playkit/check.sh` with no argument runs in CI. They cannot show what you see above.
 
 ## Moving a world between Paper and NeoForge
 
