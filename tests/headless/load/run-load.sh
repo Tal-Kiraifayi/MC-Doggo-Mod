@@ -73,6 +73,8 @@ prove() {
   [ "$(grep -oE 'Test passed[.,] [Cc]ount: [0-9]+' server.log | grep -oE '[0-9]+$' | paste -sd' ')" = "1000 1 1000" ] \
     || fail "the counts of wolves, owner and wolves are not 1000 1 1000"
   [ "$(grep -E 'entity data: \[-?[0-9.]+d,' server.log | sort -u | wc -l)" -ge 2 ] || fail "the walking wolf did not move, so the world did not tick"
+  [ "$platform" = paper ] || [ "$(grep -c 'LOADFIXTURE whole-tick Percentiles:' server.log)" -ge "$queries" ] \
+    || fail "the fixture timed fewer than $queries whole ticks"
   local healed; healed=$(grep -c 'minecraft:regeneration' server.log || true)
   if [ "$variant" = without ]; then [ "$healed" = 0 ] || fail "the owner regenerates without Doggo"
   else [ "$healed" -gt 0 ] || fail "no Cuddle Buddy looked: the owner never regenerated"; fi
@@ -98,5 +100,11 @@ sleep 2
 echo stop >&3
 wait
 prove
-grep -E 'Test passed[.,] [Cc]ount:|Percentiles:|Average time per tick' server.log > "$result"
+if [ "$platform" = paper ]; then
+  grep -E 'Test passed[.,] [Cc]ount:|Percentiles:|Average time per tick' server.log > "$result"
+else
+  # NeoForge stores the time of `/tick query` before its Post event, where Doggo works: take the fixture's whole-tick samples.
+  { grep -E 'Test passed[.,] [Cc]ount:' server.log; grep 'LOADFIXTURE whole-tick Percentiles:' server.log | tail -n "$queries" \
+      | sed 's/^.*whole-tick //'; } > "$result"
+fi
 echo "$platform $variant: $(grep -c Percentiles: "$result") samples in $result"

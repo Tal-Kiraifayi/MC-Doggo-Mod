@@ -4,6 +4,8 @@
 # a released JAR). LookRound gives a dog a look every 10 ticks, at most 100 a tick (core LookRound.java), so the natural mix
 # (a third of 1,000 dogs) gets 33 looks a tick = 1.0 ms, the worst case 100 looks = 3.0 ms. The job fails unless every
 # P50 difference in the table is at least 0.5 ms.
+# Tick time: Paper's and the game's `/tick query`; NeoForge stores that time before ServerTickEvent.Post, where the looks run, so there
+# the fixture times Pre to Post itself (LoadNeoForgeFixture). Before that, NeoForge's table left the looks out.
 name: Load cost
 
 on:
