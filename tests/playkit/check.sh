@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -uo pipefail
+# Checks the play kit. With no argument: static checks only (no server). With a platform: those, then a real server start.
+# Usage: check.sh [<paper|neoforge> <server-home> <doggo-jar>]      (JAVA_25 = a Java 25 binary)
+# Server part: the pack loads without an error; each scene's profile is read back from its dog in the platform's own key
+# and equals scenes.txt; one planted scene with a wrong profile must NOT equal it (so the comparison can fail); clean-up
+# leaves no dog. Written like tests/headless/old-save-check.sh.
+here=$(cd "$(dirname "$0")" && pwd); . "$here/lab.sh"; . "$here/../headless/old-save-lib.sh"
+breeds="$here/../../core/src/main/resources/dev/dogbreeds/core/breeds.tsv"; scenes="$here/scenes.txt"
+status=0
+ok() { echo "CHECK PASS $1"; }
+bad() { echo "CHECK FAIL $1"; status=1; }
+same() { [ "$2" = "$3" ] && [ -n "$3" ] && ok "$1" || bad "$1 (got '$2', want '$3')"; }
+rows() { grep -v '^#' "$scenes" | tr -d '\r'; }
+
+# A breed's trait in breeds.tsv: column 4 is the quirk, column 5 the Companion perk.
+trait_of() { awk -F'\t' -v b="$1" -v c="$2" '$1 == b { print $c }' "$breeds" | tr -d '\r'; }
+
+static_checks() {
+  local scene kind trait profile file col
+  while IFS=$'\t' read -r scene kind trait profile; do
+    file="$here/pack/data/pk/function/scene/$scene.mcfunction"; col=4; [ "$kind" = perk ] && col=5
+    [ -f "$file" ] && grep -qF "\"$profile\"" "$file" && ok "$scene: the scene file writes its profile" || bad "$scene: scene file missing or other profile"
+    same "$scene: the source breed has the $kind $trait" "$(trait_of "$(cut -d'|' -f$col <<< "$profile")" "$col")" "$trait"
+  done < <(rows)
+  same "scene files are exactly the scenes.txt rows" "$(ls "$here/pack/data/pk/function/scene" | sed 's/\.mcfunction$//' | sort | tr '\n' ' ')" "$(rows | cut -f1 | sort | tr '\n' ' ')"
+  jq -e . "$here/pack/pack.mcmeta" >/dev/null && ok "pack.mcmeta is JSON" || bad "pack.mcmeta is not JSON"
+  for p in paper neoforge; do grep -q '^\$summon' "$here/platform/$p.mcfunction" && ok "$p: one summon line" || bad "$p: no summon line"; done
+}
+
+# The read-back path of the profile on each platform (same keys as platform/*.mcfunction).
+key_of() { [ "$1" = paper ] && echo 'BukkitValues."mcdoggomod:profile"' || echo '"neoforge:attachments"."mc_doggo_mod:profile".value'; }
+
+stage_planted() { # a copy of the ankle_biter scene that writes a wrong profile
+  sed 's/"2|terrier|COMPANION|terrier|terrier|TAMED"/"2|poodle|COMPANION|poodle|poodle|TAMED"/' \
+    "$here/pack/data/pk/function/scene/ankle_biter.mcfunction" > "$lab/world/datapacks/playkit/data/pk/function/scene/zz_planted.mcfunction"
+}
+
+read_back() { # <scene> <key>: the profile of the dog that scene made
+  cmd "function pk:scene/$1"; sleep 1; ask "rb-$1" "data get entity @e[tag=pk_dog,limit=1] $2"; grab "rb-$1" | bare
+}
+
+server_checks() {
+  platform=$1; local home key scene kind trait profile
+  home=$(realpath "$2"); key=$(key_of "$platform")
+  lab=$(mktemp -d); lab_make "$platform" "$home" "$(realpath "$3")" "$lab" 0; stage_planted
+  trap 'server_cleanup; keep_log "playkit-$platform" "${PLAYKIT_LOGS:-$PWD/playkit-logs}"' EXIT
+  # shellcheck disable=SC2046
+  server_start "${JAVA_25:?Set JAVA_25}" "$lab" $(lab_args "$platform" "$home")
+  wait_log 'Done (' "${DONE_TIMEOUT:-240}" || { bad "the server did not come up"; fail_log; return; }
+  ask packs 'datapack list enabled'
+  sect packs | grep -q 'file/playkit' && ok "the pack is enabled" || bad "the pack is not enabled"
+  grep -qE 'Failed to load function|Couldn.t load|Unknown function' "$LOG" && bad "the pack has a load error" || ok "the pack loads without an error"
+  cmd 'data modify storage pk:tmp owner set value [I;1,2,3,4]'
+  while IFS=$'\t' read -r scene kind trait profile; do
+    same "$platform $scene: the dog's profile is read back" "$(read_back "$scene" "$key")" "$profile"
+  done < <(rows)
+  planted=$(read_back zz_planted "$key")
+  [ -n "$planted" ] && [ "$planted" != "$(rows | grep '^ankle_biter' | cut -f4)" ] && ok "a planted wrong profile is read back and differs" || bad "the planted wrong profile was not told apart ('$planted')"
+  cmd 'function pk:cleanup'; sleep 2
+  same "clean-up leaves no dog" "$(count_of gone '@e[tag=pk_dog]')" 0
+  server_stop || bad "the server did not stop cleanly"
+  bash "$here/../headless/check-own-errors.sh" "$LOG" || status=1
+}
+
+static_checks
+[ $# -eq 0 ] || server_checks "$@"
+exit "$status"

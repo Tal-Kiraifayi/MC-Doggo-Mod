@@ -306,6 +306,29 @@ drew no bite in three trials. The wake-up was a console teleport of the player a
 
 Step 6 of the quirks was changed by this play: its distance is now 11 blocks (see the step).
 
+## Play kit tour: 12 scenes, about 20 minutes per platform
+
+A data pack in `tests/playkit/` stages each scene with one command. It is a test tool: it is in no release JAR, and the release notes do not mention it. It gives you an owned dog with the profile that scene needs, in the key of the platform you run (Paper `BukkitValues."mcdoggomod:profile"`, NeoForge `"neoforge:attachments"."mc_doggo_mod:profile".value`). Run a scene, do the one thing on its line, compare with what you should see. Rules and timings are those of [Perks](#sonic-bark-cuddle-buddy-and-water-dog), [Ankle Biter and Sleeping Guardian](#ankle-biter-and-sleeping-guardian) and [Quirks](#quirks).
+
+**Start (2 minutes).** On a machine with Java 25, a Paper 26.3 or NeoForge 26.3.0.119 server folder (EULA accepted, started once) and the JAR of the build: `bash tests/playkit/play.sh paper <server-folder> <paper-jar>` or `bash tests/playkit/play.sh neoforge <server-folder> <neoforge-jar>`. It makes a disposable flat server on `127.0.0.1:25565` and leaves the console in that terminal. Type `op <your name>` there, join, and use a client without the mod. Each scene command is `/function pk:scene/<name>`; it clears the arena and the last dog, puts you in the middle (0 100 0) and sets the time. `/function pk:cleanup` takes dogs and props away. Props (mobs with no AI) wait until `/function pk:release`. Switch to survival (`/gamemode survival`) where a line says so. Write each result in [playtest results](playtest-results.md) with the build and platform.
+
+| Scene: `/function pk:scene/…` | Do | You should see |
+| --- | --- | --- |
+| `bring_it` | Sneak and use the dog with an empty hand; put the bread and the cobblestone into its first two slots, then close | A hopper screen named “Bring It”; both items stay in their slots |
+| `sleeping_guardian` | Survival. Lie in the bed, then `/function pk:release` | Within two blocks of the bed the dog runs at the zombie and kills it in 3 bites |
+| `ankle_biter` | Survival. Hit the spider once, let the dog finish it | Dead after 2 bites |
+| `sonic_bark` | The dog sits, it is night. `/function pk:release`, stand behind the dog | At about four blocks one deep bark, the zombie flies back about five blocks, the dog stays sitting |
+| `cuddle_buddy` | Survival. You start hurt and hungry; stand next to the dog, then walk 10 blocks away | Regeneration, half a heart about every 2.5 s; gone within 5 s of leaving |
+| `water_dog` | Survival. Dive into the pond (water breathing for 60 s) and stay under 20 s with the dog | The dog takes no damage while you breathe |
+| `agility_marathoner` | Sprint 200 blocks with the dog (speed effect is on), then stand still | After 5 to 6 s the dog runs two laps about three blocks out, hops once and pants |
+| `commander_at_arms` | Stand still, `/time set 12000` | Within 7 s the dog comes, sits a block away, barks once, gets up after 5 s |
+| `small_prey_hunter` | Stand still; the chicken is 6 blocks away | The dog freezes, creeps, pounces, lands short and sneezes; the chicken is unhurt |
+| `snow_floofer` | Stand on the snow patch with the dog for 10 s | The dog shakes itself with snowflakes |
+| `stage_5_clinger` | Go more than 100 blocks away for over 5 minutes (stay on the server), walk back | Within a minute of coming near the dog stands, whines, circles you once, shows three hearts, sits a block away for 5 s |
+| `splash_zone` | Let the dog swim a few seconds, then walk 11 blocks away on land | It comes out without shaking, trots to you and shakes there with a splash |
+
+If a scene shows no dog, or the wrong trait, copy the server log lines around it. What the kit proves before you play: the server check `tests/playkit/check.sh` (started by the [server checks](../.github/workflows/server-checks.yml) workflow) reads back each scene's profile on both platforms. What it cannot show is what you see above.
+
 ## Moving a world between Paper and NeoForge
 
 Optional. Stop both servers and work on a copy. Use the same Minecraft version. Copy the world including `doggo-transfer-backups/`. Moving from Paper to NeoForge also needs six world files moved first: see [Moving a world from Paper 26.3 back to NeoForge](dog-system.md#platform-integration).
