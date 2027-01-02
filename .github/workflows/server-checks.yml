@@ -72,20 +72,7 @@ jobs:
           echo "MC_VERSION=$mc" >> "$GITHUB_ENV"
           echo "PAPER_BUILD=$build" >> "$GITHUB_ENV"
       - name: Download that Paper build and unpack it
-        run: |
-          set -euo pipefail
-          home="$RUNNER_TEMP/paper-home"
-          mkdir -p "$home"
-          meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$MC_VERSION/builds/$PAPER_BUILD")
-          url=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].url')
-          sha=$(printf '%s' "$meta" | jq -er '.downloads["server:default"].checksums.sha256')
-          curl -fsSL -o "$home/paper.jar" "$url"
-          echo "$sha  $home/paper.jar" | sha256sum -c -
-          # The Minecraft EULA is accepted here for Doggo's server tests on GitHub's machines: the owner allowed
-          # them on a card on 2026-12-26 ("Yes, on GitHub (Recommended)") and chose to run them before each release.
-          echo "eula=true" > "$home/eula.txt"
-          cd "$home"
-          java -Dpaperclip.patchonly=true -jar paper.jar
+        run: bash tests/headless/install-server.sh paper "$RUNNER_TEMP/paper-home"
       - name: Proof run only, take the reporter's call out of the adapter
         if: ${{ inputs.mutate }}
         run: |
@@ -169,19 +156,7 @@ jobs:
           echo "Testing NeoForge $nf (active target: $(jq -r .activeTarget "$file"))"
           echo "NEOFORGE_VERSION=$nf" >> "$GITHUB_ENV"
       - name: Install that NeoForge server
-        run: |
-          set -euo pipefail
-          home="$RUNNER_TEMP/neoforge-home"
-          mkdir -p "$home"
-          base="https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE_VERSION"
-          curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-$NEOFORGE_VERSION-installer.jar"
-          curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-$NEOFORGE_VERSION-installer.jar.sha256"
-          echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer.jar.sha256")  $RUNNER_TEMP/installer.jar" | sha256sum -c -
-          # The Minecraft EULA is accepted here for Doggo's server tests on GitHub's machines: the owner allowed
-          # them on a card on 2026-12-26 ("Yes, on GitHub (Recommended)") and chose to run them before each release.
-          echo "eula=true" > "$home/eula.txt"
-          java -jar "$RUNNER_TEMP/installer.jar" --install-server "$home"
-          test -s "$home/libraries/net/neoforged/neoforge/$NEOFORGE_VERSION/unix_args.txt"
+        run: bash tests/headless/install-server.sh neoforge "$RUNNER_TEMP/neoforge-home"
       - name: Proof run only, take the reporter's call out of the adapter
         if: ${{ inputs.mutate }}
         run: |

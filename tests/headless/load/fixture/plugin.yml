@@ -1,0 +1,4 @@
+name: LoadFixture
+version: '1'
+main: loadfixture.LoadPaperFixture
+api-version: '26.3'

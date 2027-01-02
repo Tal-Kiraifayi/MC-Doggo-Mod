@@ -1,8 +1,9 @@
 """Turns the raw `/tick query` output of run-load.sh into one table. A report, not a gate: slowness never fails it.
 
 Usage: load_table.py <results dir> [--expect-slower-than MS]
-Files: <platform>-<with|without>-<run>.txt. Fails when a file has no numbers or no count of 1,000 wolves, or a variant
-is missing. Only the proof run passes --expect-slower-than: the P50 difference must then be at least MS.
+Files: <platform>-<without|natural|looks>-<run>.txt. Fails when a file has no numbers or lacks the counts 1000 wolves,
+1 owner, 1000 wolves, or a variant is missing. Only the proof run passes --expect-slower-than: every P50 difference
+must then be at least MS.
 """
 import re
 import statistics
@@ -23,8 +24,8 @@ def read_run(text, name):
     samples = PERCENTILES.findall(text)
     if not samples:
         raise NoNumbers(f"{name}: no percentiles in the output")
-    if [int(n) for n in COUNT.findall(text)] != [WOLVES]:
-        raise NoNumbers(f"{name}: the wolf count is not {WOLVES}")
+    if [int(n) for n in COUNT.findall(text)] != [WOLVES, 1, WOLVES]:
+        raise NoNumbers(f"{name}: the counts are not {WOLVES} wolves, 1 owner, {WOLVES} wolves")
     return (statistics.median(float(s[0]) for s in samples), statistics.median(float(s[1]) for s in samples))
 
 
@@ -43,31 +44,36 @@ def spread(values):
     return f"{min(values):.2f}-{max(values):.2f}"
 
 
-def row(platform, variants):
-    for needed in ("with", "without"):
+MIXES = ("natural", "looks")
+
+
+def row(platform, mix, variants):
+    """One row: a mix of dogs against the run without Doggo, runs paired by number."""
+    for needed in (mix, "without"):
         if not variants.get(needed):
             raise NoNumbers(f"{platform}: no runs of the variant '{needed}'")
-    runs = {v: list(variants[v].values()) for v in variants}
-    med = {v: [statistics.median(r[i] for r in runs[v]) for i in (0, 1)] for v in runs}
-    paired = [variants["with"][k][0] - variants["without"][k][0] for k in variants["with"] if k in variants["without"]]
-    diff50, diff95 = (med["with"][i] - med["without"][i] for i in (0, 1))
-    cells = [platform, f"{len(runs['with'])}+{len(runs['without'])}",
-             f"{med['without'][0]:.2f}", f"{med['with'][0]:.2f}", f"{diff50:+.2f}",
-             f"{med['without'][1]:.2f}", f"{med['with'][1]:.2f}", f"{diff95:+.2f}",
-             spread([r[0] for r in runs["without"]]), spread([r[0] for r in runs["with"]]),
-             spread(paired) if paired else "-"]
+    base, test = variants["without"], variants[mix]
+    med = {name: [statistics.median(r[i] for r in runs.values()) for i in (0, 1)] for name, runs in (("b", base), ("t", test))}
+    paired = [test[k][0] - base[k][0] for k in test if k in base]
+    diff50, diff95 = (med["t"][i] - med["b"][i] for i in (0, 1))
+    cells = [platform, mix, f"{len(test)}+{len(base)}", f"{med['b'][0]:.2f}", f"{med['t'][0]:.2f}", f"{diff50:+.2f}",
+             f"{med['b'][1]:.2f}", f"{med['t'][1]:.2f}", f"{diff95:+.2f}",
+             spread([r[0] for r in base.values()]), spread([r[0] for r in test.values()]), spread(paired) if paired else "-"]
     return cells, diff50
 
 
-HEADER = ["platform", "runs with+without", "P50 without", "P50 with", "P50 diff", "P95 without", "P95 with", "P95 diff",
-          "run spread without", "run spread with", "paired P50 diff range"]
+HEADER = ["platform", "dogs", "runs with+without", "P50 without", "P50 with", "P50 diff", "P95 without", "P95 with",
+          "P95 diff", "spread without", "spread with", "paired P50 diff range"]
+NOTE = ("All times are ms per tick for 1,000 dogs, one stand-in owner online. 'natural': every breed and role; 'looks': "
+        "only dogs with Sonic Bark or Cuddle Buddy (worst case). Paper's animal activation range is 128 for every variant. "
+        "Target: P50 diff below 1.00.")
 
 
 def table(found):
-    rows = [row(platform, variants) for platform, variants in sorted(found.items())]
+    rows = [row(platform, mix, variants) for platform, variants in sorted(found.items()) for mix in MIXES]
     lines = ["| " + " | ".join(HEADER) + " |", "|" + "---|" * len(HEADER)]
     lines += ["| " + " | ".join(cells) + " |" for cells, _ in rows]
-    return "\n".join(lines) + "\n\nAll times are ms per tick for 1,000 dogs. Target: P50 diff below 1.00.", [d for _, d in rows]
+    return "\n".join(lines) + "\n\n" + NOTE, [d for _, d in rows]
 
 
 def main(argv):
