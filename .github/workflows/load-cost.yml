@@ -1,0 +1,94 @@
+# Load cost: what 1,000 owned dogs cost a server per tick, with and without the Doggo JAR (DOG-PERK-4, DOG-QUIRK-2,
+# DOG-TEST-6). A report, not a gate: slowness never fails it; a run without numbers does. Started by hand only.
+# GitHub's machines vary, so both variants run in one job, in alternating order, and only the differences count.
+# The input `plant-delay` is the proof run: it adds a busy wait of 200 microseconds to each look, in this checkout only
+# (never in a released JAR), and the job fails unless the table shows that the look is slower by at least 1 ms.
+name: Load cost
+
+on:
+  workflow_dispatch:
+    inputs:
+      plant-delay:
+        description: "Proof run: plant a slow look, the table must show it"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [paper, neoforge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Install the server of the active target, as server-checks.yml does
+        run: |
+          set -euo pipefail
+          home="$RUNNER_TEMP/server-home"; mkdir -p "$home"
+          # The Minecraft EULA is accepted for Doggo's server tests on GitHub's machines (owner card, 2026-12-26).
+          echo "eula=true" > "$home/eula.txt"
+          if [ "${{ matrix.platform }}" = paper ]; then
+            mc=$(jq -er '.targets[.activeTarget].minecraft' verified-versions.json)
+            build=$(jq -er '.targets[.activeTarget].paper.serverBuild' verified-versions.json)
+            meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$mc/builds/$build")
+            curl -fsSL -o "$home/paper.jar" "$(printf '%s' "$meta" | jq -er '.downloads["server:default"].url')"
+            echo "$(printf '%s' "$meta" | jq -er '.downloads["server:default"].checksums.sha256')  $home/paper.jar" | sha256sum -c -
+            (cd "$home" && java -Dpaperclip.patchonly=true -jar paper.jar)
+          else
+            nf=$(jq -er '.targets[.activeTarget].neoforge.version' verified-versions.json)
+            base="https://maven.neoforged.net/releases/net/neoforged/neoforge/$nf"
+            curl -fsSL -o "$RUNNER_TEMP/installer.jar" "$base/neoforge-$nf-installer.jar"
+            curl -fsSL -o "$RUNNER_TEMP/installer.jar.sha256" "$base/neoforge-$nf-installer.jar.sha256"
+            echo "$(cut -d' ' -f1 "$RUNNER_TEMP/installer.jar.sha256")  $RUNNER_TEMP/installer.jar" | sha256sum -c -
+            java -jar "$RUNNER_TEMP/installer.jar" --install-server "$home"
+            echo "NEOFORGE_VERSION=$nf" >> "$GITHUB_ENV"
+          fi
+      - name: Proof run only, plant a slow look
+        if: ${{ inputs.plant-delay }}
+        run: |
+          set -euo pipefail
+          file=core/src/main/java/dev/dogbreeds/core/LookPerks.java
+          [ "$(grep -cF 'public static void look(String savedProfile, Look look) {' "$file")" = 1 ] || { echo "Look method not unique in $file"; exit 1; }
+          sed -i '/public static void look(String savedProfile, Look look) {/a\        for (long end = System.nanoTime() + 200_000; System.nanoTime() < end; ) { Thread.onSpinWait(); }' "$file"
+          grep -q 'Thread.onSpinWait' "$file"
+      - name: Build the JAR
+        run: bash gradlew :${{ matrix.platform }}:jar
+      - name: Test the table script
+        run: python3 -m unittest discover -s tests/headless/load -t tests/headless/load
+      - name: Measure, three runs of each variant in alternating order
+        run: |
+          set -euo pipefail
+          jar=$(ls ${{ matrix.platform }}/build/libs/mc-doggo-mod-${{ matrix.platform }}-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/results"
+          for run in 1 2 3; do
+            order="without with"; [ $((run % 2)) = 0 ] && order="with without"
+            for variant in $order; do
+              bash tests/headless/load/run-load.sh "${{ matrix.platform }}" "$variant" \
+                "$RUNNER_TEMP/results/${{ matrix.platform }}-$variant-$run.txt" "$RUNNER_TEMP/server-home" "$jar"
+            done
+          done
+      - name: Table
+        run: |
+          set -euo pipefail
+          flags=""; [ "${{ inputs.plant-delay }}" = true ] && flags="--expect-slower-than 1"
+          python3 tests/headless/load/load_table.py "$RUNNER_TEMP/results" $flags | tee "$RUNNER_TEMP/results/table.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: load-cost-${{ matrix.platform }}-${{ inputs.plant-delay && 'proof' || 'shipped' }}
+          path: ${{ runner.temp }}/results/
+          retention-days: 14
+          if-no-files-found: warn
