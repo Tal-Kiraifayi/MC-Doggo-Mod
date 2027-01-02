@@ -125,6 +125,24 @@ final class PerkStage {
         return spawn(EntityTypes.WOLF, x, z, dog -> prepareDog(dog, owner, profile));
     }
 
+    /** Born this tick: a puppy that stands still. */
+    Wolf puppy(ServerPlayer owner, String profile, double x, double z) {
+        return spawn(EntityTypes.WOLF, x, z, dog -> {
+            prepareDog(dog, owner, profile);
+            dog.setBaby(true);
+        });
+    }
+
+    /** As a player tames a wolf that is in the world: it gets an owner and a profile, and nobody tells the mod. */
+    void tame(Wolf dog, ServerPlayer owner, String profile) {
+        prepareDog(dog, owner, profile);
+    }
+
+    /** A dog that is in the world gets another profile, as when its traits change. */
+    void giveProfile(Wolf dog, String profile) {
+        platformPart.giveProfile(dog, profile);
+    }
+
     private void prepareDog(Wolf dog, ServerPlayer owner, String profile) {
         dog.setTame(true, false);
         dog.setOwner(owner);
