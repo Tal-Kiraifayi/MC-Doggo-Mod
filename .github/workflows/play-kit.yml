@@ -5,6 +5,8 @@
 name: Play kit
 
 on:
+  push:
+    branches: [trial/play-kit]
   workflow_dispatch:
     inputs:
       platform:
@@ -26,18 +28,18 @@ jobs:
         platform: [paper, neoforge]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        if: ${{ github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform }}
         with:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        if: ${{ github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform }}
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        if: ${{ github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform }}
       - name: Install the server of verified-versions.json and build the JAR
-        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        if: ${{ github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform }}
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
@@ -62,7 +64,7 @@ jobs:
           fi
           bash gradlew ":$PLATFORM:jar"
       - name: Stage and read back the 12 scenes
-        if: ${{ inputs.platform == 'both' || inputs.platform == matrix.platform }}
+        if: ${{ github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform }}
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
@@ -70,7 +72,7 @@ jobs:
           jar=$(ls "$PLATFORM"/build/libs/mc-doggo-mod-"$PLATFORM"-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
           JAVA_25="$JAVA_HOME/bin/java" PLAYKIT_LOGS="$RUNNER_TEMP/playkit-logs" bash tests/playkit/check.sh "$PLATFORM" "$RUNNER_TEMP/home" "$jar"
       - name: Upload the server log
-        if: ${{ always() && (inputs.platform == 'both' || inputs.platform == matrix.platform) }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == matrix.platform) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: play-kit-logs-${{ matrix.platform }}
