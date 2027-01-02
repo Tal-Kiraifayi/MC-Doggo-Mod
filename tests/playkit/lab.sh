@@ -18,7 +18,7 @@ lab_make() {
   ln -s "$home/libraries" "$lab/libraries"
   if [ "$platform" = paper ]; then for d in cache versions; do ln -s "$home/$d" "$lab/$d"; done; fi
   stage "$platform" "$lab/world/datapacks"
-  printf 'server-ip=127.0.0.1\nserver-port=%s\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=6\nspawn-protection=0\ninitial-enabled-packs=vanilla,file/playkit\n' "$port" > "$lab/server.properties"
+  printf 'server-ip=127.0.0.1\nserver-port=%s\nonline-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=6\nspawn-protection=0\npause-when-empty-seconds=-1\ninitial-enabled-packs=vanilla,file/playkit\n' "$port" > "$lab/server.properties"
 }
 
 # lab_args <paper|neoforge> <server-home>: the java arguments that start that platform's server.

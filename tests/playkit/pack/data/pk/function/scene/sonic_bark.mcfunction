@@ -1,4 +1,4 @@
-# sonic_bark
+# A hostile mob in sight within 4 blocks (LookPerks.sonicBark), sitting or not. The zombie walks at you, past the dog. At 14000 it does not burn.
 function pk:begin
 data modify storage pk:tmp profile set value "2|husky|COMPANION|husky|husky|TAMED"
 function pk:dog

@@ -1,13 +1,13 @@
-# scene<TAB>kind<TAB>trait id (core breeds.tsv)<TAB>the profile its dog must carry<TAB>the props, as `execute if` conditions joined by " ; " (- for none). The one place that lists the scenes.
+# scene<TAB>kind<TAB>trait id (core breeds.tsv)<TAB>the profile its dog must carry<TAB>the props, as `execute if` conditions joined by " ; " (- for none)<TAB>optional: a command that sets the perk off without a player => the condition that is false before it and true after it (KEY_OF_BARK: where the platform saves the last bark). The one place that lists the scenes.
 bring_it	perk	bring_it	2|border_collie|COMPANION|border_collie|border_collie|TAMED	-
 sleeping_guardian	perk	sleeping_guardian	2|german_shepherd|COMPANION|german_shepherd|german_shepherd|TAMED	block 0 100 2 minecraft:red_bed ; block 0 100 3 minecraft:red_bed ; entity @e[type=minecraft:zombie,tag=pk_prop,x=18,y=100,z=3,distance=..1]
-ankle_biter	perk	ankle_biter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:spider,tag=pk_prop]
-sonic_bark	perk	sonic_bark	2|husky|COMPANION|husky|husky|TAMED	entity @e[type=minecraft:zombie,tag=pk_prop] ; entity @e[tag=pk_dog,nbt={Sitting:1b}]
-cuddle_buddy	perk	cuddle_buddy	2|havanese|COMPANION|havanese|havanese|TAMED	-
-water_dog	perk	water_breathing	2|labrador_retriever|COMPANION|labrador_retriever|labrador_retriever|TAMED	block 14 99 0 minecraft:water ; block 14 100 0 minecraft:glass ; block 10 97 0 minecraft:water ; entity @e[tag=pk_dog,x=14,y=99,z=0,dx=0,dy=0,dz=0]
+ankle_biter	perk	ankle_biter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:spider,tag=pk_prop]	damage @e[type=minecraft:spider,tag=pk_prop,limit=1] 4 minecraft:mob_attack by @e[tag=pk_dog,limit=1] => entity @e[type=minecraft:spider,tag=pk_prop,nbt={Health:4.0f}]
+sonic_bark	perk	sonic_bark	2|husky|COMPANION|husky|husky|TAMED	entity @e[type=minecraft:zombie,tag=pk_prop] ; entity @e[tag=pk_dog,nbt={Sitting:1b}]	function pk:near => data entity @e[tag=pk_dog,limit=1] KEY_OF_BARK
+cuddle_buddy	perk	cuddle_buddy	2|havanese|COMPANION|havanese|havanese|TAMED	entity @e[tag=pk_dog,nbt={Sitting:1b}]
+water_dog	perk	water_breathing	2|labrador_retriever|COMPANION|labrador_retriever|labrador_retriever|TAMED	entity @e[tag=pk_dog,nbt={Sitting:1b}] unless entity @e[tag=pk_dog,nbt={Air:300s}] ; entity @e[tag=pk_dog,x=14,y=99,z=0,dx=0,dy=0,dz=0] ; block 14 99 0 minecraft:water ; block 14 100 0 minecraft:glass ; block 10 97 0 minecraft:water
 agility_marathoner	quirk	agility_marathoner	2|border_collie|COMPANION|border_collie|border_collie|TAMED	-
 commander_at_arms	quirk	commander_at_arms	2|mastiff|COMPANION|mastiff|mastiff|TAMED	-
-small_prey_hunter	quirk	small_prey_hunter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:chicken,tag=pk_prop]
-snow_floofer	quirk	snow_floofer	2|husky|COMPANION|husky|husky|TAMED	block 2 99 0 minecraft:snow_block
-stage_5_clinger	quirk	stage_5_clinger	2|dalmatian|COMPANION|dalmatian|dalmatian|TAMED	entity @e[tag=pk_dog,nbt={Sitting:0b}]
-splash_zone	quirk	water_dog	2|poodle|COMPANION|poodle|poodle|TAMED	block 10 97 0 minecraft:water ; entity @e[tag=pk_dog,x=8,y=95,z=-3,dx=5,dy=5,dz=7]
+small_prey_hunter	quirk	small_prey_hunter	2|terrier|COMPANION|terrier|terrier|TAMED	entity @e[type=minecraft:chicken,tag=pk_prop,x=20,y=100,z=0,distance=..1]
+snow_floofer	quirk	snow_floofer	2|husky|COMPANION|husky|husky|TAMED	block 24 99 24 minecraft:snow_block ; block -24 99 -24 minecraft:snow_block
+stage_5_clinger	quirk	stage_5_clinger	2|dalmatian|COMPANION|dalmatian|dalmatian|TAMED	entity @e[tag=pk_dog,nbt={Sitting:1b}]
+splash_zone	quirk	water_dog	2|poodle|COMPANION|poodle|poodle|TAMED	entity @e[tag=pk_dog,x=8,y=95,z=-3,dx=4,dy=5,dz=6] ; block 11 97 0 minecraft:water

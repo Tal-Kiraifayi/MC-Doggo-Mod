@@ -6,6 +6,7 @@ gamerule advance_time false
 gamerule advance_weather false
 gamerule spawn_monsters false
 gamerule players_sleeping_percentage 100
+gamerule natural_health_regeneration true
 difficulty normal
 time set 6000
 weather clear

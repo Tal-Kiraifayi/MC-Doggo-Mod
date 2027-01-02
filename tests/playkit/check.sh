@@ -3,8 +3,8 @@ set -uo pipefail
 # Checks the play kit. With no argument: static checks only (no server). With a platform: those, then a real server start.
 # Usage: check.sh [<paper|neoforge> <server-home> <doggo-jar>]      (JAVA_25 = a Java 25 binary)
 # Server part: the pack loads without an error; each scene's profile is read back from its dog in the platform's own key
-# and equals scenes.txt; its props (mobs, bed, water, snow) are there; one planted wrong profile and one planted missing
-# prop must be told apart (so the comparisons can fail); clean-up leaves no dog. Written like tests/headless/old-save-check.sh.
+# and equals scenes.txt; its props (mobs, bed, water, snow) are there; two perks act without a player (Ankle Biter's
+# bite, Sonic Bark); one planted wrong profile and one planted missing prop must be told apart (so the comparisons can fail); clean-up leaves no dog. Written like tests/headless/old-save-check.sh.
 here=$(cd "$(dirname "$0")" && pwd); . "$here/lab.sh"; . "$here/../headless/old-save-lib.sh"
 breeds="$here/../../core/src/main/resources/dev/dogbreeds/core/breeds.tsv"; scenes="$here/scenes.txt"
 status=0
@@ -31,6 +31,9 @@ static_checks() {
 # The read-back path of the profile on each platform (same keys as platform/*.mcfunction).
 key_of() { [ "$1" = paper ] && echo 'BukkitValues."mcdoggomod:profile"' || echo '"neoforge:attachments"."mc_doggo_mod:profile".value'; }
 
+# Where each platform saves the time of the last Sonic Bark (DoggoPlugin.java:36, DoggoMod.java SONIC_BARK_LAST).
+bark_key_of() { [ "$1" = paper ] && echo 'BukkitValues."mcdoggomod:sonic_bark_last"' || echo '"neoforge:attachments"."mc_doggo_mod:sonic_bark_last"'; }
+
 # Two faulty copies of the ankle_biter scene: zz_planted writes a wrong profile, zz_noprop leaves out its spider.
 stage_planted() {
   local from="$here/pack/data/pk/function/scene/ankle_biter.mcfunction" to="$lab/world/datapacks/playkit/data/pk/function/scene"
@@ -48,13 +51,19 @@ props_hold() {
 # One command and the log lines written after it was sent. Not `ask`: Paper writes a `say` marker late, after the answer.
 answer() { local from; from=$(wc -l < "$LOG"); cmd "$1"; sleep 2; tail -n "+$((from + 1))" "$LOG"; }
 
+# The last column of a scenes.txt row, "command => condition": the condition fails before the command and holds after it.
+sets_off() {
+  local after=${1#* => }; after=${after/KEY_OF_BARK/$(bark_key_of "$platform")}
+  ! props_hold "$after" && cmd "${1%% => *}" && sleep 2 && props_hold "$after"
+}
+
 read_back() { # <scene> <key>: the profile of the dog that scene made
   cmd "function pk:scene/$1"; sleep 1
   answer "data get entity @e[tag=pk_dog,limit=1] $2" | grep -m1 -o 'entity data: .*' | sed 's/^entity data: //' | bare
 }
 
 server_checks() {
-  platform=$1; local home key scene kind trait profile
+  platform=$1; local home key scene kind trait profile props trigger
   home=$(realpath "$2"); key=$(key_of "$platform")
   lab=$(mktemp -d); lab_make "$platform" "$home" "$(realpath "$3")" "$lab" 0; stage_planted
   trap 'server_cleanup; keep_log "playkit-$platform" "${PLAYKIT_LOGS:-$PWD/playkit-logs}"' EXIT
@@ -64,9 +73,10 @@ server_checks() {
   answer 'datapack list enabled' | grep -q 'file/playkit' && ok "the pack is enabled" || bad "the pack is not enabled"
   grep -qE 'Failed to load function|Couldn.t load|Unknown function' "$LOG" && bad "the pack has a load error" || ok "the pack loads without an error"
   cmd 'data modify storage pk:tmp owner set value [I;1,2,3,4]'
-  while IFS=$'\t' read -r scene kind trait profile props; do
+  while IFS=$'\t' read -r scene kind trait profile props trigger; do
     same "$platform $scene: the dog's profile is read back" "$(read_back "$scene" "$key")" "$profile"
     props_hold "$props" && ok "$platform $scene: its props are there" || bad "$platform $scene: a prop is missing ($props)"
+    [ -z "$trigger" ] || { sets_off "$trigger" && ok "$platform $scene: its perk acts" || bad "$platform $scene: its perk does not act ($trigger)"; }
   done < <(rows)
   planted=$(read_back zz_planted "$key")
   [ -n "$planted" ] && [ "$planted" != "$(rows | grep '^ankle_biter' | cut -f4)" ] && ok "a planted wrong profile is read back and differs" || bad "the planted wrong profile was not told apart ('$planted')"
