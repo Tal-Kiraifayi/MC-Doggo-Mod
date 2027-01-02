@@ -41,6 +41,8 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
     private final PaperDogInventory inventory = new PaperDogInventory(this, profileKey, inventoryKey, transferErrorKey);
     private final PaperDogTag dogTag = new PaperDogTag(this, inventory::profile, this::savedOriginMoment, dogTagKey);
     private final PaperDogLooks looks = new PaperDogLooks(inventory::profile, sonicBarkKey);
+    private final PaperDogSize size = new PaperDogSize(inventory::profile, new NamespacedKey(this, "ankle_biter_size"),
+            this);
     private final PaperSittingPose pose = new PaperSittingPose(getLogger());
     private final PaperDogQuirks quirks = new PaperDogQuirks(inventory::profile, new NamespacedKey(this, "quirk"), pose);
 
@@ -52,6 +54,8 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new PaperDogBreath(inventory::profile), this);
         getServer().getPluginManager().registerEvents(looks, this);
         getServer().getScheduler().runTaskTimer(this, looks::tick, 1, 1);
+        getServer().getPluginManager().registerEvents(size, this);
+        getServer().getScheduler().runTaskTimer(this, size::tick, 1, 1);
         getServer().getPluginManager().registerEvents(quirks, this);
         getServer().getScheduler().runTaskTimer(this, quirks::tick, 1, 1);
         var bedGuard = new PaperBedGuard(inventory::profile, pose::isToldToSit);
@@ -63,6 +67,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
             for (Wolf wolf : world.getEntitiesByClass(Wolf.class)) {
                 reportUnusableProfile(wolf);
                 looks.add(wolf);
+                size.add(wolf);
                 quirks.add(wolf);
                 if (needsImport(wolf)) {
                     var location = wolf.getLocation();
@@ -118,6 +123,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                     data.set(sonicBarkKey, PersistentDataType.LONG, saved.sonicBarkLast());
                 }
                 looks.add(wolf);
+                size.add(wolf);
                 quirks.add(wolf);
             } else if (reason == null) {
                 getServer().getScheduler().runTask(this, () -> assign(wolf, DogOrigin.TAMED_BEFORE_DOGGO));
@@ -209,6 +215,7 @@ public final class DoggoPlugin extends JavaPlugin implements Listener {
                         data.set(originMomentKey, PersistentDataType.STRING, momentOf(wolf).encode());
                     }
                     looks.add(wolf);
+                    size.add(wolf);
                     quirks.add(wolf);
                     if (wolf.getOwner() instanceof Player owner && owner.isOnline()) {
                         dogTag.sendMessage(owner, initializer.assignmentMessage(profile));

@@ -211,6 +211,7 @@ public final class BringItPaperFixture extends JavaPlugin implements Listener {
         new BedGuardChecks(stage).addTo(steps);
         lookPerks.addTo(steps);
         new WaterDogChecks(stage).addTo(steps);
+        new DogSizeChecks(stage).addTo(steps);
         new QuirkChecks(stage, screen).addTo(steps);
         steps.then(() -> true, screen::lastBeforeTheStop);
     }
