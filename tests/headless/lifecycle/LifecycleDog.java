@@ -142,6 +142,13 @@ final class LifecycleDog {
         before = stateOf(original);
     }
 
+    /** Whether the wall did something to the dog since it was remembered: it lost health or stands. */
+    boolean isHurtOrStoodUp() {
+        var now = stateOf(dog());
+        return before != null && now != null
+                && (now.health() < before.health() || before.sitting() && !now.sitting());
+    }
+
     /** The parts in which the dog differs from what it was when remembered. Empty: none. A note names them. */
     String differences() {
         var now = stateOf(dog());

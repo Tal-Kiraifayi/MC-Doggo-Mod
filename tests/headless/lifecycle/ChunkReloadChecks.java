@@ -68,8 +68,8 @@ final class ChunkReloadChecks {
         noteIfMissing(walled.keepsItsState(), "the dog by the wall differed after the reload: " + walled.differences());
         check(walled.hasTicked() && walled.keepsItsState() && walled.isThreeQuartersTheSize(),
                 "a dog at 75% that sits against a full block comes back with its health and still sitting");
-        noteIfMissing(!control.keepsItsState(), "the full-size control dog by the wall showed nothing: the staging is wrong");
-        check(control.hasTicked() && !control.keepsItsState(),
+        noteIfMissing(control.isHurtOrStoodUp(), "the full-size control dog by the wall showed nothing: the staging is wrong");
+        check(control.hasTicked() && control.isHurtOrStoodUp(),
                 "a full-size dog against a wall loses health or stands up after a reload, so the wall check is staged right");
         dog.remove();
         walled.remove();

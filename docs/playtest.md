@@ -181,15 +181,17 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). **Not in the v0.4.0 rel
 6. The same with the Sleeping Guardian told to sit. Expect: it stays sitting, and the zombie wakes you.
 7. The same, with the dog standing, and a fresh zombie each time. Expect: the dog stays for a zombie with a name (name tag), for one on a lead (the game doesn't let you lead a hostile mob: only a plugin, a mod or a command does), for a zombie villager that you are curing (Weakness and a golden apple), for a calm enderman and for a calm zombified piglin. Then anger the enderman (look at it) or hit the piglin yourself before you lie down. Expect: the dog goes for it once you sleep and it is within two blocks of the bed. Rulings 7 and 8 of [section 9](design/companion-perks.md#9-what-the-owner-decided). Write “not tried” for what you could not set up.
 8. The same as step 5, and wake up while the dog is running at the zombie, without killing it. Do it twice: once before the zombie has touched the dog, and once after it has bitten the dog. Expect both times: the dog lets go at once and does not chase the zombie on. From more than ten blocks away it comes back to you by itself; nearer, it lets go and stays where it is (played 2027-01-01: 5.7 and 4.5 blocks). Then let the zombie hit the dog or you again, after you woke. Expect: the dog defends itself, as any dog does. Ruling 9. No server check covers the walk back.
-9. **Size (server checks passed on both platforms, [run 53175401902](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53175401902); nobody has looked at it).** Look at the grown dog with Ankle Biter next to one with another perk. Expect: it is three quarters of the size, with its wolf armour on (put armour on it, and look at the armour from the side and from behind, and at the collar colour). A puppy with Ankle Biter looks like any puppy and is three quarters once it has grown up.
+9. **Size (server checks passed on both platforms, [run 53210279790](https://github.com/Tal-Kiraifayi/MC-Doggo-Mod/actions/runs/53210279790); an AI agent has looked at it, no person yet).** Take a build of `main` from 2027-01-02 or later; earlier ones don't have the size. Look at the grown dog with Ankle Biter next to one with another perk. Expect: it is three quarters of the size, with its wolf armour on (put armour on it, and look at the armour from the side and from behind, and at the collar colour). A puppy with Ankle Biter looks like any puppy and is three quarters once it has grown up.
 10. Let the dog with Ankle Biter and one with another perk walk to a zombie at the same moment. Expect: both bite it, and the small one is not left standing beside it. Note how close it has to stand.
-11. Join with a player who doesn't have the mod installed, if you can. Expect: the dog looks the same size to that player.
+11. Join with a player who doesn't have the mod installed, on Paper and on NeoForge. Expect: the dog looks the same size to that player. Write in the results row which client you used.
 
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
 | Paper 26.3, `7f3b2d3`, an AI agent, much staged by console, not a person ([an AI agent's play](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)) | 1 to 7 | Step 8 partial: the return holds from over 10 blocks only | Played, except step 8 in part |
+| Paper 26.3, build `31cb836`, an AI agent with a client without the mod, much staged by console | 9, 11; 10 in part | Both dogs bit the zombie, but not proven at the same moment | Size right, looks judged from pictures |
+| NeoForge 26.3.0.119, build `31cb836`, the same | 9 to 11 | The small dog stood about 0.8 blocks from the zombie, centre to centre | Size right, looks judged from pictures |
 | Paper 26.3, played by a person | | | pending |
-| NeoForge 26.3.0.119 | | | pending |
+| NeoForge 26.3.0.119, played by a person | | | pending |
 
 ## Sonic Bark, Cuddle Buddy and Water Dog
 
