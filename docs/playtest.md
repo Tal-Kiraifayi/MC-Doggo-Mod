@@ -188,8 +188,8 @@ Covers DOG-PERK-1 ([design](design/companion-perks.md)). **Not in the v0.4.0 rel
 | Platform and build | Steps passed | What was different | Result |
 |---|---|---|---|
 | Paper 26.3, `7f3b2d3`, an AI agent, much staged by console, not a person ([an AI agent's play](#perks-and-quirks-on-paper-an-ai-agents-play-2027-01-01)) | 1 to 7 | Step 8 partial: the return holds from over 10 blocks only | Played, except step 8 in part |
-| Paper 26.3, build `31cb836`, an AI agent with a client without the mod, much staged by console | 9, 11; 10 in part | Both dogs bit the zombie, but not proven at the same moment | Size right, looks judged from pictures |
-| NeoForge 26.3.0.119, build `31cb836`, the same | 9 to 11 | The small dog stood about 0.8 blocks from the zombie, centre to centre | Size right, looks judged from pictures |
+| Paper 26.3, build `49c725a`, an AI agent with a client without the mod, much staged by console | 9, 11; 10 in part | Both dogs bit the zombie, but not proven at the same moment | Size right, looks judged from pictures |
+| NeoForge 26.3.0.119, build `49c725a`, the same | 9 to 11 | The small dog stood about 0.8 blocks from the zombie, centre to centre | Size right, looks judged from pictures |
 | Paper 26.3, played by a person | | | pending |
 | NeoForge 26.3.0.119, played by a person | | | pending |
 
