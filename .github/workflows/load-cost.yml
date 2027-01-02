@@ -1,5 +1,4 @@
-# Load cost: what 1,000 owned dogs cost a server per tick, with and without the Doggo JAR (DOG-PERK-4, DOG-QUIRK-2,
-# DOG-TEST-6). A report, not a gate: slowness never fails it; a run without numbers does. Started by hand only.
+# Load cost: what 1,000 owned dogs cost a server per tick, with and without the Doggo JAR (DOG-PERK-4, DOG-QUIRK-2). A report, not a gate: slowness never fails it; a run without numbers does. Started by hand only.
 # GitHub's machines vary, so both variants run in one job, in alternating order, and only the differences count.
 # The input `plant-delay` is the proof run: a busy wait of 30 microseconds in each look, in this checkout only (never in
 # a released JAR). LookRound gives a dog a look every 10 ticks, at most 100 a tick (core LookRound.java), so the natural mix

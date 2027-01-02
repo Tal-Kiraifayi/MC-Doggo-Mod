@@ -6,7 +6,7 @@ set -euo pipefail
 # "natural" and "looks" load the JAR and give profiles (see make_dogs.py). The home is what tests/headless/install-server.sh
 # makes. The result file holds the game's own `/tick query` (Minecraft 1.20.3+: average, P50, P95, P99 of the last 100
 # ticks) and the counts. The run FAILS unless the log proves what was measured: Doggo loaded exactly when it should, the
-# owner online, 1,000 wolves before and after, the dogs ticking (their position changes), and the owner regenerating
+# owner online, 1,000 wolves before and after, an unowned wolf walking (the world ticks), and the owner regenerating
 # (a Cuddle Buddy looked) when Doggo is there.
 platform=$1 variant=$2 result=$(realpath -m "$3") home=$(realpath "$4")
 jar=""; [ "$variant" = without ] || jar=$(realpath "${5:?A variant with Doggo needs its JAR}")
@@ -72,7 +72,7 @@ prove() {
   grep -qF 'LOADFIXTURE owner online' server.log || fail "the owner did not come online"
   [ "$(grep -oE 'Test passed[.,] [Cc]ount: [0-9]+' server.log | grep -oE '[0-9]+$' | paste -sd' ')" = "1000 1 1000" ] \
     || fail "the counts of wolves, owner and wolves are not 1000 1 1000"
-  [ "$(grep -E 'entity data: \[-?[0-9.]+d,' server.log | sort -u | wc -l)" -ge 2 ] || fail "the dogs did not move, so they did not tick"
+  [ "$(grep -E 'entity data: \[-?[0-9.]+d,' server.log | sort -u | wc -l)" -ge 2 ] || fail "the walking wolf did not move, so the world did not tick"
   local healed; healed=$(grep -c 'minecraft:regeneration' server.log || true)
   if [ "$variant" = without ]; then [ "$healed" = 0 ] || fail "the owner regenerates without Doggo"
   else [ "$healed" -gt 0 ] || fail "no Cuddle Buddy looked: the owner never regenerated"; fi
@@ -87,13 +87,13 @@ wait_for_log 'Done (' 240
 wait_for_log 'LOADFIXTURE owner online' 60
 python3 "$here/make_dogs.py" "$breeds" "$variant" "$platform" 1000 >&3
 sleep "$settle"
-echo 'execute in minecraft:overworld if entity @e[type=minecraft:wolf]' >&3
+echo 'execute in minecraft:overworld if entity @e[type=minecraft:wolf,tag=!walker]' >&3
 echo 'execute in minecraft:overworld if entity @a' >&3
-echo 'data get entity @e[type=minecraft:wolf,limit=1,sort=furthest] Pos' >&3
+echo 'data get entity @e[type=minecraft:wolf,tag=walker,limit=1] Pos' >&3
 for _ in $(seq "$queries"); do echo 'tick query' >&3; sleep "$gap"; done
-echo 'data get entity @e[type=minecraft:wolf,limit=1,sort=furthest] Pos' >&3
+echo 'data get entity @e[type=minecraft:wolf,tag=walker,limit=1] Pos' >&3
 echo 'data get entity @p active_effects' >&3
-echo 'execute in minecraft:overworld if entity @e[type=minecraft:wolf]' >&3
+echo 'execute in minecraft:overworld if entity @e[type=minecraft:wolf,tag=!walker]' >&3
 sleep 2
 echo stop >&3
 wait

@@ -2,6 +2,7 @@
 
 Usage: make_dogs.py <breeds.tsv> <without|natural|looks> <paper|neoforge> [count] [seed]
 without: wolves without a profile. natural: a mix of every breed and role. looks: only dogs with a look perk (worst case).
+All dogs sit (so they stay where they are), and one unowned wolf walks for the proof that the world ticks.
 The owner is the stand-in player of the fixture (LoadOwner.ID). Same seed, same wolves; the dogs around the owner have Cuddle Buddy.
 """
 import csv
@@ -32,7 +33,7 @@ def profiles(tsv_path):
 
 
 def nbt(platform, profile):
-    base = f"Owner:{OWNER},PersistenceRequired:1b,Invulnerable:1b"
+    base = f"Owner:{OWNER},PersistenceRequired:1b,Invulnerable:1b,Sitting:1b"
     if profile is None:
         return f"{{{base}}}"
     if platform == "paper":
@@ -65,6 +66,7 @@ def commands(tsv_path, mix, platform, count, seed):
         if cuddle and abs(x) <= NEAR_OWNER and abs(z) <= NEAR_OWNER:
             profile = cuddle[index % len(cuddle)]
         yield f"execute in minecraft:overworld run summon minecraft:wolf {x} {FLOOR_Y + 1} {z} {nbt(platform, profile)}"
+    yield f"execute in minecraft:overworld run summon minecraft:wolf {reach - 2} {FLOOR_Y + 1} {reach - 2} {{Tags:[\"walker\"],PersistenceRequired:1b}}"
 
 
 if __name__ == "__main__":

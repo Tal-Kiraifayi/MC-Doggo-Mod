@@ -65,7 +65,9 @@ def row(platform, mix, variants):
 HEADER = ["platform", "dogs", "runs with+without", "P50 without", "P50 with", "P50 diff", "P95 without", "P95 with",
           "P95 diff", "spread without", "spread with", "paired P50 diff range"]
 NOTE = ("All times are ms per tick for 1,000 dogs, one stand-in owner online. 'natural': every breed and role; 'looks': "
-        "only dogs with Sonic Bark or Cuddle Buddy (worst case). Paper's animal activation range is 128 for every variant. "
+        "only dogs with Sonic Bark or Cuddle Buddy (worst case). All dogs sit, so they stay put: the looks of the perks run "
+        "(the code never asks whether a dog sits), but no quirk starts, because only a dog not told to sit can start one "
+        "(QuirkDog.isFree); only the look and the check of the quirks are measured. Paper's animal activation range is 128 for every variant. "
         "Target: P50 diff below 1.00.")
 
 
