@@ -1,0 +1,77 @@
+# Load cost: what 1,000 owned dogs cost a server per tick, with and without the Doggo JAR (DOG-PERK-4, DOG-QUIRK-2). A report, not a gate: slowness never fails it; a run without numbers does. Started by hand only.
+# GitHub's machines vary, so both variants run in one job, in alternating order, and only the differences count.
+# The input `plant-delay` is the proof run: a busy wait of 30 microseconds in each look, in this checkout only (never in
+# a released JAR). LookRound gives a dog a look every 10 ticks, at most 100 a tick (core LookRound.java), so the natural mix
+# (a third of 1,000 dogs) gets 33 looks a tick = 1.0 ms, the worst case 100 looks = 3.0 ms. The job fails unless every
+# P50 difference in the table is at least 0.5 ms.
+# Tick time: Paper's and the game's `/tick query`; NeoForge stores that time before ServerTickEvent.Post, where the looks run, so there
+# the fixture times Pre to Post itself (LoadNeoForgeFixture). Before that, NeoForge's table left the looks out.
+name: Load cost
+
+on:
+  workflow_dispatch:
+    inputs:
+      plant-delay:
+        description: "Proof run: plant a slow look, the table must show it"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [paper, neoforge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Install the server of the active target (shared with server-checks.yml)
+        run: bash tests/headless/install-server.sh "${{ matrix.platform }}" "$RUNNER_TEMP/server-home"
+      - name: Proof run only, plant a slow look
+        if: ${{ inputs.plant-delay }}
+        run: |
+          set -euo pipefail
+          file=core/src/main/java/dev/dogbreeds/core/LookPerks.java
+          [ "$(grep -cF 'public static void look(String savedProfile, Look look) {' "$file")" = 1 ] || { echo "Look method not unique in $file"; exit 1; }
+          sed -i '/public static void look(String savedProfile, Look look) {/a\        for (long end = System.nanoTime() + 30_000; System.nanoTime() < end; ) { Thread.onSpinWait(); }' "$file"
+          grep -q 'Thread.onSpinWait' "$file"
+      - name: Build the JAR
+        run: bash gradlew :${{ matrix.platform }}:jar
+      - name: Test the table script
+        run: python3 -m unittest discover -s tests/headless/load -t tests/headless/load
+      - name: Measure, three runs of each of the three variants, the order rotated each run
+        run: |
+          set -euo pipefail
+          jar=$(ls ${{ matrix.platform }}/build/libs/mc-doggo-mod-${{ matrix.platform }}-*.jar | grep -v -e '-dev' -e '-sources' -e '-javadoc' | head -n 1)
+          mkdir -p "$RUNNER_TEMP/results"
+          for run in 1 2 3; do
+            case $run in 1) order="without natural looks";; 2) order="natural looks without";; *) order="looks without natural";; esac
+            for variant in $order; do
+              bash tests/headless/load/run-load.sh "${{ matrix.platform }}" "$variant" \
+                "$RUNNER_TEMP/results/${{ matrix.platform }}-$variant-$run.txt" "$RUNNER_TEMP/server-home" "$jar"
+            done
+          done
+      - name: Table
+        run: |
+          set -euo pipefail
+          flags=""; [ "${{ inputs.plant-delay }}" = true ] && flags="--expect-slower-than 0.5"
+          python3 tests/headless/load/load_table.py "$RUNNER_TEMP/results" $flags | tee "$RUNNER_TEMP/results/table.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: load-cost-${{ matrix.platform }}-${{ inputs.plant-delay && 'proof' || 'shipped' }}
+          path: ${{ runner.temp }}/results/
+          retention-days: 14
+          if-no-files-found: warn
